@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with isolated PII and active house selection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "User email (owner-only PII)" },
+        "activeHouseId": { "type": "string", "description": "Currently selected house ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "createdAt", "updatedAt"]
+    },
+    "House": {
+      "title": "House",
+      "description": "Shared household workspace containing storage spaces, pantry items, shopping list, and saved recipes.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Household name" },
+        "ownerId": { "type": "string", "description": "UID of the house creator" },
+        "inviteCode": { "type": "string", "description": "Shareable alphanumeric invite code" },
+        "memberUids": { "type": "array", "description": "UIDs of all members of this house (max 20)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["name", "ownerId", "inviteCode", "memberUids", "createdAt", "updatedAt"]
+    },
+    "HouseInvite": {
+      "title": "HouseInvite",
+      "description": "Lookup record mapping an invite code to a houseId for joining.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string", "description": "Alphanumeric invite code (document ID)" },
+        "houseId": { "type": "string", "description": "Target house ID" },
+        "houseName": { "type": "string", "description": "Target house display name" },
+        "ownerId": { "type": "string", "description": "UID of the house owner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" }
+      },
+      "required": ["inviteCode", "houseId", "houseName", "ownerId", "createdAt"]
+    },
+    "HouseMember": {
+      "title": "HouseMember",
+      "description": "Member entry inside a house without sensitive PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Member UID" },
+        "displayName": { "type": "string", "description": "Member display name" },
+        "role": { "type": "string", "enum": ["OWNER", "MEMBER"], "description": "Role within the house" },
+        "memberUids": { "type": "array", "description": "Denormalized house member UIDs" },
+        "joinedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when joined" }
+      },
+      "required": ["userId", "displayName", "role", "memberUids", "joinedAt"]
+    },
+    "StorageSpace": {
+      "title": "StorageSpace",
+      "description": "Storage zone inside a house such as Frigorifero, Dispensa, Cantina, Freezer.",
+      "type": "object",
+      "properties": {
+        "houseId": { "type": "string", "description": "Parent house ID" },
+        "name": { "type": "string", "description": "Space name" },
+        "iconKey": { "type": "string", "enum": ["fridge", "pantry", "cellar", "freezer", "shelf", "other"] },
+        "sortOrder": { "type": "integer", "description": "Display order" },
+        "memberUids": { "type": "array", "description": "Denormalized house member UIDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["houseId", "name", "iconKey", "sortOrder", "memberUids", "createdAt", "updatedAt"]
+    },
+    "PantryItem": {
+      "title": "PantryItem",
+      "description": "Food or household item tracked in a storage space with quantity and expiration date.",
+      "type": "object",
+      "properties": {
+        "houseId": { "type": "string" },
+        "spaceId": { "type": "string" },
+        "addedByUid": { "type": "string" },
+        "name": { "type": "string" },
+        "brand": { "type": "string" },
+        "barcode": { "type": "string" },
+        "category": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "minQuantity": { "type": "number" },
+        "expirationEpochDay": { "type": "integer", "description": "Epoch day of expiration or -1 if none" },
+        "notes": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["houseId", "spaceId", "addedByUid", "name", "category", "quantity", "unit", "minQuantity", "expirationEpochDay", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ShoppingItem": {
+      "title": "ShoppingItem",
+      "description": "Smart shopping list entry synced across house members.",
+      "type": "object",
+      "properties": {
+        "houseId": { "type": "string" },
+        "name": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "category": { "type": "string" },
+        "suggestedSpaceId": { "type": "string" },
+        "checked": { "type": "boolean" },
+        "sourceReason": { "type": "string" },
+        "addedByUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["houseId", "name", "quantity", "unit", "category", "suggestedSpaceId", "checked", "sourceReason", "addedByUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "SavedRecipe": {
+      "title": "SavedRecipe",
+      "description": "AI-generated recipe saved to the house collection.",
+      "type": "object",
+      "properties": {
+        "houseId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "prepTimeMinutes": { "type": "integer" },
+        "servings": { "type": "integer" },
+        "difficulty": { "type": "string" },
+        "availableIngredients": { "type": "array" },
+        "missingIngredients": { "type": "array" },
+        "steps": { "type": "array" },
+        "createdByUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["houseId", "title", "description", "prepTimeMinutes", "servings", "difficulty", "availableIngredients", "missingIngredients", "steps", "createdByUid", "memberUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles (owner-only access)"
+    },
+    "/houses/{houseId}": {
+      "schema": { "$ref": "#/entities/House" },
+      "description": "Shared households"
+    },
+    "/houseInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/HouseInvite" },
+      "description": "Invite code lookup records (get-only, no list)"
+    },
+    "/houses/{houseId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/HouseMember" },
+      "description": "Household members"
+    },
+    "/houses/{houseId}/spaces/{spaceId}": {
+      "schema": { "$ref": "#/entities/StorageSpace" },
+      "description": "Storage spaces within a household"
+    },
+    "/houses/{houseId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/PantryItem" },
+      "description": "Pantry and fridge items within a household"
+    },
+    "/houses/{houseId}/shoppingItems/{shoppingItemId}": {
+      "schema": { "$ref": "#/entities/ShoppingItem" },
+      "description": "Smart shopping list items within a household"
+    },
+    "/houses/{houseId}/recipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/SavedRecipe" },
+      "description": "Saved AI recipes within a household"
+    }
+  }
+}

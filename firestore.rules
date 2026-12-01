@@ -1,0 +1,580 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 16 && code.matches('^[A-Z0-9]+$');
+    }
+
+    function isValidMemberList(members) {
+      return members is list &&
+             members.size() >= 1 &&
+             members.size() <= 20 &&
+             members[0] is string;
+    }
+
+    function isValidStringArray(arr, maxItems) {
+      return arr is list &&
+             arr.size() <= maxItems &&
+             (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isEncryptedContent(data) {
+      return ('encPayload' in data) &&
+             ('encIv' in data) &&
+             ('encVersion' in data) &&
+             data.encPayload is string &&
+             data.encPayload.size() > 0 &&
+             data.encPayload.size() <= 80000 &&
+             data.encIv is string &&
+             data.encIv.size() > 0 &&
+             data.encIv.size() <= 64 &&
+             data.encVersion is int &&
+             data.encVersion == 1;
+    }
+
+    function isValidDeviceKey(data) {
+      return ('userId' in data) && ('deviceId' in data) && ('publicKey' in data) && ('updatedAt' in data) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
+             data.publicKey is string && data.publicKey.size() >= 100 && data.publicKey.size() <= 2000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidKeyWrap(data) {
+      return ('userId' in data) && ('deviceId' in data) && ('wrappedKey' in data) && ('createdAt' in data) && ('updatedAt' in data) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
+             data.wrappedKey is string && data.wrappedKey.size() >= 100 && data.wrappedKey.size() <= 2000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             (!('activeHouseId' in data) || (data.activeHouseId is string && data.activeHouseId.size() <= 128));
+    }
+
+    function isValidHouse(data) {
+      return (isEncryptedContent(data) ||
+              (data.name is string && data.name.size() >= 1 && data.name.size() <= 60)) &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             isValidInviteCode(data.inviteCode) &&
+             isValidMemberList(data.memberUids);
+    }
+
+    function isValidRecovery(data) {
+      return ('recoverySalt' in data) && ('recoveryIv' in data) && ('recoveryWrappedKey' in data) && ('recoveryVersion' in data) &&
+             data.recoverySalt is string && data.recoverySalt.size() >= 8 && data.recoverySalt.size() <= 64 &&
+             data.recoveryIv is string && data.recoveryIv.size() >= 8 && data.recoveryIv.size() <= 64 &&
+             data.recoveryWrappedKey is string && data.recoveryWrappedKey.size() >= 16 && data.recoveryWrappedKey.size() <= 256 &&
+             data.recoveryVersion is int && data.recoveryVersion == 1;
+    }
+
+    function isValidHouseInvite(data) {
+      return isValidInviteCode(data.inviteCode) &&
+             isValidId(data.houseId) &&
+             (isEncryptedContent(data) ||
+              (data.houseName is string && data.houseName.size() >= 1 && data.houseName.size() <= 60)) &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128;
+    }
+
+    function isValidHouseMember(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (isEncryptedContent(data) ||
+              (data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80)) &&
+             data.role in ['OWNER', 'MEMBER'] &&
+             isValidMemberList(data.memberUids);
+    }
+
+    function isValidStorageSpace(data) {
+      return isValidId(data.houseId) &&
+             (isEncryptedContent(data) ||
+              (data.name is string && data.name.size() >= 1 && data.name.size() <= 40)) &&
+             data.iconKey in ['fridge', 'pantry', 'cellar', 'freezer', 'shelf', 'other'] &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+             isValidMemberList(data.memberUids);
+    }
+
+    function isValidPantryItem(data) {
+      return isValidId(data.houseId) &&
+             isValidId(data.spaceId) &&
+             data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 &&
+             isValidMemberList(data.memberUids) &&
+             (isEncryptedContent(data) || (
+               data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+               (!('brand' in data) || (data.brand is string && data.brand.size() <= 60)) &&
+               (!('barcode' in data) || (data.barcode is string && data.barcode.size() <= 40)) &&
+               data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+               data.quantity is number && data.quantity > 0 && data.quantity <= 10000 &&
+               data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 16 &&
+               data.minQuantity is number && data.minQuantity >= 0 && data.minQuantity <= 10000 &&
+               data.expirationEpochDay is int && data.expirationEpochDay >= -1 && data.expirationEpochDay <= 100000 &&
+               (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+               (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+             ));
+    }
+
+    function isValidShoppingItem(data) {
+      return isValidId(data.houseId) &&
+             data.checked is bool &&
+             data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 &&
+             isValidMemberList(data.memberUids) &&
+             (isEncryptedContent(data) || (
+               data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+               data.quantity is number && data.quantity > 0 && data.quantity <= 10000 &&
+               data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 16 &&
+               data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+               data.suggestedSpaceId is string && data.suggestedSpaceId.size() <= 128 &&
+               data.sourceReason is string && data.sourceReason.size() <= 60
+             ));
+    }
+
+    function isValidSavedRecipe(data) {
+      return isValidId(data.houseId) &&
+             (!('favorite' in data) || data.favorite is bool) &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             isValidMemberList(data.memberUids) &&
+             (isEncryptedContent(data) || (
+               data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+               data.description is string && data.description.size() <= 400 &&
+               data.prepTimeMinutes is int && data.prepTimeMinutes >= 1 && data.prepTimeMinutes <= 600 &&
+               data.servings is int && data.servings >= 1 && data.servings <= 30 &&
+               data.difficulty is string && data.difficulty.size() >= 1 && data.difficulty.size() <= 30 &&
+               isValidStringArray(data.availableIngredients, 40) &&
+               isValidStringArray(data.missingIngredients, 40) &&
+               isValidStringArray(data.steps, 40)
+             ));
+    }
+
+    function isValidPlannedMeal(data) {
+      return isValidId(data.houseId) &&
+             data.dateEpochDay is int && data.dateEpochDay >= 0 && data.dateEpochDay <= 100000 &&
+             data.mealType in ['BREAKFAST', 'LUNCH', 'DINNER'] &&
+             (!('manual' in data) || data.manual is bool) &&
+             (!('recipeId' in data) || (data.recipeId is string && data.recipeId.size() <= 128)) &&
+             data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 &&
+             isValidMemberList(data.memberUids) &&
+             (isEncryptedContent(data) || (
+               data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+               data.description is string && data.description.size() <= 400 &&
+               data.prepTimeMinutes is int && data.prepTimeMinutes >= 1 && data.prepTimeMinutes <= 600 &&
+               data.servings is int && data.servings >= 1 && data.servings <= 30 &&
+               data.difficulty is string && data.difficulty.size() >= 1 && data.difficulty.size() <= 30 &&
+               isValidStringArray(data.availableIngredients, 40) &&
+               isValidStringArray(data.missingIngredients, 40) &&
+               isValidStringArray(data.steps, 40)
+             ));
+    }
+
+    // --- 1. PRIVATE USER PROFILES (PII ISOLATED) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'activeHouseId', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'activeHouseId', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // Per-user Gemini API key: private to this account, never shared with the house.
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && docId == 'gemini';
+        allow list: if false;
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 request.auth.uid == userId &&
+                                 docId == 'gemini' &&
+                                 incoming().keys().hasOnly(['apiKey']) &&
+                                 incoming().apiKey is string &&
+                                 incoming().apiKey.size() >= 10 &&
+                                 incoming().apiKey.size() <= 200;
+        allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && docId == 'gemini';
+      }
+    }
+
+    // --- 1b. PUBLIC DEVICE KEYS (E2EE) ---
+    match /userKeys/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if false;
+      allow create, update: if isSignedIn() &&
+                               isValidId(userId) &&
+                               request.auth.uid == userId &&
+                               incoming().userId == request.auth.uid &&
+                               incoming().keys().hasOnly(['userId', 'updatedAt']) &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /devices/{deviceId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(deviceId);
+        allow list: if isSignedIn() && isValidId(userId);
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(deviceId) &&
+                                 request.auth.uid == userId &&
+                                 isValidDeviceKey(incoming()) &&
+                                 incoming().userId == request.auth.uid &&
+                                 incoming().deviceId == deviceId;
+        allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      }
+    }
+
+    // --- 2. HOUSE INVITES (GET-ONLY, NO LIST) ---
+    match /houseInvites/{inviteCode} {
+      allow get: if isSignedIn() && isValidInviteCode(inviteCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidInviteCode(inviteCode) &&
+                       isValidHouseInvite(incoming()) &&
+                       incoming().inviteCode == inviteCode &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll(['inviteCode', 'houseId', 'ownerId', 'encPayload', 'encIv', 'encVersion', 'createdAt']) &&
+                       incoming().keys().hasOnly(['inviteCode', 'houseId', 'houseName', 'ownerId', 'encPayload', 'encIv', 'encVersion', 'createdAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidInviteCode(inviteCode) &&
+                       isValidHouseInvite(incoming()) &&
+                       request.auth.uid == existing().ownerId &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().houseId == existing().houseId &&
+                       incoming().inviteCode == existing().inviteCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['encPayload', 'encIv', 'encVersion']);
+
+      allow delete: if isSignedIn() && isValidInviteCode(inviteCode) && request.auth.uid == existing().ownerId;
+    }
+
+    // --- 3. SHARED HOUSES ---
+    match /houses/{houseId} {
+      allow get: if isSignedIn() && isValidId(houseId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(houseId) &&
+                       isValidHouse(incoming()) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().memberUids.size() == 1 &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['ownerId', 'inviteCode', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'inviteCode', 'memberUids', 'name', 'encPayload', 'encIv', 'encVersion', 'recoverySalt', 'recoveryIv', 'recoveryWrappedKey', 'recoveryVersion', 'createdAt', 'updatedAt']) &&
+                       (!('recoverySalt' in incoming()) || isValidRecovery(incoming())) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(houseId) &&
+                       isValidHouse(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().inviteCode == existing().inviteCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                         // Action 1: Owner renames house (encrypted name)
+                         (request.auth.uid == existing().ownerId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['encPayload', 'encIv', 'encVersion', 'updatedAt'])) ||
+                         // Action 1b: Owner sets/rotates the recovery phrase
+                         (request.auth.uid == existing().ownerId &&
+                          (!('recoverySalt' in incoming()) || isValidRecovery(incoming())) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['recoverySalt', 'recoveryIv', 'recoveryWrappedKey', 'recoveryVersion'])) ||
+                         // Action 2: New user joins via valid invite code
+                         (exists(/databases/$(database)/documents/houseInvites/$(existing().inviteCode)) &&
+                          !(request.auth.uid in existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.hasAll(existing().memberUids) &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])) ||
+                         // Action 3: Leave house (member removes self) or Owner updates membership
+                         (request.auth.uid in existing().memberUids &&
+                          existing().ownerId in incoming().memberUids &&
+                          ((request.auth.uid == existing().ownerId) ||
+                           (!(request.auth.uid in incoming().memberUids) &&
+                            existing().memberUids.hasAll(incoming().memberUids) &&
+                            incoming().memberUids.size() == existing().memberUids.size() - 1)) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(houseId) && request.auth.uid == existing().ownerId;
+
+      // --- 3a. HOUSE KEY WRAPS (E2EE) ---
+      match /keys/{keyId} {
+        allow get: if isSignedIn() &&
+                     isValidId(houseId) &&
+                     isValidId(keyId) &&
+                     request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids;
+        allow list: if isSignedIn() &&
+                      isValidId(houseId) &&
+                      request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids;
+        allow create, update: if isSignedIn() &&
+                                isValidId(houseId) &&
+                                isValidId(keyId) &&
+                                request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                                isValidKeyWrap(incoming()) &&
+                                incoming().userId in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids;
+        allow delete: if false;
+      }
+
+      // --- 3b. HOUSE MEMBERS ---
+      match /members/{memberId} {
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(memberId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(memberId) &&
+                         isValidHouseMember(incoming()) &&
+                         incoming().userId == memberId &&
+                         request.auth.uid == memberId &&
+                         request.auth.uid in incoming().memberUids &&
+                         request.auth.uid in getAfter(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                         (incoming().role == 'MEMBER' ||
+                          (incoming().role == 'OWNER' &&
+                           getAfter(/databases/$(database)/documents/houses/$(houseId)).data.ownerId == request.auth.uid)) &&
+                         incoming().keys().hasAll(['userId', 'displayName', 'role', 'memberUids', 'joinedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'displayName', 'role', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'joinedAt']) &&
+                         incoming().joinedAt is timestamp && incoming().joinedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(memberId) &&
+                         isValidHouseMember(incoming()) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().userId == existing().userId &&
+                         incoming().joinedAt == existing().joinedAt && (
+                           (request.auth.uid == memberId &&
+                            incoming().role == existing().role &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'encPayload', 'encIv', 'encVersion'])) ||
+                           (incoming().displayName == existing().displayName &&
+                            incoming().role == existing().role &&
+                            incoming().memberUids == get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids']))
+                         );
+
+        allow delete: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(memberId) &&
+                         (request.auth.uid == memberId ||
+                          request.auth.uid == get(/databases/$(database)/documents/houses/$(houseId)).data.ownerId);
+      }
+
+      // --- 3b. STORAGE SPACES ---
+      match /spaces/{spaceId} {
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(spaceId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(spaceId) &&
+                         isValidStorageSpace(incoming()) &&
+                         incoming().houseId == houseId &&
+                         request.auth.uid in incoming().memberUids &&
+                         request.auth.uid in getAfter(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                         incoming().keys().hasAll(['houseId', 'iconKey', 'sortOrder', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['houseId', 'name', 'iconKey', 'sortOrder', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(spaceId) &&
+                         isValidStorageSpace(incoming()) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().houseId == existing().houseId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                           (incoming().memberUids == existing().memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'iconKey', 'sortOrder', 'encPayload', 'encIv', 'encVersion', 'updatedAt'])) ||
+                           (incoming().memberUids == get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(spaceId) && request.auth.uid in existing().memberUids;
+      }
+
+      // --- 3c. PANTRY ITEMS ---
+      match /items/{itemId} {
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(itemId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(itemId) &&
+                         isValidPantryItem(incoming()) &&
+                         incoming().houseId == houseId &&
+                         incoming().addedByUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                         incoming().keys().hasAll(['houseId', 'spaceId', 'addedByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['houseId', 'spaceId', 'addedByUid', 'name', 'brand', 'barcode', 'category', 'quantity', 'unit', 'minQuantity', 'expirationEpochDay', 'notes', 'imageUrl', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(itemId) &&
+                         isValidPantryItem(incoming()) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().houseId == existing().houseId &&
+                         incoming().addedByUid == existing().addedByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                           (incoming().memberUids == existing().memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['spaceId', 'name', 'brand', 'barcode', 'category', 'quantity', 'unit', 'minQuantity', 'expirationEpochDay', 'notes', 'imageUrl', 'encPayload', 'encIv', 'encVersion', 'updatedAt'])) ||
+                           (incoming().memberUids == get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(itemId) && request.auth.uid in existing().memberUids;
+      }
+
+      // --- 3d. SHOPPING LIST ITEMS ---
+      match /shoppingItems/{shoppingItemId} {
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(shoppingItemId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(shoppingItemId) &&
+                         isValidShoppingItem(incoming()) &&
+                         incoming().houseId == houseId &&
+                         incoming().addedByUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                         incoming().keys().hasAll(['houseId', 'checked', 'addedByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['houseId', 'name', 'quantity', 'unit', 'category', 'suggestedSpaceId', 'checked', 'sourceReason', 'addedByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(shoppingItemId) &&
+                         isValidShoppingItem(incoming()) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().houseId == existing().houseId &&
+                         incoming().addedByUid == existing().addedByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                           (incoming().memberUids == existing().memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'quantity', 'unit', 'category', 'suggestedSpaceId', 'checked', 'sourceReason', 'encPayload', 'encIv', 'encVersion', 'updatedAt'])) ||
+                           (incoming().memberUids == get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(shoppingItemId) && request.auth.uid in existing().memberUids;
+      }
+
+      // --- 3e. SAVED AI RECIPES ---
+      match /recipes/{recipeId} {
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(recipeId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(recipeId) &&
+                         isValidSavedRecipe(incoming()) &&
+                         incoming().houseId == houseId &&
+                         incoming().createdByUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                         incoming().keys().hasAll(['houseId', 'createdByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['houseId', 'title', 'description', 'prepTimeMinutes', 'servings', 'difficulty', 'availableIngredients', 'missingIngredients', 'steps', 'favorite', 'createdByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(recipeId) &&
+                         isValidSavedRecipe(incoming()) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().houseId == existing().houseId &&
+                         incoming().createdByUid == existing().createdByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                           (incoming().memberUids == existing().memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'prepTimeMinutes', 'servings', 'difficulty', 'availableIngredients', 'missingIngredients', 'steps', 'favorite', 'encPayload', 'encIv', 'encVersion', 'updatedAt'])) ||
+                           (incoming().memberUids == get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(recipeId) && request.auth.uid in existing().memberUids;
+      }
+
+      // --- 3f. PLANNED MEALS ---
+      match /plannedMeals/{mealId} {
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(mealId) && request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(mealId) &&
+                         isValidPlannedMeal(incoming()) &&
+                         incoming().houseId == houseId &&
+                         incoming().addedByUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                         incoming().keys().hasAll(['houseId', 'dateEpochDay', 'mealType', 'addedByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['houseId', 'dateEpochDay', 'mealType', 'recipeId', 'manual', 'title', 'description', 'prepTimeMinutes', 'servings', 'difficulty', 'availableIngredients', 'missingIngredients', 'steps', 'addedByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(mealId) &&
+                         isValidPlannedMeal(incoming()) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().houseId == existing().houseId &&
+                         incoming().addedByUid == existing().addedByUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                           (incoming().memberUids == existing().memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['dateEpochDay', 'mealType', 'recipeId', 'manual', 'title', 'description', 'prepTimeMinutes', 'servings', 'difficulty', 'availableIngredients', 'missingIngredients', 'steps', 'encPayload', 'encIv', 'encVersion', 'updatedAt'])) ||
+                           (incoming().memberUids == get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
+                         );
+
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(mealId) && request.auth.uid in existing().memberUids;
+      }
+    }
+  }
+}

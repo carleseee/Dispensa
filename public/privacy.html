@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="rev" content="2026-12-01-3">
+  <title>Privacy Policy — Dispensa</title>
+  <meta name="description" content="Dispensa privacy policy: Google account, encrypted house content, Google Drive backup, Gemini, Open Food Facts and your rights.">
+  <meta name="theme-color" content="#2D5A3F">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root {
+      --blue: #2D5A3F;
+      --blue-deep: #1E3F2C;
+      --blue-light: #8CD5A5;
+      --sky: #E8F5EC;
+      --sky-strong: #CDE9D6;
+      --navy: #0B1220;
+      --ink: #0F172A;
+      --muted: #475569;
+      --muted-light: #94A3B8;
+      --line: #E2E8F0;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --green: #22C55E;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: var(--blue); }
+    code { background: #F1F5F9; padding: 2px 6px; border-radius: 6px; font-size: .9em; }
+    :focus-visible { outline: 3px solid rgba(45, 90, 63, .45); outline-offset: 3px; }
+    .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .skip { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 700; }
+    .skip:focus { top: 12px; }
+    .nav { position: sticky; top: 0; z-index: 50; background: rgba(248, 250, 252, .88); border-bottom: 1px solid rgba(226, 232, 240, .8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    .nav-inner { display: flex; align-items: center; gap: 26px; min-height: 74px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: -.02em; font-size: 18px; white-space: nowrap; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto; box-shadow: 0 6px 14px rgba(45, 90, 63, .2); }
+    .nav-links { display: flex; align-items: center; gap: 24px; margin-left: 18px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .nav-links a:hover, .nav-links a.active { color: var(--ink); }
+    .nav-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+    .nav-github { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 650; }
+    .nav-github:hover { color: var(--ink); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 21px; border-radius: 999px; border: 1px solid transparent; text-decoration: none; font-size: 14px; font-weight: 700; line-height: 1; transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease; white-space: nowrap; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 10px 24px rgba(45, 90, 63, .24); }
+    .btn-primary:hover { background: var(--blue-deep); }
+    .btn-ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+    .btn-ghost:hover { border-color: #CBD5E1; }
+    .btn-sm { padding: 10px 16px; font-size: 13px; }
+    .eyebrow { margin: 0 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+
+    .doc-hero {
+      position: relative; overflow: hidden; padding: 66px 0 52px;
+      border-bottom: 1px solid var(--line);
+      background:
+        radial-gradient(ellipse 60% 70% at 82% 10%, rgba(140, 213, 165, .16), transparent 70%),
+        radial-gradient(ellipse 50% 60% at 8% 20%, rgba(45, 90, 63, .07), transparent 70%);
+    }
+    .doc-hero::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+      background-image: linear-gradient(rgba(148, 163, 184, .10) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, .10) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,.8), transparent 80%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.8), transparent 80%);
+    }
+    .doc-hero .wrap { position: relative; z-index: 1; }
+    .crumbs { margin: 0 0 18px; color: var(--muted); font-size: 13px; font-weight: 600; }
+    .crumbs a { color: var(--muted); text-decoration: none; }
+    .crumbs a:hover { color: var(--blue); }
+    .doc-hero h1 { margin: 0; font-size: clamp(40px, 6vw, 62px); line-height: .98; letter-spacing: -.05em; font-weight: 800; max-width: 720px; }
+    .doc-hero .lead { margin: 18px 0 0; max-width: 680px; color: var(--muted); font-size: 17px; }
+    .meta { margin: 18px 0 0; color: var(--muted); font-size: 13px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .chip { display: inline-flex; align-items: center; gap: 7px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(34, 197, 94, .12); }
+
+    .doc-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; padding: 56px 0 90px; align-items: start; }
+    .toc { position: sticky; top: 100px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+    .toc strong { display: block; margin-bottom: 10px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .toc a { display: block; padding: 5px 0; color: var(--muted); text-decoration: none; font-size: 13px; }
+    .toc a:hover { color: var(--blue); }
+    .doc { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 40px; box-shadow: 0 18px 50px rgba(15, 23, 42, .05); min-width: 0; }
+    .doc section { scroll-margin-top: 100px; padding-top: 30px; margin-top: 30px; border-top: 1px solid var(--line); }
+    .doc section:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+    .doc h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.2; letter-spacing: -.03em; }
+    .doc h3 { margin: 20px 0 6px; font-size: 15px; }
+    .doc p { margin: 0 0 11px; color: var(--muted); font-size: 14.5px; }
+    .doc ul { margin: 8px 0 14px; padding-left: 21px; color: var(--muted); font-size: 14.5px; }
+    .doc li { margin: 5px 0; }
+    .doc strong { color: var(--ink); }
+    .callout { border: 1px solid #CDE9D6; background: #F2FAF5; border-radius: 16px; padding: 15px 17px; margin: 16px 0; }
+    .callout p { margin: 0; color: #1E3F2C; }
+    .callout.warn { border-color: #FDE68A; background: #FFFBEB; }
+    .callout.warn p { color: #92400E; }
+    .back { display: inline-flex; align-items: center; gap: 6px; margin-top: 26px; color: var(--blue); text-decoration: none; font-weight: 700; font-size: 14px; }
+    .back:hover { text-decoration: underline; }
+
+    .footer { background: var(--navy); color: #94A3B8; padding: 46px 0 20px; }
+    .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 28px; }
+    .footer .brand { color: #fff; }
+    .footer .brand-mark { box-shadow: none; }
+    .footer-tagline { margin: 14px 0 0; max-width: 300px; font-size: 13px; color: #94A3B8; }
+    .footer h4 { margin: 0 0 12px; color: #E2E8F0; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+    .footer-links { display: grid; gap: 8px; }
+    .footer-links a { color: #94A3B8; text-decoration: none; font-size: 13px; }
+    .footer-links a:hover { color: #fff; }
+    .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; margin-top: 32px; padding-top: 18px; border-top: 1px solid rgba(148, 163, 184, .16); font-size: 12px; color: #64748B; }
+
+    @media (max-width: 900px) {
+      .doc-layout { grid-template-columns: 1fr; gap: 22px; padding-top: 36px; }
+      .toc { position: static; }
+      .toc a { display: inline-block; margin-right: 14px; }
+      .doc { padding: 28px; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 32px, 1120px); }
+      .nav-links { display: none; }
+      .nav-inner { min-height: 66px; }
+      .nav-actions .nav-github { display: none; }
+      .doc-hero { padding: 48px 0 36px; }
+      .doc { padding: 22px; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .footer-bottom { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; }
+    }
+  
+    /* Dispensa app preview cards */
+    .app-card {
+      position: relative; z-index: 2; width: min(320px, 100%);
+      background: #fff; border: 1px solid var(--line); border-radius: 30px;
+      padding: 22px; box-shadow: var(--shadow-strong); transform: rotate(-2deg);
+    }
+    .app-card img { width: 64px; height: 64px; border-radius: 18px; margin-bottom: 14px; }
+    .app-card h3 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+    .app-sub { margin: 2px 0 16px; color: var(--muted); font-size: 13px; }
+    .app-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+    .app-row:first-of-type { border-top: 0; }
+    .app-row span:last-child { color: var(--muted); }
+    .app-card.small { width: min(280px, 100%); transform: none; }
+    .app-card.dark-card { background: #111827; border-color: #1E293B; color: #fff; }
+    .app-card.dark-card .app-sub, .app-card.dark-card .app-row span:last-child { color: #94A3B8; }
+    .app-card.dark-card .app-row { border-color: #1E293B; }
+    .app-card.dark-card img { background: #fff; }
+
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/" aria-label="Dispensa home">
+        <img class="brand-mark" src="logo.png" alt="">
+        <span>Dispensa</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="index.html#features">Features</a>
+        <a href="index.html#security">Security</a>
+        <a href="privacy.html" class="active" aria-current="page">Privacy</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-primary btn-sm" href="https://github.com/carleseee/Dispensa/releases/latest" rel="noopener">Download</a>
+        <a class="nav-github" href="https://github.com/carleseee" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="doc-hero">
+      <div class="wrap">
+        <p class="crumbs"><a href="/">Dispensa</a> / Privacy</p>
+        <p class="eyebrow">Privacy</p>
+        <h1>Privacy, by design.</h1>
+        <p class="lead">The short version: house content is encrypted on your device, the app has no ads or profiling, and Drive backup is limited to the app's private App Data folder.</p>
+        <p class="meta">Last updated: December 1, 2026</p>
+        <div class="chips">
+          <span class="chip">Encrypted on device</span>
+          <span class="chip">No ads or profiling</span>
+          <span class="chip">Private Drive backup</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap doc-layout">
+      <aside class="toc" aria-label="On this page">
+        <strong>On this page</strong>
+        <a href="#scope">1. Scope</a>
+        <a href="#access">2. What the app accesses</a>
+        <a href="#no-collect">3. What we do not collect</a>
+        <a href="#sharing">4. Sharing &amp; retention</a>
+        <a href="#security">5. Security</a>
+        <a href="#rights">6. Your rights</a>
+        <a href="#children">7. Children</a>
+        <a href="#changes">8. Changes</a>
+        <a href="#contact">9. Contact</a>
+      </aside>
+
+      <article class="doc">
+        <section id="scope">
+          <h2>1. Scope</h2>
+          <p>
+            This policy covers the <strong>Dispensa</strong> Android app and this website. Dispensa is a
+            personal project for managing a home pantry, shopping list, meal planning, recipes and shared
+            households. It is not an advertising or data business.
+          </p>
+          <p>
+            The developer of Dispensa is the data controller for the limited data described below. This
+            website is hosted on Firebase Hosting; it does not use accounts, advertising or analytics scripts.
+          </p>
+        </section>
+
+        <section id="access">
+          <h2>2. What the app accesses</h2>
+
+          <h3>Google account (optional)</h3>
+          <p>
+            If you sign in with Google, Firebase Authentication provides your account ID, email address,
+            display name and profile photo. They are used to identify your account and synchronise your data.
+            Your Google password is never received or stored.
+          </p>
+
+          <h3>Household content</h3>
+          <p>
+            House and space names, pantry products (name, brand, barcode, category, quantity, unit, package
+            size, expiry date, notes), shopping list, planned meals, saved recipes and member display names.
+            This content is <strong>encrypted on the device</strong> with AES-256-GCM before it is sent to
+            Cloud Firestore. Firebase stores the ciphertext and some non-encrypted metadata needed for
+            synchronisation (IDs, timestamps, member UIDs).
+          </p>
+
+          <h3>Keys and backups</h3>
+          <p>
+            Each house has a random key. The device private key stays in the Android Keystore and the house key
+            is wrapped per device with RSA. To let you restore houses on a new device, house recovery phrases
+            and an optional Gemini API key are stored in the app's private Google Drive App Data folder
+            (<code>https://www.googleapis.com/auth/drive.appdata</code>). The app cannot see, read, modify or
+            delete any other file in your Google Drive.
+          </p>
+          <div class="callout warn">
+            <p>
+              Recovery phrases in the Drive folder are protected by your Google account, but they are not
+              encrypted with a separate password. Anyone with full access to your Google account could
+              potentially read them. Keep your account access secure.
+            </p>
+          </div>
+
+          <h3>AI recipes and barcodes</h3>
+          <p>
+            When you use Chef AI, the available ingredients, spaces and preferences you enter are sent to Google
+            Gemini through Firebase AI Logic to generate recipe suggestions. When you scan a barcode, the barcode
+            is sent to Open Food Facts to look up product information. Member names and unnecessary personal
+            data are not sent to these services.
+          </p>
+
+          <h3>Technical data</h3>
+          <p>
+            Firebase App Check may collect technical device-integrity signals to protect the project from abuse.
+            The app does not include advertising, profiling analytics or third-party trackers.
+          </p>
+        </section>
+
+        <section id="no-collect">
+          <h2>3. What we do not collect</h2>
+          <ul>
+            <li>No advertising identifiers, ad networks or behavioural profiling.</li>
+            <li>No sale or rental of personal data to third parties.</li>
+            <li>No Google password, payment card data or bank details.</li>
+            <li>No access to files in your Google Drive outside the app's private App Data folder.</li>
+          </ul>
+        </section>
+
+        <section id="sharing">
+          <h2>4. Data sharing and retention</h2>
+          <p>
+            Data is shared only with the household members you invite, with Google (Firebase, Drive, Gemini) as
+            the technical provider and, for barcodes, with Open Food Facts. We do not share data with advertisers
+            or data brokers.
+          </p>
+          <p>
+            Data is retained until you delete it. You can delete products, lists, meals, recipes, members and
+            houses directly in the app. You can sign out or revoke Google access from your Google Account
+            permissions page. To request complete deletion of residual data, including backups, contact the
+            developer through GitHub (see section 9). Drive backups can also be removed from your Google Drive
+            settings.
+          </p>
+        </section>
+
+        <section id="security">
+          <h2>5. Security</h2>
+          <p>
+            House content is encrypted on the device; device private keys stay in the Android Keystore and network
+            communication uses TLS. No system is 100% secure: if you suspect unauthorised access, revoke Google
+            access and contact the developer.
+          </p>
+        </section>
+
+        <section id="rights">
+          <h2>6. Your rights (GDPR)</h2>
+          <p>
+            You may request access, rectification, erasure, restriction, portability and objection to processing,
+            and withdraw consent at any time. Contact the developer through GitHub. You also have the right to lodge
+            a complaint with the Italian data protection authority
+            (<a href="https://www.garanteprivacy.it" rel="noopener">garanteprivacy.it</a>).
+          </p>
+        </section>
+
+        <section id="children">
+          <h2>7. Children</h2>
+          <p>Dispensa is not intended for children under 14 and does not knowingly collect data from children.</p>
+        </section>
+
+        <section id="changes">
+          <h2>8. Changes</h2>
+          <p>This policy may be updated to reflect changes to the app or applicable law. The last update date is shown at the top of this page.</p>
+        </section>
+
+        <section id="contact">
+          <h2>9. Contact</h2>
+          <p>
+            Data controller: the developer of Dispensa. For privacy requests, support or deletion, contact the
+            developer on GitHub: <a href="https://github.com/carleseee" rel="noopener">github.com/carleseee</a>.
+          </p>
+          <a class="back" href="/">← Back to Dispensa</a>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/">
+            <img class="brand-mark" src="logo.png" alt="">
+            <span>Dispensa</span>
+          </a>
+          <p class="footer-tagline">The shared, smart home pantry for Android. Pantry, shopping, planning and recipes — encrypted on your device.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <div class="footer-links">
+            <a href="index.html#features">Features</a>
+            <a href="index.html#security">Security</a>
+            <a href="index.html#how">How it works</a>
+          </div>
+        </div>
+        <div>
+          <h4>Resources</h4>
+          <div class="footer-links">
+            <a href="privacy.html">Privacy policy</a>
+            <a href="https://github.com/carleseee/Dispensa/releases/latest" rel="noopener">Releases</a>
+            <a href="https://github.com/carleseee" rel="noopener">GitHub</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Dispensa</span>
+        <span>No ads · No tracking · Encrypted house content</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

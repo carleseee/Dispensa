@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dispensa UI previews</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 32px; background: #E2E8F0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      display: flex; flex-wrap: wrap; gap: 34px; align-items: flex-start;
+    }
+    .phone {
+      width: 390px; height: 844px; position: relative; overflow: hidden;
+      background: #F8FAFC; border: 8px solid #0B1120; border-radius: 40px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, .25);
+      color: #0F172A;
+    }
+    .status {
+      height: 32px; padding: 9px 22px 0; display: flex; justify-content: space-between;
+      font-size: 11px; font-weight: 700; color: #0F172A;
+    }
+    .appbar { padding: 16px 20px 8px; }
+    .appbar h1 { margin: 0; font-size: 27px; letter-spacing: -.03em; line-height: 1.05; }
+    .appbar p { margin: 4px 0 0; color: #64748B; font-size: 12px; }
+    .appbar-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%; background: #CDE9D6;
+      color: #2D5A3F; display: grid; place-items: center; font-weight: 800; font-size: 14px;
+    }
+    .content { padding: 4px 20px 92px; }
+    .card {
+      background: #fff; border: 1px solid #E2E8F0; border-radius: 20px;
+      padding: 14px; margin: 10px 0;
+    }
+    .card.tight { padding: 12px; }
+    .row { display: flex; align-items: center; gap: 12px; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .muted { color: #64748B; }
+    .small { font-size: 11px; }
+    .tiny { font-size: 10px; }
+    .strong { font-weight: 750; }
+    .title { font-size: 14px; font-weight: 750; letter-spacing: -.01em; }
+    .subtitle { font-size: 11px; color: #64748B; margin-top: 2px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: 999px; background: #E8F5EC; color: #2D5A3F;
+      font-size: 10px; font-weight: 750; white-space: nowrap;
+    }
+    .pill.amber { background: #FEF3C7; color: #92400E; }
+    .pill.blue { background: #E0F2FE; color: #075985; }
+    .pill.gray { background: #F1F5F9; color: #475569; }
+    .emoji {
+      width: 38px; height: 38px; border-radius: 12px; background: #F1F5F9;
+      display: grid; place-items: center; font-size: 20px; flex: 0 0 auto;
+    }
+    .divider { height: 1px; background: #E2E8F0; margin: 10px 0; }
+    .space-scroll { display: flex; gap: 10px; overflow: hidden; }
+    .space {
+      min-width: 108px; border-radius: 16px; padding: 11px;
+      background: #fff; border: 1px solid #E2E8F0;
+    }
+    .space .ico { font-size: 18px; }
+    .space b { display: block; font-size: 12px; margin-top: 4px; }
+    .space span { font-size: 10px; color: #64748B; }
+    .fab {
+      position: absolute; right: 20px; bottom: 88px; width: 52px; height: 52px;
+      border-radius: 16px; background: #2D5A3F; color: #fff; display: grid;
+      place-items: center; font-size: 26px; box-shadow: 0 10px 24px rgba(45, 90, 63, .28);
+    }
+    .bottom {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 74px;
+      background: #fff; border-top: 1px solid #E2E8F0;
+      display: flex; justify-content: space-around; padding-top: 8px;
+    }
+    .nav { text-align: center; font-size: 9px; color: #64748B; width: 20%; }
+    .nav .ico { font-size: 17px; display: block; margin-bottom: 2px; filter: grayscale(1); opacity: .55; }
+    .nav.active { color: #2D5A3F; font-weight: 750; }
+    .nav.active .ico { filter: none; opacity: 1; }
+    .check {
+      width: 18px; height: 18px; border-radius: 50%; border: 2px solid #CBD5E1;
+      flex: 0 0 auto;
+    }
+    .check.done { border-color: #2D5A3F; background: #2D5A3F; position: relative; }
+    .check.done::after { content: "\2713"; color: #fff; font-size: 11px; position: absolute; left: 3px; top: -1px; }
+    .bar { height: 6px; border-radius: 99px; background: #E2E8F0; overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 20%; background: #2D5A3F; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 14px; background: #2D5A3F; color: #fff; font-weight: 750;
+      font-size: 11px; padding: 10px 12px; width: 100%;
+    }
+    .btn.ghost { background: #fff; color: #2D5A3F; border: 1px solid #CDE9D6; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { border: 1px solid #E2E8F0; background: #fff; border-radius: 999px; padding: 4px 8px; font-size: 9px; color: #475569; }
+    .chip.on { background: #E8F5EC; border-color: #CDE9D6; color: #2D5A3F; font-weight: 750; }
+    .toggle { width: 34px; height: 20px; border-radius: 99px; background: #2D5A3F; position: relative; }
+    .toggle::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; top: 3px; right: 3px; }
+    .day { text-align: center; padding: 7px 10px; border-radius: 12px; font-size: 10px; color: #64748B; }
+    .day.on { background: #2D5A3F; color: #fff; }
+    .meal { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #E2E8F0; }
+    .meal:first-of-type { border-top: 0; }
+    .meal .label { width: 58px; font-size: 9px; color: #64748B; text-transform: uppercase; letter-spacing: .05em; }
+    .meal .name { font-size: 11px; font-weight: 700; }
+    .recipe { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
+    .recipe .cover { width: 44px; height: 44px; border-radius: 12px; background: #E8F5EC; display: grid; place-items: center; font-size: 22px; }
+  </style>
+</head>
+<body>
+
+  <!-- Pantry -->
+  <section class="phone" role="img" aria-label="Pantry screen">
+    <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+    <div class="appbar">
+      <div class="appbar-row">
+        <div><h1>Dispensa</h1><p>Your home pantry</p></div>
+        <div class="avatar">D</div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="between">
+          <div><div class="title">Demo Home</div><div class="subtitle">4 products · 3 spaces</div></div>
+          <span class="pill">Synced</span>
+        </div>
+      </div>
+      <div class="between" style="margin:14px 2px 8px"><span class="title">Spaces</span><span class="small muted">All</span></div>
+      <div class="space-scroll">
+        <div class="space"><div class="ico">🧊</div><b>Fridge</b><span>2 products</span></div>
+        <div class="space"><div class="ico">🥫</div><b>Pantry</b><span>1 product</span></div>
+        <div class="space"><div class="ico">❄️</div><b>Freezer</b><span>1 product</span></div>
+      </div>
+      <div class="between" style="margin:16px 2px 8px"><span class="title">Products</span><span class="small muted">4 items</span></div>
+      <div class="card tight">
+        <div class="row"><div class="emoji">🥛</div><div style="flex:1"><div class="name title">Milk</div><div class="subtitle">Fridge · 1 L</div></div><span class="pill amber">2 days</span></div>
+        <div class="divider"></div>
+        <div class="row"><div class="emoji">🍅</div><div style="flex:1"><div class="name title">Tomatoes</div><div class="subtitle">Fridge · 500 g</div></div><span class="pill">Fresh</span></div>
+        <div class="divider"></div>
+        <div class="row"><div class="emoji">🍝</div><div style="flex:1"><div class="name title">Pasta</div><div class="subtitle">Pantry · 2 pz</div></div><span class="pill gray">No expiry</span></div>
+        <div class="divider"></div>
+        <div class="row"><div class="emoji">🥚</div><div style="flex:1"><div class="name title">Eggs</div><div class="subtitle">Freezer · 6 pz</div></div><span class="pill">Fresh</span></div>
+      </div>
+    </div>
+    <div class="fab">+</div>
+    <nav class="bottom">
+      <div class="nav active"><span class="ico">🧺</span>Dispensa</div>
+      <div class="nav"><span class="ico">🛒</span>Shopping</div>
+      <div class="nav"><span class="ico">📅</span>Planning</div>
+      <div class="nav"><span class="ico">🍳</span>Recipes</div>
+      <div class="nav"><span class="ico">🏠</span>House</div>
+    </nav>
+  </section>
+
+  <!-- Shopping -->
+  <section class="phone" role="img" aria-label="Shopping list screen">
+    <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+    <div class="appbar"><div class="appbar-row"><div><h1>Shopping list</h1><p>Shared with Demo Home</p></div><div class="avatar">D</div></div></div>
+    <div class="content">
+      <div class="card">
+        <div class="between"><span class="small muted">1 of 5 completed</span><span class="pill">20%</span></div>
+        <div style="height:8px"></div><div class="bar"><i></i></div>
+      </div>
+      <div class="card tight">
+        <div class="between" style="margin-bottom:6px"><span class="title">List</span><span class="tiny muted">4 items</span></div>
+        <div class="row" style="padding:7px 0"><div class="check"></div><div style="flex:1"><div class="name">Bread</div><div class="subtitle">Bakery · 1 pz</div></div></div>
+        <div class="row" style="padding:7px 0"><div class="check"></div><div style="flex:1"><div class="name">Milk</div><div class="subtitle">Dairy · 1 L</div></div></div>
+        <div class="row" style="padding:7px 0"><div class="check"></div><div style="flex:1"><div class="name">Apples</div><div class="subtitle">Produce · 1 kg</div></div></div>
+        <div class="row" style="padding:7px 0"><div class="check"></div><div style="flex:1"><div class="name">Dish soap</div><div class="subtitle">Home · 1 pz</div></div></div>
+      </div>
+      <div class="card tight">
+        <div class="between" style="margin-bottom:6px"><span class="title">Completed</span><span class="tiny muted">1 item</span></div>
+        <div class="row" style="padding:7px 0"><div class="check done"></div><div style="flex:1"><div class="name muted" style="text-decoration:line-through">Coffee</div><div class="subtitle">Pantry · 250 g</div></div></div>
+        <div style="height:8px"></div>
+        <div class="btn">Add completed to pantry</div>
+      </div>
+    </div>
+    <div class="fab">+</div>
+    <nav class="bottom">
+      <div class="nav"><span class="ico">🧺</span>Dispensa</div>
+      <div class="nav active"><span class="ico">🛒</span>Shopping</div>
+      <div class="nav"><span class="ico">📅</span>Planning</div>
+      <div class="nav"><span class="ico">🍳</span>Recipes</div>
+      <div class="nav"><span class="ico">🏠</span>House</div>
+    </nav>
+  </section>
+
+  <!-- Planning -->
+  <section class="phone" role="img" aria-label="Meal planning screen">
+    <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+    <div class="appbar"><div class="appbar-row"><div><h1>What are we eating today?</h1><p>Plan the week with what you have</p></div><div class="avatar">D</div></div></div>
+    <div class="content">
+      <div class="card tight">
+        <div class="between" style="margin-bottom:8px"><span class="title">This week</span><span class="pill">4 meals</span></div>
+        <div class="chips">
+          <span class="chip on">Mon 1</span><span class="chip">Tue 2</span><span class="chip">Wed 3</span><span class="chip">Thu 4</span>
+        </div>
+      </div>
+      <div class="card tight">
+        <div class="between" style="margin-bottom:4px"><span class="title">Monday</span><span class="tiny muted">3 slots</span></div>
+        <div class="meal"><div class="label">Breakfast</div><div style="flex:1"><div class="name">Overnight oats</div><div class="subtitle">10 min · Breakfast</div></div><span class="pill">✓</span></div>
+        <div class="meal"><div class="label">Lunch</div><div style="flex:1"><div class="name">Tomato pasta</div><div class="subtitle">20 min · First course</div></div><span class="pill">✓</span></div>
+        <div class="meal"><div class="label">Dinner</div><div style="flex:1"><div class="name">Roast chicken</div><div class="subtitle">45 min · Main course</div></div><span class="pill">✓</span></div>
+      </div>
+      <div class="card tight">
+        <div class="between"><span class="title">Ingredients to buy</span><span class="pill amber">3</span></div>
+        <div class="subtitle" style="margin-top:4px">Chicken · Rosemary · Potatoes</div>
+        <div style="height:8px"></div><div class="btn ghost">Add missing to shopping</div>
+      </div>
+    </div>
+    <div class="fab">+</div>
+    <nav class="bottom">
+      <div class="nav"><span class="ico">🧺</span>Dispensa</div>
+      <div class="nav"><span class="ico">🛒</span>Shopping</div>
+      <div class="nav active"><span class="ico">📅</span>Planning</div>
+      <div class="nav"><span class="ico">🍳</span>Recipes</div>
+      <div class="nav"><span class="ico">🏠</span>House</div>
+    </nav>
+  </section>
+
+  <!-- Recipes -->
+  <section class="phone" role="img" aria-label="Recipes screen">
+    <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+    <div class="appbar"><div class="appbar-row"><div><h1>Recipes</h1><p>Chef AI and your personal recipes</p></div><div class="avatar">D</div></div></div>
+    <div class="content">
+      <div class="card">
+        <div class="between"><div><div class="title">Anti-waste mode</div><div class="subtitle">Prioritise expiring food</div></div><div class="toggle"></div></div>
+        <div style="height:8px"></div>
+        <div class="chips"><span class="chip on">All</span><span class="chip">Breakfast</span><span class="chip">Lunch</span><span class="chip">Dinner</span></div>
+        <div style="height:10px"></div>
+        <div class="btn">Generate 3 recipes</div>
+      </div>
+      <div class="between" style="margin:14px 2px 6px"><span class="title">Personal recipes</span><span class="tiny muted">2</span></div>
+      <div class="card tight">
+        <div class="recipe"><div class="cover">🍝</div><div style="flex:1"><div class="name">Tomato pasta</div><div class="subtitle">20 min · First course</div></div><span class="pill">★</span></div>
+        <div class="divider"></div>
+        <div class="recipe"><div class="cover">🥗</div><div style="flex:1"><div class="name">Garden salad</div><div class="subtitle">10 min · Side dish</div></div><span class="pill gray">★</span></div>
+      </div>
+      <div class="card tight">
+        <div class="between"><span class="title">From your pantry</span><span class="pill">4 items</span></div>
+        <div class="subtitle" style="margin-top:4px">Milk · Tomatoes · Pasta · Eggs</div>
+      </div>
+    </div>
+    <nav class="bottom">
+      <div class="nav"><span class="ico">🧺</span>Dispensa</div>
+      <div class="nav"><span class="ico">🛒</span>Shopping</div>
+      <div class="nav"><span class="ico">📅</span>Planning</div>
+      <div class="nav active"><span class="ico">🍳</span>Recipes</div>
+      <div class="nav"><span class="ico">🏠</span>House</div>
+    </nav>
+  </section>
+
+  <!-- House -->
+  <section class="phone" role="img" aria-label="House screen">
+    <div class="status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+    <div class="appbar"><div class="appbar-row"><div><h1>House</h1><p>Spaces, sync and sharing</p></div><div class="avatar">D</div></div></div>
+    <div class="content">
+      <div class="card">
+        <div class="between"><div><div class="title">Demo Home</div><div class="subtitle">2 active members</div></div><span class="pill">Owner</span></div>
+        <div class="divider"></div>
+        <div class="between"><span class="small muted">Invite code</span><span class="strong" style="letter-spacing:.12em">DEMO1234</span></div>
+      </div>
+      <div class="card tight">
+        <div class="between" style="margin-bottom:6px"><span class="title">Members</span><span class="tiny muted">2</span></div>
+        <div class="row" style="padding:6px 0"><div class="avatar" style="width:32px;height:32px">D</div><div style="flex:1"><div class="name">You</div><div class="subtitle">Owner</div></div></div>
+        <div class="row" style="padding:6px 0"><div class="avatar" style="width:32px;height:32px;background:#FDE2D6;color:#C95D3A">A</div><div style="flex:1"><div class="name">Alex</div><div class="subtitle">Member</div></div></div>
+      </div>
+      <div class="card tight">
+        <div class="between" style="margin-bottom:6px"><span class="title">Spaces</span><span class="tiny muted">3</span></div>
+        <div class="row" style="padding:6px 0"><div class="emoji" style="width:30px;height:30px;font-size:16px">🧊</div><div style="flex:1"><div class="name">Fridge</div><div class="subtitle">2 products</div></div></div>
+        <div class="row" style="padding:6px 0"><div class="emoji" style="width:30px;height:30px;font-size:16px">🥫</div><div style="flex:1"><div class="name">Pantry</div><div class="subtitle">1 product</div></div></div>
+        <div class="row" style="padding:6px 0"><div class="emoji" style="width:30px;height:30px;font-size:16px">❄️</div><div style="flex:1"><div class="name">Freezer</div><div class="subtitle">1 product</div></div></div>
+      </div>
+    </div>
+    <nav class="bottom">
+      <div class="nav"><span class="ico">🧺</span>Dispensa</div>
+      <div class="nav"><span class="ico">🛒</span>Shopping</div>
+      <div class="nav"><span class="ico">📅</span>Planning</div>
+      <div class="nav"><span class="ico">🍳</span>Recipes</div>
+      <div class="nav active"><span class="ico">🏠</span>House</div>
+    </nav>
+  </section>
+
+</body>
+</html>

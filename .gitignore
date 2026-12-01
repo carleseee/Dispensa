@@ -1,0 +1,36 @@
+# Gradle & Build
+.gradle/
+.kotlin/
+build/
+app/build/
+app/release/
+captures/
+.cxx/
+*.apk
+*.ap_
+*.aab
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+local.properties
+.navigation/
+
+# Firebase & Signing Secrets
+app/google-services.json
+*.jks
+*.keystore
+!debug.keystore
+keystore.properties
+.env
+
+# Screenshot source helpers
+Dispensa-logo-*.png
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*-debug.log
+firepit-log.txt
+firestore-debug.log
+metadata.json

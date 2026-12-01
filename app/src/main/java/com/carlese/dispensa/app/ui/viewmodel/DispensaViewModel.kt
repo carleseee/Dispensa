@@ -1,0 +1,1090 @@
+package com.carlese.dispensa.app.ui.viewmodel
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.carlese.dispensa.app.data.backup.RecoveryBackupManager
+import com.carlese.dispensa.app.data.backup.RecoverySyncOutcome
+import com.carlese.dispensa.app.data.model.ExpirationStatus
+import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
+import com.carlese.dispensa.app.data.model.House
+import com.carlese.dispensa.app.data.model.HouseMember
+import com.carlese.dispensa.app.data.model.PantryItem
+import com.carlese.dispensa.app.data.model.PlannedMeal
+import com.carlese.dispensa.app.data.model.SavedRecipe
+import com.carlese.dispensa.app.data.model.ShoppingItem
+import com.carlese.dispensa.app.data.model.StorageSpace
+import com.carlese.dispensa.app.data.model.UserProfile
+import com.carlese.dispensa.app.data.remote.OpenFoodFactsClient
+import com.carlese.dispensa.app.data.remote.ScannedProductLookup
+import com.carlese.dispensa.app.data.repository.DispensaRepository
+import com.carlese.dispensa.app.data.repository.FrequentProductsStore
+import com.carlese.dispensa.app.data.repository.RecipeAiRepository
+import com.carlese.dispensa.app.util.DateUtils
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+import com.carlese.dispensa.app.R
+import com.carlese.dispensa.app.data.security.HouseKeyUnavailableException
+
+sealed interface UiState<out T> {
+    data object Loading : UiState<Nothing>
+    data class Success<T>(val data: T) : UiState<T>
+    data class Error(val message: String) : UiState<Nothing>
+}
+
+sealed interface AiRecipesUiState {
+    data object Idle : AiRecipesUiState
+    data object Loading : AiRecipesUiState
+    data class Success(val recipes: List<GeneratedRecipeSuggestion>) : AiRecipesUiState
+    data class Error(val message: String) : AiRecipesUiState
+}
+
+sealed interface BarcodeLookupUiState {
+    data object Idle : BarcodeLookupUiState
+    data object Loading : BarcodeLookupUiState
+    data class Ready(val lookup: ScannedProductLookup) : BarcodeLookupUiState
+}
+
+data class SmartShoppingSuggestion(
+    val sourceItemId: String,
+    val name: String,
+    val unit: String,
+    val category: String,
+    val spaceId: String,
+    val reasonLabel: String,
+    val reasonCode: String
+)
+
+data class HouseDashboardData(
+    val houses: List<House>,
+    val activeHouse: House?,
+    val spaces: List<StorageSpace>,
+    val items: List<PantryItem>,
+    val shoppingItems: List<ShoppingItem>,
+    val members: List<HouseMember>,
+    val savedRecipes: List<SavedRecipe>,
+    val plannedMeals: List<PlannedMeal> = emptyList(),
+    val smartSuggestions: List<SmartShoppingSuggestion>
+)
+
+private data class HouseCoreData(
+    val spaces: List<StorageSpace>,
+    val items: List<PantryItem>,
+    val shoppingItems: List<ShoppingItem>,
+    val members: List<HouseMember>,
+    val recipes: List<SavedRecipe>
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DispensaViewModel(
+    private val repository: DispensaRepository,
+    private val aiRepository: RecipeAiRepository,
+    private val currentUserId: String,
+    private val userDisplayName: String,
+    private val userEmail: String?,
+    private val appContext: android.content.Context? = null,
+    private val recoveryBackup: RecoveryBackupManager? = null
+) : ViewModel() {
+
+    private val _selectedHouseIdOverride = MutableStateFlow<String?>(null)
+    val selectedHouseIdOverride: StateFlow<String?> = _selectedHouseIdOverride.asStateFlow()
+    private val _retryTrigger = MutableStateFlow(0)
+    private val _feedbackMessage = MutableStateFlow<String?>(null)
+    val feedbackMessage: StateFlow<String?> = _feedbackMessage.asStateFlow()
+
+    private fun msg(id: Int, vararg args: Any): String =
+        appContext?.getString(id, *args).orEmpty()
+
+    private val _isActionBusy = MutableStateFlow(false)
+    val isActionBusy: StateFlow<Boolean> = _isActionBusy.asStateFlow()
+
+    private val _keyUnavailableHouse = MutableStateFlow<House?>(null)
+    val keyUnavailableHouse: StateFlow<House?> = _keyUnavailableHouse.asStateFlow()
+
+    private val _driveConsentIntent = MutableStateFlow<PendingIntent?>(null)
+    val driveConsentIntent: StateFlow<PendingIntent?> = _driveConsentIntent.asStateFlow()
+
+    private var lastBackupSignature: String? = null
+    private var driveConsentPrompted = false
+    private var driveConsentDenied = false
+    private var recoveryBootstrapRunning = false
+
+    private val _aiRecipesState = MutableStateFlow<AiRecipesUiState>(AiRecipesUiState.Idle)
+    val aiRecipesState: StateFlow<AiRecipesUiState> = _aiRecipesState.asStateFlow()
+
+    private val _replacingRecipeIndex = MutableStateFlow<Int?>(null)
+    val replacingRecipeIndex: StateFlow<Int?> = _replacingRecipeIndex.asStateFlow()
+
+    private val _barcodeLookupState = MutableStateFlow<BarcodeLookupUiState>(BarcodeLookupUiState.Idle)
+    val barcodeLookupState: StateFlow<BarcodeLookupUiState> = _barcodeLookupState.asStateFlow()
+
+    private var lastSyncedKey: String? = null
+    private var latestSavedRecipes: List<SavedRecipe> = emptyList()
+    private var latestHouses: List<House> = emptyList()
+    private val _activeHouse = MutableStateFlow<House?>(null)
+
+    private val userProfileFlow: Flow<UserProfile?> = repository.observeUserProfile(currentUserId)
+        .catch { error ->
+            unwrapOrThrow(error)
+            emit(null)
+        }
+
+    private val housesFlow: Flow<List<House>> = repository.observeHouses(currentUserId)
+
+    private val activeHousePairFlow: Flow<Pair<List<House>, House?>> =
+        combine(
+            housesFlow,
+            userProfileFlow,
+            _selectedHouseIdOverride,
+            _retryTrigger
+        ) { houses, profile, overrideId, _ ->
+            val targetId = overrideId ?: profile?.activeHouseId
+            val active = houses.firstOrNull { it.id == targetId } ?: houses.firstOrNull()
+            houses to active
+        }
+
+    private var currentActiveHouse: House? = null
+
+    val dashboardState: StateFlow<UiState<HouseDashboardData>> =
+        activeHousePairFlow.flatMapLatest { (houses, activeHouse) ->
+            currentActiveHouse = activeHouse
+            if (activeHouse == null) {
+                flowOf<UiState<HouseDashboardData>>(
+                    UiState.Success(
+                        HouseDashboardData(
+                            houses = houses,
+                            activeHouse = null,
+                            spaces = emptyList(),
+                            items = emptyList(),
+                            shoppingItems = emptyList(),
+                            members = emptyList(),
+                            savedRecipes = emptyList(),
+                            smartSuggestions = emptyList()
+                        )
+                    )
+                )
+            } else {
+                val hId = activeHouse.id
+                val coreFlow = combine(
+                    repository.observeSpaces(hId, currentUserId),
+                    repository.observeItems(hId, currentUserId),
+                    repository.observeShoppingItems(hId, currentUserId),
+                    repository.observeMembers(hId, currentUserId),
+                    repository.observeSavedRecipes(hId, currentUserId)
+                ) { spaces, items, shopping, members, recipes ->
+                    HouseCoreData(spaces, items, shopping, members, recipes)
+                }
+                flow {
+                    emit(UiState.Loading)
+                    emitAll(
+                combine(
+                    coreFlow,
+                    repository.observePlannedMeals(hId, currentUserId)
+                ) { core, plannedMeals ->
+                    val suggestions = computeSmartSuggestions(core.items, core.shoppingItems)
+                    UiState.Success(
+                        HouseDashboardData(
+                            houses = houses,
+                            activeHouse = activeHouse,
+                            spaces = core.spaces,
+                            items = core.items,
+                            shoppingItems = core.shoppingItems,
+                            members = core.members,
+                            savedRecipes = core.recipes,
+                            plannedMeals = plannedMeals,
+                            smartSuggestions = suggestions
+                        )
+                    ) as UiState<HouseDashboardData>
+                }
+                    )
+                }
+            }
+        }.catch { error ->
+            val keyError = generateSequence(error) { it.cause }
+                .filterIsInstance<HouseKeyUnavailableException>()
+                .firstOrNull()
+            val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && keyError == null && error is CancellationException) throw error
+            if (keyError != null) {
+                _keyUnavailableHouse.value = currentActiveHouse
+            }
+            val rootError = firestoreError ?: keyError ?: error
+            Log.w(TAG, "Error observing house dashboard", rootError)
+            emit(
+                UiState.Error(
+                    if (keyError != null) {
+                        msg(R.string.msg_house_key_unavailable)
+                    } else {
+                        rootError.localizedMessage ?: "Errore nel caricamento dei dati."
+                    }
+                )
+            )
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = UiState.Loading
+        )
+
+    init {
+        viewModelScope.launch {
+            repository.ensureUserAndDefaultHouse(userDisplayName)
+                .onFailure { e ->
+                    _feedbackMessage.value = e.localizedMessage ?: msg(R.string.msg_error_house_init)
+                }
+        }
+
+        // Automatically keep house subcollection memberUids synced when new members join
+        viewModelScope.launch {
+            housesFlow.collect { houses ->
+                repository.prefetchHouseKeys(houses)
+            }
+        }
+
+        viewModelScope.launch {
+            activeHousePairFlow
+                .map { it.second }
+                .distinctUntilChanged { old, new ->
+                    old?.id == new?.id && old?.memberUids?.toSet() == new?.memberUids?.toSet()
+                }
+                .collect { house ->
+                    if (house != null && house.memberUids.size > 1) {
+                        val key = "${house.id}:${house.memberUids.sorted().joinToString(",")}"
+                        if (lastSyncedKey != key) {
+                            lastSyncedKey = key
+                            repository.syncHouseMemberUids(house)
+                        }
+                    }
+                }
+        }
+
+        // Publish this device key and wrap the house key for every member device.
+        viewModelScope.launch {
+            activeHousePairFlow
+                .map { it.second }
+                .distinctUntilChanged { old, new ->
+                    old?.id == new?.id && old?.memberUids?.toSet() == new?.memberUids?.toSet()
+                }
+                .collect { house ->
+                    _activeHouse.value = house
+                    if (house != null) {
+                        repository.ensureHouseSecurity(house)
+                    }
+                }
+        }
+
+        // Periodically re-check device keys so a newly added device gets the house key
+        // even when no member list change occurs.
+        viewModelScope.launch {
+            while (true) {
+                delay(30_000)
+                _activeHouse.value?.let { repository.ensureHouseSecurity(it) }
+            }
+        }
+
+        // Restore house keys from the private Google Drive backup (survives reinstalls),
+        // then keep the backup updated whenever the accessible house set changes.
+        viewModelScope.launch { bootstrapRecovery() }
+        viewModelScope.launch {
+            dashboardState.collect { state ->
+                if (state !is UiState.Success) return@collect
+                latestSavedRecipes = state.data.savedRecipes
+                latestHouses = state.data.houses
+                val houses = state.data.houses
+                if (houses.isEmpty()) return@collect
+                val signature = houses.joinToString(",") { it.id }
+                if (signature == lastBackupSignature) return@collect
+                lastBackupSignature = signature
+                when (val outcome = recoveryBackup?.backup(houses)) {
+                    is RecoverySyncOutcome.NeedsConsent -> promptDriveConsent(outcome.pendingIntent)
+                    is RecoverySyncOutcome.Failed ->
+                        Log.w(TAG, "Recovery backup failed: ${outcome.message}")
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    private suspend fun bootstrapRecovery() {
+        val manager = recoveryBackup ?: return
+        if (recoveryBootstrapRunning) return
+        recoveryBootstrapRunning = true
+        try {
+            when (val outcome = manager.restore()) {
+                is RecoverySyncOutcome.Success -> if (outcome.houses > 0) {
+                    _feedbackMessage.value = msg(R.string.recovery_restored)
+                    lastBackupSignature = null
+                    _retryTrigger.value += 1
+                }
+                is RecoverySyncOutcome.NeedsConsent -> promptDriveConsent(outcome.pendingIntent)
+                is RecoverySyncOutcome.Failed ->
+                    Log.w(TAG, "Drive recovery failed: ${outcome.message}")
+                RecoverySyncOutcome.NoData -> Unit
+            }
+        } finally {
+            recoveryBootstrapRunning = false
+        }
+    }
+
+    private fun promptDriveConsent(pendingIntent: PendingIntent) {
+        if (driveConsentPrompted || driveConsentDenied) return
+        driveConsentPrompted = true
+        _driveConsentIntent.value = pendingIntent
+    }
+
+    fun completeDriveConsent(data: Intent?) {
+        val manager = recoveryBackup ?: return
+        viewModelScope.launch {
+            val ok = manager.completeConsent(data)
+            driveConsentPrompted = true
+            if (!ok) {
+                driveConsentDenied = true
+                return@launch
+            }
+            lastBackupSignature = null
+            bootstrapRecovery()
+            _retryTrigger.value += 1
+        }
+    }
+
+    fun onDriveConsentCancelled() {
+        driveConsentDenied = true
+        driveConsentPrompted = true
+        _driveConsentIntent.value = null
+    }
+
+    fun consumeDriveConsent() {
+        _driveConsentIntent.value = null
+    }
+
+    private fun computeSmartSuggestions(
+        items: List<PantryItem>,
+        shopping: List<ShoppingItem>
+    ): List<SmartShoppingSuggestion> {
+        val existingNames = shopping.map { it.name.trim().lowercase() }.toSet()
+        val today = DateUtils.todayEpochDay()
+        return items.mapNotNull { item ->
+            if (item.name.trim().lowercase() in existingNames) return@mapNotNull null
+            val status = DateUtils.expirationStatus(item.expirationEpochDay, today)
+            val isLowStock = item.minQuantity > 0.0 && item.quantity <= item.minQuantity
+            when {
+                status == ExpirationStatus.EXPIRED -> SmartShoppingSuggestion(
+                    sourceItemId = item.id,
+                    name = item.name,
+                    unit = item.unit,
+                    category = item.category,
+                    spaceId = item.spaceId,
+                    reasonLabel = "Scaduto",
+                    reasonCode = "EXPIRING"
+                )
+                status == ExpirationStatus.EXPIRING_SOON -> SmartShoppingSuggestion(
+                    sourceItemId = item.id,
+                    name = item.name,
+                    unit = item.unit,
+                    category = item.category,
+                    spaceId = item.spaceId,
+                    reasonLabel = "In scadenza",
+                    reasonCode = "EXPIRING"
+                )
+                isLowStock -> SmartShoppingSuggestion(
+                    sourceItemId = item.id,
+                    name = item.name,
+                    unit = item.unit,
+                    category = item.category,
+                    spaceId = item.spaceId,
+                    reasonLabel = "Scorta bassa",
+                    reasonCode = "LOW_STOCK"
+                )
+                else -> null
+            }
+        }.take(8)
+    }
+
+    fun clearFeedback() {
+        _feedbackMessage.value = null
+    }
+
+    fun retryDashboard() {
+        _retryTrigger.value += 1
+    }
+
+    fun retryRestore() {
+        viewModelScope.launch {
+            bootstrapRecovery()
+            _retryTrigger.value += 1
+        }
+    }
+
+    fun syncNow() {
+        viewModelScope.launch {
+            _isActionBusy.value = true
+            var success = true
+            val house = _activeHouse.value
+            if (house != null) {
+                success = runCatching { repository.ensureHouseSecurity(house) }.isSuccess
+                val membersSynced = repository.syncHouseMemberUids(house)
+                success = success && membersSynced.isSuccess
+            }
+            recoveryBackup?.let { manager ->
+                val housesToBackup = latestHouses.ifEmpty { listOfNotNull(house) }
+                if (housesToBackup.isNotEmpty()) {
+                    when (val outcome = manager.backup(housesToBackup)) {
+                        is RecoverySyncOutcome.NeedsConsent -> promptDriveConsent(outcome.pendingIntent)
+                        is RecoverySyncOutcome.Failed ->
+                            Log.w(TAG, "Drive sync failed: ${outcome.message}")
+                        else -> Unit
+                    }
+                }
+            }
+            _retryTrigger.value += 1
+            _feedbackMessage.value = msg(
+                if (success) R.string.msg_synced else R.string.msg_error_sync
+            )
+            _isActionBusy.value = false
+        }
+    }
+
+    fun showFeedback(message: String) {
+        _feedbackMessage.value = message
+    }
+
+    // --- HOUSE & SHARING ACTIONS ---
+
+    fun selectHouse(houseId: String) {
+        _selectedHouseIdOverride.value = houseId
+        viewModelScope.launch {
+            repository.setActiveHouse(houseId)
+        }
+    }
+
+    fun renameMember(house: House, member: HouseMember, newName: String) {
+        viewModelScope.launch {
+            repository.updateMemberDisplayName(house.id, member.userId, newName)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_member_name_updated) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_member_edit) }
+        }
+    }
+
+    fun removeMember(house: House, member: HouseMember) {
+        viewModelScope.launch {
+            repository.removeMemberFromHouse(house.id, member.userId)
+                .onSuccess {
+                    if (member.userId == currentUserId) {
+                        _selectedHouseIdOverride.value = null
+                        _retryTrigger.value += 1
+                        _feedbackMessage.value = msg(R.string.msg_left_house)
+                    } else {
+                        _feedbackMessage.value = msg(R.string.msg_member_removed, member.displayName)
+                    }
+                }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_member_remove) }
+        }
+    }
+
+    fun createHouse(name: String) {
+        viewModelScope.launch {
+            _isActionBusy.value = true
+            repository.createNewHouse(name, userDisplayName)
+                .onSuccess { newId ->
+                    _selectedHouseIdOverride.value = newId
+                    _feedbackMessage.value = msg(R.string.msg_house_created, name)
+                }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_house_create) }
+            _isActionBusy.value = false
+        }
+    }
+
+    fun renameHouse(house: House, newName: String) {
+        viewModelScope.launch {
+            _isActionBusy.value = true
+            repository.renameHouse(house.id, house.inviteCode, newName)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_house_name_updated) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_rename) }
+            _isActionBusy.value = false
+        }
+    }
+
+    fun deleteHouse(house: House) {
+        viewModelScope.launch {
+            _isActionBusy.value = true
+            repository.deleteHouse(house.id)
+                .onSuccess {
+                    _selectedHouseIdOverride.value = null
+                    _retryTrigger.value += 1
+                    _feedbackMessage.value = msg(R.string.msg_house_deleted, house.name)
+                }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_house_delete) }
+            _isActionBusy.value = false
+        }
+    }
+
+    fun joinHouse(inviteCode: String) {
+        viewModelScope.launch {
+            _isActionBusy.value = true
+            repository.joinHouseByInviteCode(inviteCode, userDisplayName)
+                .onSuccess { joinedId ->
+                    _selectedHouseIdOverride.value = joinedId
+                    _feedbackMessage.value = msg(R.string.msg_joined_house)
+                }
+                .onFailure {
+                    _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_invalid_invite)
+                }
+            _isActionBusy.value = false
+        }
+    }
+
+    fun syncHouseMembersNow(house: House) {
+        viewModelScope.launch {
+            _isActionBusy.value = true
+            repository.syncHouseMemberUids(house)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_synced) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_sync) }
+            _isActionBusy.value = false
+        }
+    }
+
+    // --- STORAGE SPACES ACTIONS ---
+
+    fun addSpace(house: House, name: String, description: String, iconKey: String, sortOrder: Int) {
+        viewModelScope.launch {
+            repository.addStorageSpace(house.id, house.memberUids, name, description, iconKey, sortOrder)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_space_added, name) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_space_add) }
+        }
+    }
+
+    fun updateSpace(house: House, space: StorageSpace, name: String, description: String, iconKey: String) {
+        viewModelScope.launch {
+            repository.updateStorageSpace(house.id, space.id, name, description, iconKey)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_space_updated) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_space_edit) }
+        }
+    }
+
+    fun deleteSpace(house: House, space: StorageSpace, targetSpaceId: String?) {
+        viewModelScope.launch {
+            repository.reassignSpaceAndDelete(house.id, space.id, targetSpaceId.orEmpty())
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_space_removed, space.name) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_space_remove) }
+        }
+    }
+
+    // --- PANTRY ITEMS & BARCODE ACTIONS ---
+
+    fun lookupBarcode(barcode: String) {
+        viewModelScope.launch {
+            _barcodeLookupState.value = BarcodeLookupUiState.Loading
+            val lookup = OpenFoodFactsClient.lookupBarcode(barcode)
+            _barcodeLookupState.value = BarcodeLookupUiState.Ready(lookup)
+        }
+    }
+
+    fun resetBarcodeLookup() {
+        _barcodeLookupState.value = BarcodeLookupUiState.Idle
+    }
+
+    fun savePantryItem(house: House, item: PantryItem) {
+        viewModelScope.launch {
+            _isActionBusy.value = true
+            repository.upsertPantryItem(house.id, house.memberUids, item)
+                .onSuccess {
+                    FrequentProductsStore.record(
+                        appContext, item.name, item.quantity, item.unit, item.packageSize
+                    )
+                    _feedbackMessage.value = if (item.id.isBlank()) {
+                        msg(R.string.msg_product_added, item.name)
+                    } else {
+                        msg(R.string.msg_product_updated, item.name)
+                    }
+                }
+                .onFailure {
+                    _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_product_save)
+                }
+            _isActionBusy.value = false
+        }
+    }
+
+    fun updateItemQuantity(house: House, item: PantryItem, delta: Double) {
+        viewModelScope.launch {
+            val nextQty = (item.quantity + delta).let { Math.round(it * 10.0) / 10.0 }
+            repository.updateItemQuantity(house.id, item.id, nextQty)
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_update) }
+        }
+    }
+
+    fun deletePantryItem(house: House, itemId: String) {
+        viewModelScope.launch {
+            repository.deletePantryItem(house.id, itemId)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_product_removed) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_delete) }
+        }
+    }
+
+    fun moveItemToSpace(house: House, item: PantryItem, targetSpaceId: String) {
+        viewModelScope.launch {
+            repository.movePantryItemToSpace(house.id, item.id, targetSpaceId)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_product_moved, item.name) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_move) }
+        }
+    }
+
+    fun updateItemExpiryAlertDays(house: House, item: PantryItem, days: Int) {
+        viewModelScope.launch {
+            repository.updateItemExpiryAlertDays(house.id, item.id, days)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_expiry_alert_updated) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_expiry_alert) }
+        }
+    }
+
+    fun moveItemToShoppingList(house: House, item: PantryItem, removeFromPantry: Boolean) {
+        viewModelScope.launch {
+            repository.addShoppingItem(
+                houseId = house.id,
+                memberUids = house.memberUids,
+                name = item.name,
+                quantity = item.quantity * item.packageSize,
+                unit = item.unit,
+                category = item.category,
+                suggestedSpaceId = item.spaceId,
+                sourceReason = "RESTOCK"
+            ).onSuccess {
+                if (removeFromPantry) {
+                    repository.deletePantryItem(house.id, item.id)
+                }
+                _feedbackMessage.value = msg(R.string.msg_added_to_shopping, item.name)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_add_shopping)
+            }
+        }
+    }
+
+    // --- SHOPPING LIST ACTIONS ---
+
+    fun addShoppingItem(
+        house: House,
+        name: String,
+        quantity: Double = 1.0,
+        unit: String = "pz",
+        packageSize: Double = 1.0,
+        category: String = "Dispensa",
+        suggestedSpaceId: String = "",
+        sourceReason: String = "MANUAL"
+    ) {
+        viewModelScope.launch {
+            repository.addShoppingItem(
+                houseId = house.id,
+                memberUids = house.memberUids,
+                name = name,
+                quantity = quantity,
+                unit = unit,
+                packageSize = packageSize,
+                category = category,
+                suggestedSpaceId = suggestedSpaceId,
+                sourceReason = sourceReason
+            ).onSuccess {
+                FrequentProductsStore.record(appContext, name, quantity, unit, packageSize)
+                _feedbackMessage.value = msg(R.string.msg_shopping_item_added, name)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_add_shopping)
+            }
+        }
+    }
+
+    fun toggleShoppingChecked(house: House, item: ShoppingItem) {
+        viewModelScope.launch {
+            repository.toggleShoppingItemChecked(house.id, item.id, !item.checked)
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_update) }
+        }
+    }
+
+    fun updateShoppingItem(house: House, item: ShoppingItem) {
+        viewModelScope.launch {
+            repository.updateShoppingItem(
+                houseId = house.id,
+                itemId = item.id,
+                name = item.name,
+                quantity = item.quantity,
+                unit = item.unit,
+                packageSize = item.packageSize,
+                category = item.category,
+                suggestedSpaceId = item.suggestedSpaceId
+            ).onSuccess {
+                _feedbackMessage.value = msg(R.string.msg_shopping_item_updated, item.name)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_shopping_update)
+            }
+        }
+    }
+
+    fun deleteShoppingItem(house: House, itemId: String) {
+        viewModelScope.launch {
+            repository.deleteShoppingItem(house.id, itemId)
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_delete) }
+        }
+    }
+
+    fun moveCheckedShoppingToPantry(
+        house: House,
+        checkedItems: List<ShoppingItem>,
+        fallbackSpaceId: String
+    ) {
+        viewModelScope.launch {
+            _isActionBusy.value = true
+            val defaultExp = DateUtils.todayEpochDay() + 14L
+            repository.moveCheckedShoppingToPantry(
+                houseId = house.id,
+                memberUids = house.memberUids,
+                checkedItems = checkedItems,
+                fallbackSpaceId = fallbackSpaceId,
+                defaultExpirationEpochDay = defaultExp
+            ).onSuccess { moved ->
+                _feedbackMessage.value = msg(R.string.msg_moved_products, moved)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_move)
+            }
+            _isActionBusy.value = false
+        }
+    }
+
+    // --- AI CHEF ACTIONS ---
+
+    fun generateAiRecipes(
+        items: List<PantryItem>,
+        spaces: List<StorageSpace>,
+        mealFilter: String,
+        antiWasteOnly: Boolean,
+        customPreference: String
+    ) {
+        if (userEmail.isNullOrBlank()) {
+            _aiRecipesState.value = AiRecipesUiState.Error(
+                "Chef AI richiede l'accesso con Google. Accedi per usare Gemini."
+            )
+            return
+        }
+        viewModelScope.launch {
+            _aiRecipesState.value = AiRecipesUiState.Loading
+            aiRepository.generateRecipesFromPantry(
+                items = items,
+                spaces = spaces,
+                mealFilter = mealFilter,
+                antiWasteOnly = antiWasteOnly,
+                customPreference = customPreference
+            ).onSuccess { recipes ->
+                _aiRecipesState.value = AiRecipesUiState.Success(recipes)
+            }.onFailure { error ->
+                val message = when {
+                    error is com.google.firebase.ai.type.APINotConfiguredException ->
+                        "Chef AI non è ancora configurato: abilita Firebase AI Logic e il provider Gemini nel progetto Firebase."
+                    error is com.google.firebase.ai.type.ServerException &&
+                        error.localizedMessage?.contains("billing", ignoreCase = true) == true ->
+                        "Chef AI richiede l'attivazione del piano Blaze (billing) sul progetto Firebase. Abilita la fatturazione e riprova."
+                    else -> error.localizedMessage ?: "Impossibile generare ricette al momento."
+                }
+                _aiRecipesState.value = AiRecipesUiState.Error(message)
+            }
+        }
+    }
+
+    fun addMissingIngredientsToShopping(
+        house: House,
+        ingredients: List<String>,
+        defaultSpaceId: String,
+        sourceReason: String = "AI_RECIPE"
+    ) {
+        viewModelScope.launch {
+            repository.addIngredientsToShoppingList(
+                houseId = house.id,
+                memberUids = house.memberUids,
+                ingredients = ingredients,
+                defaultSpaceId = defaultSpaceId,
+                sourceReason = sourceReason
+            ).onSuccess { count ->
+                _feedbackMessage.value = if (count == 1) msg(R.string.msg_ingredient_added_singular) else msg(R.string.msg_ingredients_added, count)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_add_ingredients)
+            }
+        }
+    }
+
+    fun saveAiRecipe(
+        house: House,
+        recipe: GeneratedRecipeSuggestion,
+        favorite: Boolean = false
+    ) {
+        viewModelScope.launch {
+            repository.saveRecipe(
+                house.id,
+                house.memberUids,
+                recipe,
+                favorite,
+                dishType = recipe.dishType,
+                manual = false
+            )
+                .onSuccess {
+                    _feedbackMessage.value = if (favorite) {
+                        msg(R.string.msg_recipe_saved_favorite, recipe.title)
+                    } else {
+                        msg(R.string.msg_recipe_saved, recipe.title)
+                    }
+                }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save) }
+        }
+    }
+
+    fun updateRecipeDetails(
+        house: House,
+        recipe: SavedRecipe,
+        title: String,
+        description: String,
+        prepTimeMinutes: Int,
+        servings: Int,
+        difficulty: String,
+        dishType: String
+    ) {
+        viewModelScope.launch {
+            repository.updateRecipeDetails(
+                house.id, recipe, title, description,
+                prepTimeMinutes, servings, difficulty, dishType
+            ).onSuccess {
+                _feedbackMessage.value = msg(R.string.msg_recipe_updated, title)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save)
+            }
+        }
+    }
+
+    fun setSavedRecipeFavorite(house: House, recipe: SavedRecipe, favorite: Boolean) {
+        viewModelScope.launch {
+            repository.setRecipeFavorite(house.id, recipe.id, favorite)
+                .onSuccess {
+                    _feedbackMessage.value = if (favorite) {
+                        msg(R.string.msg_added_favorite, recipe.title)
+                    } else {
+                        msg(R.string.msg_removed_favorite, recipe.title)
+                    }
+                }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_favorites) }
+        }
+    }
+
+    fun addRecipeToPlanning(
+        house: House,
+        recipe: GeneratedRecipeSuggestion,
+        recipeId: String?,
+        dateEpochDay: Long,
+        mealType: String
+    ) {
+        viewModelScope.launch {
+            repository.savePlannedMeal(
+                house.id,
+                house.memberUids,
+                plannedMealFrom(house.id, recipe, recipeId, dateEpochDay, mealType)
+            ).onSuccess {
+                _feedbackMessage.value = msg(R.string.msg_recipe_planned, recipe.title)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_add_planning)
+            }
+        }
+    }
+
+    fun addSavedRecipeToPlanning(
+        house: House,
+        recipe: SavedRecipe,
+        dateEpochDay: Long,
+        mealType: String
+    ) {
+        addRecipeToPlanning(
+            house = house,
+            recipe = GeneratedRecipeSuggestion(
+                title = recipe.title,
+                description = recipe.description,
+                prepTimeMinutes = recipe.prepTimeMinutes,
+                servings = recipe.servings,
+                difficulty = recipe.difficulty,
+                availableIngredients = recipe.availableIngredients,
+                missingIngredients = recipe.missingIngredients,
+                steps = recipe.steps
+            ),
+            recipeId = recipe.id,
+            dateEpochDay = dateEpochDay,
+            mealType = mealType
+        )
+    }
+
+    fun addFreeMealToPlanning(
+        house: House,
+        title: String,
+        availableIngredients: List<String>,
+        missingIngredients: List<String>,
+        dateEpochDay: Long,
+        mealType: String,
+        dishType: String = "",
+        prepTimeMinutes: Int = 20,
+        servings: Int = 2,
+        difficulty: String = "Facile"
+    ) {
+        val clean = title.trim().take(120)
+        if (clean.isBlank()) return
+        viewModelScope.launch {
+            repository.savePlannedMeal(
+                house.id,
+                house.memberUids,
+                PlannedMeal(
+                    houseId = house.id,
+                    dateEpochDay = dateEpochDay,
+                    mealType = mealType,
+                    title = clean,
+                    description = "",
+                    prepTimeMinutes = prepTimeMinutes,
+                    servings = servings,
+                    difficulty = difficulty,
+                    manual = true,
+                    dishType = dishType,
+                    availableIngredients = availableIngredients.take(40),
+                    missingIngredients = missingIngredients.take(40)
+                )
+            ).onSuccess {
+                _feedbackMessage.value = msg(R.string.msg_dish_planned, clean)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_add_planning)
+            }
+
+            // Every dish added by hand also becomes a personal recipe.
+            val alreadySaved = latestSavedRecipes.any { it.title.equals(clean, ignoreCase = true) }
+            if (!alreadySaved) {
+                repository.saveRecipe(
+                    house.id,
+                    house.memberUids,
+                    GeneratedRecipeSuggestion(
+                        title = clean,
+                        description = "",
+                        prepTimeMinutes = prepTimeMinutes,
+                        servings = servings,
+                        difficulty = difficulty,
+                        availableIngredients = availableIngredients.take(40),
+                        missingIngredients = missingIngredients.take(40),
+                        steps = emptyList(),
+                        dishType = dishType
+                    ),
+                    favorite = false,
+                    dishType = dishType,
+                    manual = true
+                )
+            }
+        }
+    }
+
+    fun deletePlannedMeal(house: House, mealId: String) {
+        viewModelScope.launch {
+            repository.deletePlannedMeal(house.id, mealId)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_dish_removed) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_remove_planning) }
+        }
+    }
+
+    fun removeGeneratedRecipe(index: Int) {
+        val current = (_aiRecipesState.value as? AiRecipesUiState.Success)?.recipes ?: return
+        if (index !in current.indices) return
+        val updated = current.filterIndexed { i, _ -> i != index }
+        _aiRecipesState.value = if (updated.isEmpty()) AiRecipesUiState.Idle
+        else AiRecipesUiState.Success(updated)
+    }
+
+    fun replaceAiRecipe(
+        index: Int,
+        items: List<PantryItem>,
+        spaces: List<StorageSpace>,
+        mealFilter: String,
+        antiWasteOnly: Boolean,
+        customPreference: String
+    ) {
+        val current = (_aiRecipesState.value as? AiRecipesUiState.Success)?.recipes ?: return
+        if (index !in current.indices) return
+        if (userEmail.isNullOrBlank()) {
+            _feedbackMessage.value = msg(R.string.msg_ai_requires_google)
+            return
+        }
+        viewModelScope.launch {
+            _replacingRecipeIndex.value = index
+            aiRepository.generateRecipesFromPantry(
+                items = items,
+                spaces = spaces,
+                mealFilter = mealFilter,
+                antiWasteOnly = antiWasteOnly,
+                customPreference = customPreference,
+                recipeCount = 1,
+                excludeTitles = current.map { it.title }
+            ).onSuccess { replacement ->
+                val updated = current.toMutableList()
+                if (index in updated.indices && replacement.isNotEmpty()) {
+                    updated[index] = replacement.first()
+                    _aiRecipesState.value = AiRecipesUiState.Success(updated)
+                    _feedbackMessage.value = msg(R.string.msg_recipe_replaced)
+                }
+            }.onFailure { error ->
+                _feedbackMessage.value = error.localizedMessage ?: msg(R.string.msg_error_replace_recipe)
+            }
+            _replacingRecipeIndex.value = null
+        }
+    }
+
+    private fun plannedMealFrom(
+        houseId: String,
+        recipe: GeneratedRecipeSuggestion,
+        recipeId: String?,
+        dateEpochDay: Long,
+        mealType: String
+    ) = PlannedMeal(
+        houseId = houseId,
+        dateEpochDay = dateEpochDay,
+        mealType = mealType,
+        recipeId = recipeId,
+        title = recipe.title,
+        description = recipe.description,
+        prepTimeMinutes = recipe.prepTimeMinutes,
+        servings = recipe.servings,
+        difficulty = recipe.difficulty,
+        availableIngredients = recipe.availableIngredients,
+        missingIngredients = recipe.missingIngredients,
+        steps = recipe.steps
+    )
+
+    fun deleteSavedRecipe(house: House, recipeId: String) {
+        viewModelScope.launch {
+            repository.deleteSavedRecipe(house.id, recipeId)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_recipe_removed) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_delete) }
+        }
+    }
+
+    private fun unwrapOrThrow(error: Throwable) {
+        val firestoreError = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+        if (firestoreError == null && error is CancellationException) throw error
+    }
+
+    private companion object {
+        const val TAG = "DispensaVM"
+    }
+}
