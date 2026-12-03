@@ -1,6 +1,7 @@
 package com.carlese.dispensa.app
 
 import android.content.Context
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import android.os.Build
 import android.Manifest
@@ -18,6 +19,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,6 +44,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,11 +58,9 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -61,20 +68,27 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -121,6 +135,10 @@ import com.carlese.dispensa.app.data.repository.onGoogleSignInClicked
 import com.carlese.dispensa.app.data.repository.signOutUser
 import com.carlese.dispensa.app.data.security.HouseSecurity
 import com.carlese.dispensa.app.ui.components.AddSpaceDialog
+import com.carlese.dispensa.app.ui.components.DispensaDrawer
+import com.carlese.dispensa.app.ui.components.HeaderProfile
+import com.carlese.dispensa.app.ui.components.LocalHeaderProfile
+import com.carlese.dispensa.app.ui.components.LocalOpenAppDrawer
 import com.carlese.dispensa.app.ui.screens.AccountDialog
 import com.carlese.dispensa.app.ui.screens.AiChefTab
 import com.carlese.dispensa.app.ui.screens.AuthScreen
@@ -136,6 +154,7 @@ import com.carlese.dispensa.app.ui.theme.DispensaTheme
 import com.carlese.dispensa.app.ui.viewmodel.BarcodeLookupUiState
 import com.carlese.dispensa.app.ui.viewmodel.DispensaViewModel
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
+import com.carlese.dispensa.app.ui.viewmodel.PendingUndo
 import com.carlese.dispensa.app.ui.viewmodel.UiState
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -156,7 +175,7 @@ enum class DispensaTabDestination(
     DISPENSA("dispensa", "Dispensa", R.string.nav_pantry, Icons.Rounded.Kitchen, Icons.Outlined.Kitchen),
     SHOPPING("shopping", "Spesa", R.string.nav_shopping, Icons.Rounded.ShoppingCart, Icons.Outlined.ShoppingCart),
     PLANNING("planning", "Planning", R.string.nav_planning, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
-    AI_CHEF("ai_chef", "Chef AI", R.string.nav_chef, Icons.Rounded.Restaurant, Icons.Outlined.Restaurant),
+    AI_CHEF("ai_chef", "Ricette", R.string.nav_chef, Icons.Rounded.Restaurant, Icons.Outlined.Restaurant),
     HOUSE("house", "Casa", R.string.nav_house, Icons.Rounded.Home, Icons.Outlined.Home)
 }
 
@@ -231,8 +250,8 @@ class MainActivity : ComponentActivity() {
         }
         val color = when {
             dark && appearance.amoledPureBlack -> AndroidColor.BLACK
-            dark -> AndroidColor.rgb(0x0B, 0x11, 0x20)
-            else -> AndroidColor.rgb(0xF8, 0xFA, 0xFC)
+            dark -> AndroidColor.rgb(0x0C, 0x0C, 0x0E)
+            else -> AndroidColor.rgb(0xF7, 0xF7, 0xF5)
         }
         window.setBackgroundDrawable(ColorDrawable(color))
     }
@@ -255,7 +274,7 @@ fun DispensaRootApp(
         key(GuestSession.uid()) {
             DispensaMainShell(
                 currentUserId = GuestSession.uid(),
-                userDisplayName = "Ospite",
+                userDisplayName = stringResource(R.string.guest_badge),
                 userEmail = null,
                 userPhotoUrl = null,
                 appearance = appearance,
@@ -272,7 +291,7 @@ fun DispensaRootApp(
                 currentUserId = user.uid,
                 userDisplayName = when {
                     !user.displayName.isNullOrBlank() -> user.displayName!!
-                    user.isAnonymous -> "Ospite"
+                    user.isAnonymous -> stringResource(R.string.guest_badge)
                     !user.email.isNullOrBlank() -> user.email!!.substringBefore("@")
                     else -> "Utente"
                 },
@@ -335,6 +354,7 @@ fun DispensaMainShell(
     val barcodeLookupState by viewModel.barcodeLookupState.collectAsStateWithLifecycle()
     val feedbackMessage by viewModel.feedbackMessage.collectAsStateWithLifecycle()
     val driveConsentIntent by viewModel.driveConsentIntent.collectAsStateWithLifecycle()
+    val pendingDeleteEvent by viewModel.pendingUndo.collectAsStateWithLifecycle()
 
     val driveConsentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -358,6 +378,12 @@ fun DispensaMainShell(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var currentTab by remember { mutableStateOf(DispensaTabDestination.DISPENSA) }
+    val homeNavigationEvent by viewModel.homeNavigationEvent.collectAsStateWithLifecycle()
+    LaunchedEffect(homeNavigationEvent) {
+        if (homeNavigationEvent > 0) {
+            currentTab = DispensaTabDestination.DISPENSA
+        }
+    }
     var selectedSpaceId by remember { mutableStateOf<String?>(null) }
 
     var showScannerScreen by remember { mutableStateOf(false) }
@@ -365,8 +391,9 @@ fun DispensaMainShell(
     var editingItem by remember { mutableStateOf<PantryItem?>(null) }
     var scannedLookupForSheet by remember { mutableStateOf<ScannedProductLookup?>(null) }
     var showAddSpaceDialog by remember { mutableStateOf(false) }
-    var fabExpanded by remember { mutableStateOf(false) }
     var aiAntiWasteTrigger by remember { mutableStateOf(false) }
+    var aiNewRecipeTrigger by remember { mutableStateOf(false) }
+    var aiChefTrigger by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val availableUpdate by com.carlese.dispensa.app.data.AppUpdateManager.availableRelease
@@ -374,6 +401,7 @@ fun DispensaMainShell(
     var askedUpdatePermission by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAccountDialog by rememberSaveable { mutableStateOf(false) }
+    var spacesFocusToken by remember { mutableStateOf(0) }
 
     LaunchedEffect(openUpdatesOnLaunch) {
         if (openUpdatesOnLaunch) {
@@ -445,6 +473,38 @@ fun DispensaMainShell(
         }
     }
 
+    val deletedItemFormat = stringResource(R.string.msg_item_deleted)
+    val undoLabel = stringResource(R.string.action_undo)
+    LaunchedEffect(pendingDeleteEvent) {
+        val event = pendingDeleteEvent ?: return@LaunchedEffect
+        val pending = event.pending
+        val itemName = when (pending) {
+            is PendingUndo.Pantry -> pending.item.name
+            is PendingUndo.Shopping -> pending.item.name
+        }
+        var handled = false
+        try {
+            val result = snackbarHostState.showSnackbar(
+                message = String.format(
+                    java.util.Locale.getDefault(),
+                    deletedItemFormat,
+                    itemName
+                ),
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Long
+            )
+            handled = true
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.cancelPendingDelete(pending)
+            } else {
+                viewModel.commitPendingDelete(pending)
+            }
+        } finally {
+            // A newer deletion replaced this snackbar: commit the previous one.
+            if (!handled) viewModel.commitPendingDelete(pending)
+        }
+    }
+
     LaunchedEffect(barcodeLookupState) {
         if (barcodeLookupState is BarcodeLookupUiState.Ready) {
             val result = (barcodeLookupState as BarcodeLookupUiState.Ready).lookup
@@ -496,134 +556,188 @@ fun DispensaMainShell(
     val dashboardData = (dashboardState as? UiState.Success)?.data
     val shoppingBadgeCount = dashboardData?.shoppingItems?.count { !it.checked } ?: 0
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useRail = maxWidth >= 600.dp
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    var shoppingAddRequest by remember { mutableStateOf(0) }
+    var planningAddRequest by remember { mutableStateOf(0) }
+    val openDrawer: () -> Unit = remember(drawerState, scope) {
+        { scope.launch { drawerState.open() } }
+    }
+    val closeDrawer: () -> Unit = remember(drawerState, scope) {
+        { scope.launch { drawerState.close() } }
+    }
 
-        Row(modifier = Modifier.fillMaxSize()) {
-            if (useRail) {
-                NavigationRail(
-                    modifier = Modifier.fillMaxHeight(),
-                    containerColor = MaterialTheme.colorScheme.surface
-                ) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    DispensaTabDestination.entries.forEach { dest ->
-                        val selected = currentTab == dest
-                        NavigationRailItem(
-                            selected = selected,
-                            onClick = { currentTab = dest },
-                            icon = {
-                                TabIconWithBadge(
-                                    dest = dest,
-                                    selected = selected,
-                                    shoppingBadgeCount = shoppingBadgeCount
-                                )
-                            },
-                            label = { Text(stringResource(dest.labelRes)) }
-                        )
-                    }
+    BackHandler(enabled = drawerState.isOpen) { closeDrawer() }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalOpenAppDrawer provides openDrawer) {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = true,
+                scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.20f),
+                drawerContent = {
+                    DispensaDrawer(
+                        currentTab = currentTab,
+                        userDisplayName = userDisplayName,
+                        userPhotoUrl = userPhotoUrl,
+                        houses = dashboardData?.houses.orEmpty(),
+                        activeHouseId = selectedHouseIdOverride ?: dashboardData?.activeHouse?.id,
+                        shoppingBadgeCount = shoppingBadgeCount,
+                        onSelectTab = { destination ->
+                            currentTab = destination
+                            closeDrawer()
+                        },
+                        onAccountClick = {
+                            showAccountDialog = true
+                            closeDrawer()
+                        },
+                        onSelectHouse = { houseId ->
+                            viewModel.selectHouse(houseId)
+                            closeDrawer()
+                        },
+                        onSettings = {
+                            showSettings = true
+                            closeDrawer()
+                        }
+                    )
                 }
-            }
-
-            val imeVisible = WindowInsets.isImeVisible
-            Scaffold(
-                modifier = Modifier.weight(1f),
-                containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = WindowInsets.safeDrawing,
-                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                bottomBar = {
-                    if (!useRail && !imeVisible) {
-                        DispensaBottomBar(
-                            currentTab = currentTab,
-                            shoppingBadgeCount = shoppingBadgeCount,
-                            onSelectTab = { currentTab = it }
-                        )
-                    }
-                },
-                floatingActionButton = {
-                    if (currentTab == DispensaTabDestination.DISPENSA && dashboardData?.activeHouse != null) {
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            if (fabExpanded) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        onClick = {
-                                            fabExpanded = false
-                                            editingItem = null
-                                            scannedLookupForSheet = null
-                                            showProductSheet = true
-                                        },
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.surface,
-                                        shadowElevation = 2.dp
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.fab_manual_entry),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
+            ) {
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                    floatingActionButton = {
+                        val hasActiveHouse = dashboardData?.activeHouse != null
+                        AnimatedContent(
+                            targetState = currentTab,
+                            transitionSpec = {
+                                (fadeIn(tween(180)) togetherWith fadeOut(tween(120)))
+                                    .using(SizeTransform(clip = false))
+                            },
+                            label = "main_fab"
+                        ) { tab ->
+                        when (tab) {
+                            DispensaTabDestination.DISPENSA -> ExtendedFloatingActionButton(
+                                onClick = {
+                                    if (hasActiveHouse) {
+                                        editingItem = null
+                                        scannedLookupForSheet = null
+                                        showProductSheet = true
                                     }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    SmallFloatingActionButton(
-                                        onClick = {
-                                            fabExpanded = false
-                                            editingItem = null
-                                            scannedLookupForSheet = null
-                                            showProductSheet = true
-                                        },
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        modifier = Modifier.testTag("fab_manual_add")
-                                    ) {
-                                        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.fab_manual_entry))
-                                    }
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        onClick = {
-                                            fabExpanded = false
-                                            showScannerScreen = true
-                                        },
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = MaterialTheme.colorScheme.surface,
-                                        shadowElevation = 2.dp
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.fab_scan_barcode),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    SmallFloatingActionButton(
-                                        onClick = {
-                                            fabExpanded = false
-                                            showScannerScreen = true
-                                        },
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        modifier = Modifier.testTag("fab_scan_barcode")
-                                    ) {
-                                        Icon(Icons.Rounded.QrCodeScanner, contentDescription = stringResource(R.string.fab_scan_barcode))
-                                    }
-                                }
-                            }
-
-                            FloatingActionButton(
-                                onClick = { fabExpanded = !fabExpanded },
+                                },
+                                icon = {
+                                    Icon(Icons.Rounded.Add, contentDescription = null)
+                                },
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.fab_new_product),
+                                        maxLines = 1
+                                    )
+                                },
                                 shape = RoundedCornerShape(18.dp),
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.testTag("dispensa_main_fab")
+                            )
+
+                            DispensaTabDestination.SHOPPING -> ExtendedFloatingActionButton(
+                                onClick = {
+                                    if (hasActiveHouse) shoppingAddRequest += 1
+                                },
+                                icon = {
+                                    Icon(Icons.Rounded.Add, contentDescription = null)
+                                },
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.drawer_new_shopping),
+                                        maxLines = 1
+                                    )
+                                },
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.testTag("shopping_main_fab")
+                            )
+
+                            DispensaTabDestination.PLANNING -> ExtendedFloatingActionButton(
+                                onClick = {
+                                    if (hasActiveHouse) planningAddRequest += 1
+                                },
+                                icon = {
+                                    Icon(Icons.Rounded.Add, contentDescription = null)
+                                },
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.drawer_new_meal),
+                                        maxLines = 1
+                                    )
+                                },
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.testTag("planning_main_fab")
+                            )
+
+                            DispensaTabDestination.AI_CHEF -> Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = stringResource(R.string.fab_add_product)
+                                FloatingActionButton(
+                                    onClick = { aiChefTrigger = true },
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .testTag("ai_chef_fab")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = stringResource(R.string.nav_chef)
+                                    )
+                                }
+                                ExtendedFloatingActionButton(
+                                    onClick = {
+                                        if (hasActiveHouse) aiNewRecipeTrigger = true
+                                    },
+                                    icon = {
+                                        Icon(Icons.Rounded.Add, contentDescription = null)
+                                    },
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.recipe_add),
+                                            maxLines = 1
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(18.dp),
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.testTag("recipe_main_fab")
                                 )
                             }
+
+                            DispensaTabDestination.HOUSE -> ExtendedFloatingActionButton(
+                                onClick = {
+                                    if (hasActiveHouse) showAddSpaceDialog = true
+                                },
+                                icon = {
+                                    Icon(Icons.Rounded.Add, contentDescription = null)
+                                },
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.drawer_new_space),
+                                        maxLines = 1
+                                    )
+                                },
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.testTag("house_main_fab")
+                            )
+                        }
                         }
                     }
-                }
-            ) { innerPadding ->
+                ) { innerPadding ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -701,18 +815,22 @@ fun DispensaMainShell(
                             is UiState.Success -> {
                                 MainTabContent(
                                     currentTab = currentTab,
+                                    onTabSelected = { currentTab = it },
                                     data = state.data,
                                     currentUserId = currentUserId,
                                     userDisplayName = userDisplayName,
                                     userEmail = userEmail,
                                     userPhotoUrl = userPhotoUrl,
-                                    activeHouseOverrideId = selectedHouseIdOverride,
                                     onAccountClick = { showAccountDialog = true },
                                     selectedSpaceId = selectedSpaceId,
                                     aiState = aiState,
                                     replacingRecipeIndex = replacingRecipeIndex,
                                     aiAntiWasteTrigger = aiAntiWasteTrigger,
                                     onConsumeAntiWasteTrigger = { aiAntiWasteTrigger = false },
+                                    aiNewRecipeTrigger = aiNewRecipeTrigger,
+                                    onConsumeNewRecipeTrigger = { aiNewRecipeTrigger = false },
+                                    aiChefTrigger = aiChefTrigger,
+                                    onConsumeAiChefTrigger = { aiChefTrigger = false },
                                     onSelectSpace = { selectedSpaceId = it },
                                     onAddSpaceClick = { showAddSpaceDialog = true },
                                     onEditItem = { item ->
@@ -727,13 +845,19 @@ fun DispensaMainShell(
                                     onNavigateToChefAi = {
                                         currentTab = DispensaTabDestination.AI_CHEF
                                     },
-                                    onNavigateToHouse = {
+                                    onNavigateToSpaces = {
+                                        spacesFocusToken += 1
                                         currentTab = DispensaTabDestination.HOUSE
                                     },
+                                    spacesFocusToken = spacesFocusToken,
+                                    onSpacesFocusConsumed = { spacesFocusToken = 0 },
+                                    shoppingAddRequest = shoppingAddRequest,
+                                    onShoppingAddRequestConsumed = { shoppingAddRequest = 0 },
+                                    planningAddRequest = planningAddRequest,
+                                    onPlanningAddRequestConsumed = { planningAddRequest = 0 },
                                     onSignOut = {
                                         signOutUser(context, credentialManager, scope)
                                     },
-                                    onOpenSettings = { showSettings = true },
                                     onSignInWithGoogle = {
                                         onGoogleSignInClicked(
                                             context = context,
@@ -750,6 +874,7 @@ fun DispensaMainShell(
                     }
                 }
             }
+        }
         }
 
         // Fullscreen CameraX + ML Kit Barcode Scanner overlay
@@ -836,6 +961,7 @@ fun DispensaMainShell(
             userDisplayName = userDisplayName,
             userEmail = userEmail,
             userPhotoUrl = userPhotoUrl,
+            lastSyncTime = appearance.lastSyncTime,
             onDismiss = { showAccountDialog = false },
             onSync = {
                 viewModel.syncNow()
@@ -876,7 +1002,7 @@ private fun DispensaBottomBar(
     ) {
         HorizontalDivider(
             thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            color = MaterialTheme.colorScheme.outlineVariant
         )
         Row(
             modifier = Modifier
@@ -909,7 +1035,7 @@ private fun DispensaBottomBar(
                             .clip(RoundedCornerShape(18.dp))
                             .background(
                                 if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     Color.Transparent
                                 }
@@ -920,7 +1046,12 @@ private fun DispensaBottomBar(
                             dest = dest,
                             selected = selected,
                             shoppingBadgeCount = shoppingBadgeCount,
-                            iconSize = 24.dp
+                            iconSize = 24.dp,
+                            tint = if (selected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                     Spacer(modifier = Modifier.height(1.dp))
@@ -930,7 +1061,7 @@ private fun DispensaBottomBar(
                         lineHeight = 14.sp,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         color = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
+                            MaterialTheme.colorScheme.onPrimary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
@@ -947,7 +1078,8 @@ private fun TabIconWithBadge(
     dest: DispensaTabDestination,
     selected: Boolean,
     shoppingBadgeCount: Int,
-    iconSize: Dp = 24.dp
+    iconSize: Dp = 24.dp,
+    tint: Color = LocalContentColor.current
 ) {
     val icon = if (selected) dest.selectedIcon else dest.unselectedIcon
     if (dest == DispensaTabDestination.SHOPPING && shoppingBadgeCount > 0) {
@@ -956,50 +1088,96 @@ private fun TabIconWithBadge(
                 Badge { Text(shoppingBadgeCount.coerceAtMost(99).toString()) }
             }
         ) {
-            Icon(imageVector = icon, contentDescription = stringResource(dest.labelRes), modifier = Modifier.size(iconSize))
+            Icon(
+                imageVector = icon,
+                contentDescription = stringResource(dest.labelRes),
+                tint = tint,
+                modifier = Modifier.size(iconSize)
+            )
         }
     } else {
-        Icon(imageVector = icon, contentDescription = stringResource(dest.labelRes), modifier = Modifier.size(iconSize))
+        Icon(
+            imageVector = icon,
+            contentDescription = stringResource(dest.labelRes),
+            tint = tint,
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
 
 @Composable
 private fun MainTabContent(
     currentTab: DispensaTabDestination,
+    onTabSelected: (DispensaTabDestination) -> Unit,
     data: HouseDashboardData,
     currentUserId: String,
     userDisplayName: String,
     userEmail: String?,
     userPhotoUrl: String?,
-    activeHouseOverrideId: String?,
     onAccountClick: () -> Unit,
     selectedSpaceId: String?,
     aiState: com.carlese.dispensa.app.ui.viewmodel.AiRecipesUiState,
     replacingRecipeIndex: Int?,
     aiAntiWasteTrigger: Boolean,
     onConsumeAntiWasteTrigger: () -> Unit,
+    aiNewRecipeTrigger: Boolean,
+    onConsumeNewRecipeTrigger: () -> Unit,
+    aiChefTrigger: Boolean,
+    onConsumeAiChefTrigger: () -> Unit,
     onSelectSpace: (String?) -> Unit,
     onAddSpaceClick: () -> Unit,
     onEditItem: (PantryItem) -> Unit,
     onNavigateToAiChefAntiWaste: () -> Unit,
     onNavigateToChefAi: () -> Unit,
-    onNavigateToHouse: () -> Unit,
+    onNavigateToSpaces: () -> Unit,
+    spacesFocusToken: Int,
+    onSpacesFocusConsumed: () -> Unit,
+    shoppingAddRequest: Int,
+    onShoppingAddRequestConsumed: () -> Unit,
+    planningAddRequest: Int,
+    onPlanningAddRequestConsumed: () -> Unit,
     onSignOut: () -> Unit,
-    onOpenSettings: () -> Unit,
     onSignInWithGoogle: () -> Unit,
     viewModel: DispensaViewModel
 ) {
     val activeHouse = data.activeHouse
-    when (currentTab) {
+    val pages = DispensaTabDestination.entries
+    val pagerState = rememberPagerState(
+        initialPage = currentTab.ordinal,
+        pageCount = { pages.size }
+    )
+
+    LaunchedEffect(currentTab) {
+        if (pagerState.currentPage != currentTab.ordinal) {
+            pagerState.animateScrollToPage(currentTab.ordinal)
+        }
+    }
+
+    LaunchedEffect(pagerState.settledPage) {
+        val destination = pages[pagerState.settledPage]
+        if (destination != currentTab) {
+            onTabSelected(destination)
+        }
+    }
+
+    CompositionLocalProvider(
+        LocalHeaderProfile provides HeaderProfile(
+            displayName = userDisplayName,
+            photoUrl = userPhotoUrl,
+            onAccountClick = onAccountClick
+        )
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+            beyondViewportPageCount = 1
+        ) { page ->
+        when (pages[page]) {
         DispensaTabDestination.DISPENSA -> {
             DispensaTab(
                 data = data,
-                userDisplayName = userDisplayName,
-                userPhotoUrl = userPhotoUrl,
-                isGuest = userEmail.isNullOrBlank(),
-                activeHouseOverrideId = activeHouseOverrideId,
-                onAccountClick = onAccountClick,
-                onOpenSettings = onOpenSettings,
                 selectedSpaceId = selectedSpaceId,
                 onSelectSpace = onSelectSpace,
                 onAddSpaceClick = onAddSpaceClick,
@@ -1017,17 +1195,16 @@ private fun MainTabContent(
                     if (activeHouse != null) viewModel.updateItemExpiryAlertDays(activeHouse, item, days)
                 },
                 onDeleteItem = { item ->
-                    if (activeHouse != null) viewModel.deletePantryItem(activeHouse, item.id)
+                    if (activeHouse != null) viewModel.deletePantryItem(activeHouse, item)
                 },
                 onNavigateToAiChefAntiWaste = onNavigateToAiChefAntiWaste,
-                onSelectHouse = { viewModel.selectHouse(it) },
-                onNavigateToHouse = onNavigateToHouse
+                onNavigateToSpaces = onNavigateToSpaces
             )
         }
         DispensaTabDestination.SHOPPING -> {
             ShoppingTab(
                 data = data,
-                onAddManualShoppingItem = { name, quantity, unit, packageSize ->
+                onAddManualShoppingItem = { name, quantity, unit, packageSize, spaceId ->
                     if (activeHouse != null) {
                         viewModel.addShoppingItem(
                             house = activeHouse,
@@ -1035,7 +1212,7 @@ private fun MainTabContent(
                             quantity = quantity,
                             unit = unit,
                             packageSize = packageSize,
-                            suggestedSpaceId = data.spaces.firstOrNull()?.id.orEmpty()
+                            suggestedSpaceId = spaceId
                         )
                     }
                 },
@@ -1055,7 +1232,7 @@ private fun MainTabContent(
                     if (activeHouse != null) viewModel.toggleShoppingChecked(activeHouse, item)
                 },
                 onDeleteShoppingItem = { item ->
-                    if (activeHouse != null) viewModel.deleteShoppingItem(activeHouse, item.id)
+                    if (activeHouse != null) viewModel.deleteShoppingItem(activeHouse, item)
                 },
                 onUpdateShoppingItem = { item ->
                     if (activeHouse != null) viewModel.updateShoppingItem(activeHouse, item)
@@ -1064,7 +1241,12 @@ private fun MainTabContent(
                     if (activeHouse != null) {
                         viewModel.moveCheckedShoppingToPantry(activeHouse, items, spaceId)
                     }
-                }
+                },
+                onRemoveCompleted = { items ->
+                    if (activeHouse != null) viewModel.removeCompletedShopping(activeHouse, items)
+                },
+                addRequestToken = shoppingAddRequest,
+                onAddRequestConsumed = onShoppingAddRequestConsumed
             )
         }
         DispensaTabDestination.AI_CHEF -> {
@@ -1074,6 +1256,10 @@ private fun MainTabContent(
                 aiState = aiState,
                 initialAntiWasteTrigger = aiAntiWasteTrigger,
                 onConsumeAntiWasteTrigger = onConsumeAntiWasteTrigger,
+                initialNewRecipeTrigger = aiNewRecipeTrigger,
+                onConsumeNewRecipeTrigger = onConsumeNewRecipeTrigger,
+                initialChefAiTrigger = aiChefTrigger,
+                onConsumeChefAiTrigger = onConsumeAiChefTrigger,
                 onGenerateRecipes = { mealFilter, antiWasteOnly, preference ->
                     viewModel.generateAiRecipes(
                         items = data.items,
@@ -1126,10 +1312,18 @@ private fun MainTabContent(
                 onDeleteSavedRecipe = { saved ->
                     if (activeHouse != null) viewModel.deleteSavedRecipe(activeHouse, saved.id)
                 },
-                onUpdateSavedRecipe = { saved, title, description, prep, servings, difficulty, dishType ->
+                onUpdateSavedRecipe = { saved, title, available, missing, prep, servings, difficulty, dishType ->
                     if (activeHouse != null) {
                         viewModel.updateRecipeDetails(
-                            activeHouse, saved, title, description,
+                            activeHouse, saved, title, available, missing,
+                            prep, servings, difficulty, dishType
+                        )
+                    }
+                },
+                onCreateRecipe = { title, available, missing, prep, servings, difficulty, dishType ->
+                    if (activeHouse != null) {
+                        viewModel.createManualRecipe(
+                            activeHouse, title, available, missing,
                             prep, servings, difficulty, dishType
                         )
                     }
@@ -1186,7 +1380,9 @@ private fun MainTabContent(
                         )
                     }
                 },
-                onOpenChefAi = onNavigateToChefAi
+                onOpenChefAi = onNavigateToChefAi,
+                addRequestToken = planningAddRequest,
+                onAddRequestConsumed = onPlanningAddRequestConsumed
             )
         }
         DispensaTabDestination.HOUSE -> {
@@ -1200,7 +1396,6 @@ private fun MainTabContent(
                 onRenameHouse = { house, name -> viewModel.renameHouse(house, name) },
                 onDeleteHouse = { house -> viewModel.deleteHouse(house) },
                 onJoinHouse = { viewModel.joinHouse(it) },
-                onSyncMembers = { viewModel.syncHouseMembersNow(it) },
                 onRenameMember = { member, name ->
                     if (activeHouse != null) viewModel.renameMember(activeHouse, member, name)
                 },
@@ -1216,10 +1411,19 @@ private fun MainTabContent(
                 onDeleteSpace = { space, targetSpaceId ->
                     if (activeHouse != null) viewModel.deleteSpace(activeHouse, space, targetSpaceId)
                 },
+                onSpacesReordered = { ordered ->
+                    if (activeHouse != null) {
+                        viewModel.reorderSpaces(activeHouse, ordered)
+                    }
+                },
+                spacesFocusToken = spacesFocusToken,
+                onSpacesFocusConsumed = onSpacesFocusConsumed,
                 onShowFeedback = { viewModel.showFeedback(it) },
                 onSignInWithGoogle = onSignInWithGoogle,
                 onSignOutClick = onSignOut
             )
         }
     }
+}
+}
 }

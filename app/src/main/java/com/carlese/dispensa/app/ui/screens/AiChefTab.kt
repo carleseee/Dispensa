@@ -1,10 +1,12 @@
 package com.carlese.dispensa.app.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,15 +23,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BookmarkAdd
@@ -40,10 +43,13 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DinnerDining
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
@@ -55,10 +61,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -69,30 +76,43 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
 import com.carlese.dispensa.app.data.model.SavedRecipe
+import com.carlese.dispensa.app.ui.components.FormPopup
+import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
+import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
 import com.carlese.dispensa.app.ui.theme.FreshGreen
 import com.carlese.dispensa.app.ui.theme.FreshGreenContainer
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.ui.viewmodel.AiRecipesUiState
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
+import com.carlese.dispensa.app.ui.components.SwipeActionRow
 import com.carlese.dispensa.app.ui.components.TabHeaderCard
 import com.carlese.dispensa.app.ui.components.TabHeaderIcon
 import com.carlese.dispensa.app.ui.components.DishTypes
@@ -109,6 +129,10 @@ fun AiChefTab(
     aiState: AiRecipesUiState,
     initialAntiWasteTrigger: Boolean,
     onConsumeAntiWasteTrigger: () -> Unit,
+    initialNewRecipeTrigger: Boolean,
+    onConsumeNewRecipeTrigger: () -> Unit,
+    initialChefAiTrigger: Boolean,
+    onConsumeChefAiTrigger: () -> Unit,
     onGenerateRecipes: (mealFilter: String, antiWasteOnly: Boolean, preference: String) -> Unit,
     onReplaceRecipe: (index: Int, mealFilter: String, antiWasteOnly: Boolean, preference: String) -> Unit,
     replacingRecipeIndex: Int? = null,
@@ -118,7 +142,8 @@ fun AiChefTab(
     onAddMissingToShopping: (List<String>) -> Unit,
     onDeleteGeneratedRecipe: (Int) -> Unit,
     onDeleteSavedRecipe: (SavedRecipe) -> Unit,
-    onUpdateSavedRecipe: (SavedRecipe, String, String, Int, Int, String, String) -> Unit
+    onUpdateSavedRecipe: (SavedRecipe, String, List<String>, List<String>, Int, Int, String, String) -> Unit,
+    onCreateRecipe: (String, List<String>, List<String>, Int, Int, String, String) -> Unit
 ) {
     var mealFilter by remember { mutableStateOf("Tutto") }
     var antiWasteOnly by remember { mutableStateOf(true) }
@@ -137,9 +162,17 @@ fun AiChefTab(
     var savedSearch by remember { mutableStateOf("") }
     var savedDishFilter by remember { mutableStateOf("ALL") }
     var savedExpanded by remember { mutableStateOf(false) }
+    var savedSectionExpanded by remember { mutableStateOf(true) }
+    var aiSectionExpanded by remember { mutableStateOf(true) }
     var editingSavedRecipe by remember { mutableStateOf<SavedRecipe?>(null) }
+    var creatingRecipe by remember { mutableStateOf(false) }
+    var showChefAi by remember { mutableStateOf(false) }
 
     val mealOptions = listOf("Tutto", "Colazione", "Pranzo", "Cena", "Spuntino", "Dolce")
+
+    LaunchedEffect(aiState) {
+        if (aiState !is AiRecipesUiState.Idle) aiSectionExpanded = true
+    }
 
     LaunchedEffect(initialAntiWasteTrigger) {
         if (initialAntiWasteTrigger) {
@@ -151,11 +184,38 @@ fun AiChefTab(
         }
     }
 
+    LaunchedEffect(initialNewRecipeTrigger) {
+        if (initialNewRecipeTrigger) {
+            creatingRecipe = true
+            onConsumeNewRecipeTrigger()
+        }
+    }
+
+    LaunchedEffect(initialChefAiTrigger) {
+        if (initialChefAiTrigger) {
+            showChefAi = !showChefAi
+            if (showChefAi) {
+                savedSectionExpanded = false
+                savedExpanded = false
+            }
+            onConsumeChefAiTrigger()
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // AI Chef header — clean Material 3 card, consistent with the rest of the app.
+        item {
+            TabHeaderCard(
+                title = stringResource(R.string.nav_chef),
+                subtitle = stringResource(R.string.ai_subtitle),
+                icon = { TabHeaderIcon(Icons.Rounded.Restaurant) }
+            )
+        }
+
         if (isGuest) {
             item {
                 Card(
@@ -175,13 +235,45 @@ fun AiChefTab(
             }
         }
 
-        // AI Chef header — clean Material 3 card, consistent with the rest of the app.
+        if (showChefAi) {
+        // Compact meal selection box
         item {
-            TabHeaderCard(
-                title = stringResource(R.string.ai_title),
-                subtitle = stringResource(R.string.ai_subtitle),
-                icon = { TabHeaderIcon(Icons.Rounded.Restaurant) }
-            )
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.ai_meals_box),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            mealOptions.forEach { meal ->
+                                DispensaFilterChip(
+                                    selected = mealFilter == meal,
+                                    onClick = { mealFilter = meal },
+                                    label = { Text(mealOptionLabel(meal)) },
+                                    modifier = Modifier.height(32.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // Generator Controls Card
@@ -191,7 +283,7 @@ fun AiChefTab(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -219,20 +311,6 @@ fun AiChefTab(
                             onCheckedChange = { antiWasteOnly = it },
                             modifier = Modifier.testTag("anti_waste_switch")
                         )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        mealOptions.forEach { meal ->
-                            FilterChip(
-                                selected = mealFilter == meal,
-                                onClick = { mealFilter = meal },
-                                label = { Text(mealOptionLabel(meal)) }
-                            )
-                        }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -308,6 +386,10 @@ fun AiChefTab(
                     Button(
                         onClick = { onGenerateRecipes(mealFilter, antiWasteOnly, customPreference) },
                         enabled = aiState !is AiRecipesUiState.Loading,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LocalDispensaAccent.current,
+                            contentColor = LocalOnDispensaAccent.current
+                        ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -317,7 +399,7 @@ fun AiChefTab(
                         if (aiState is AiRecipesUiState.Loading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = LocalOnDispensaAccent.current,
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -342,147 +424,216 @@ fun AiChefTab(
             }
         }
 
-        // AI Results
-        when (aiState) {
-            is AiRecipesUiState.Error -> {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = aiState.message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(16.dp)
-                        )
+        // AI recipes box
+        if (aiState !is AiRecipesUiState.Idle) {
+            item {
+                RecipeSectionBox(
+                    title = stringResource(R.string.ai_recipes_box),
+                    count = (aiState as? AiRecipesUiState.Success)?.recipes?.size,
+                    expanded = aiSectionExpanded,
+                    onToggle = { aiSectionExpanded = !aiSectionExpanded }
+                ) {
+                    when (aiState) {
+                        is AiRecipesUiState.Error -> {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = aiState.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(16.dp)
+                                )
+                            }
+                        }
+                        is AiRecipesUiState.Success -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                aiState.recipes.forEachIndexed { index, rawRecipe ->
+                                    val recipe = IngredientMatcher.correctRecipe(rawRecipe, data.items)
+                                    key(index, recipe.title) {
+                                        SwipeActionRow(
+                                            onSwipeStartToEnd = { onDeleteGeneratedRecipe(index) },
+                                            onSwipeEndToStart = {
+                                                planningTarget = PlanningTarget(recipe, null)
+                                            },
+                                            startIcon = Icons.Rounded.DeleteOutline,
+                                            startLabel = stringResource(R.string.action_delete),
+                                            endIcon = Icons.Rounded.CalendarMonth,
+                                            endLabel = stringResource(R.string.ai_send_planning),
+                                            shape = RoundedCornerShape(20.dp)
+                                        ) {
+                                            RecipeSummaryCard(
+                                                recipe = recipe,
+                                                isSaved = false,
+                                                isFavorite = false,
+                                                isReplacing = replacingRecipeIndex == index,
+                                                onClick = { selectedRecipeForSheet = recipe to false },
+                                                onReplace = {
+                                                    onReplaceRecipe(
+                                                        index,
+                                                        mealFilter,
+                                                        antiWasteOnly,
+                                                        customPreference
+                                                    )
+                                                },
+                                                onToggleFavorite = { onSaveRecipe(recipe, true) },
+                                                onSendToPlanning = {
+                                                    planningTarget = PlanningTarget(recipe, null)
+                                                },
+                                                onDeleteGenerated = { onDeleteGeneratedRecipe(index) },
+                                                onDeleteSaved = null,
+                                                onEdit = null
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        is AiRecipesUiState.Loading -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Text(
+                                    text = stringResource(R.string.ai_generating),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        AiRecipesUiState.Idle -> Unit
                     }
                 }
             }
-            is AiRecipesUiState.Success -> {
-                item {
-                    Text(
-                        text = stringResource(R.string.ai_proposals),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                }
-                itemsIndexed(aiState.recipes) { index, rawRecipe ->
-                    val recipe = IngredientMatcher.correctRecipe(rawRecipe, data.items)
-                    RecipeSummaryCard(
-                        recipe = recipe,
-                        isSaved = false,
-                        isFavorite = false,
-                        isReplacing = replacingRecipeIndex == index,
-                        onClick = { selectedRecipeForSheet = recipe to false },
-                        onReplace = {
-                            onReplaceRecipe(index, mealFilter, antiWasteOnly, customPreference)
-                        },
-                        onToggleFavorite = { onSaveRecipe(recipe, true) },
-                        onSendToPlanning = { planningTarget = PlanningTarget(recipe, null) },
-                        onDeleteGenerated = { onDeleteGeneratedRecipe(index) },
-                        onDeleteSaved = null,
-                        onEdit = null
-                    )
-                }
-            }
-            else -> Unit
+        }
         }
 
-        // Personal recipes: saved AI favourites + dishes added by hand in Planning.
+        // Personal recipes box
         item {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.ai_recipe_book, data.savedRecipes.size),
-                style = MaterialTheme.typography.titleLarge
-            )
-        }
-        if (data.savedRecipes.isEmpty()) {
-            item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+            RecipeSectionBox(
+                title = stringResource(R.string.ai_recipe_book, data.savedRecipes.size),
+                expanded = savedSectionExpanded,
+                onToggle = { savedSectionExpanded = !savedSectionExpanded }
+            ) {
+                Spacer(modifier = Modifier.height(4.dp))
+                if (data.savedRecipes.isEmpty()) {
                     Text(
                         text = stringResource(R.string.recipe_personal_empty),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            }
-        } else {
-            item {
-                OutlinedTextField(
-                    value = savedSearch,
-                    onValueChange = { savedSearch = it },
-                    label = { Text(stringResource(R.string.recipe_search_hint)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    trailingIcon = {
-                        if (savedSearch.isNotEmpty()) {
-                            IconButton(onClick = { savedSearch = "" }) {
-                                Icon(Icons.Rounded.Close, contentDescription = null)
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                            .testTag("saved_recipe_search")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                if (savedSearch.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.recipe_search_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                BasicTextField(
+                                    value = savedSearch,
+                                    onValueChange = { savedSearch = it },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    ),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            if (savedSearch.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { savedSearch = "" },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+                    }
 
-            val dishTypesPresent = data.savedRecipes.map { it.dishType }
-                .filter { it.isNotBlank() }
-                .distinct()
-            if (dishTypesPresent.size > 1) {
-                item {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = savedDishFilter == "ALL",
-                            onClick = { savedDishFilter = "ALL" },
-                            label = { Text(stringResource(R.string.meal_all)) }
-                        )
-                        dishTypesPresent.forEach { type ->
-                            FilterChip(
-                                selected = savedDishFilter == type,
-                                onClick = { savedDishFilter = type },
-                                label = { Text(dishTypeLabel(type)) }
+                    val dishTypesPresent = data.savedRecipes.map { it.dishType }
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                    if (dishTypesPresent.size > 1) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DispensaFilterChip(
+                                selected = savedDishFilter == "ALL",
+                                onClick = { savedDishFilter = "ALL" },
+                                label = { Text(stringResource(R.string.meal_all)) }
                             )
+                            dishTypesPresent.forEach { type ->
+                                DispensaFilterChip(
+                                    selected = savedDishFilter == type,
+                                    onClick = { savedDishFilter = type },
+                                    label = { Text(dishTypeLabel(type)) }
+                                )
+                            }
                         }
                     }
-                }
-            }
 
-            val filtered = data.savedRecipes.filter { recipe ->
-                (savedDishFilter == "ALL" || recipe.dishType == savedDishFilter) &&
-                    (savedSearch.isBlank() ||
-                        recipe.title.contains(savedSearch, ignoreCase = true) ||
-                        recipe.description.contains(savedSearch, ignoreCase = true))
-            }.sortedWith(
-                compareByDescending<SavedRecipe> { it.favorite }.thenBy { it.title.lowercase() }
-            )
-            val visible = if (savedExpanded || savedSearch.isNotBlank() || savedDishFilter != "ALL") {
-                filtered
-            } else {
-                filtered.take(6)
-            }
+                    val filtered = data.savedRecipes.filter { recipe ->
+                        (savedDishFilter == "ALL" || recipe.dishType == savedDishFilter) &&
+                            (savedSearch.isBlank() ||
+                                recipe.title.contains(savedSearch, ignoreCase = true) ||
+                                recipe.description.contains(savedSearch, ignoreCase = true))
+                    }.sortedWith(
+                        compareByDescending<SavedRecipe> { it.favorite }.thenBy { it.title.lowercase() }
+                    )
+                    val visible = if (savedExpanded || savedSearch.isNotBlank() || savedDishFilter != "ALL") {
+                        filtered
+                    } else {
+                        filtered.take(6)
+                    }
 
-            if (filtered.isEmpty()) {
-                item {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    if (filtered.isEmpty()) {
                         Text(
                             text = if (savedSearch.isNotBlank() || savedDishFilter != "ALL") {
                                 stringResource(R.string.recipe_no_results)
@@ -490,52 +641,67 @@ fun AiChefTab(
                                 stringResource(R.string.recipe_personal_empty)
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            visible.forEach { saved ->
+                                val mappedRaw = GeneratedRecipeSuggestion(
+                                    title = saved.title,
+                                    description = saved.description,
+                                    prepTimeMinutes = saved.prepTimeMinutes,
+                                    servings = saved.servings,
+                                    difficulty = saved.difficulty,
+                                    availableIngredients = saved.availableIngredients,
+                                    missingIngredients = saved.missingIngredients,
+                                    steps = saved.steps,
+                                    dishType = saved.dishType
+                                )
+                                val mapped = IngredientMatcher.correctRecipe(mappedRaw, data.items)
+                                key(saved.id) {
+                                    SwipeActionRow(
+                                        onSwipeStartToEnd = { onDeleteSavedRecipe(saved) },
+                                        onSwipeEndToStart = {
+                                            planningTarget = PlanningTarget(mapped, saved.id)
+                                        },
+                                        startIcon = Icons.Rounded.DeleteOutline,
+                                        startLabel = stringResource(R.string.action_delete),
+                                        endIcon = Icons.Rounded.CalendarMonth,
+                                        endLabel = stringResource(R.string.ai_send_planning),
+                                        shape = RoundedCornerShape(20.dp)
+                                    ) {
+                                        RecipeSummaryCard(
+                                            recipe = mapped,
+                                            isSaved = true,
+                                            isFavorite = saved.favorite,
+                                            isReplacing = false,
+                                            onClick = { selectedRecipeForSheet = mapped to true },
+                                            onReplace = null,
+                                            onToggleFavorite = {
+                                                onToggleSavedFavorite(saved, !saved.favorite)
+                                            },
+                                            onSendToPlanning = {
+                                                planningTarget = PlanningTarget(mapped, saved.id)
+                                            },
+                                            onDeleteGenerated = null,
+                                            onDeleteSaved = { onDeleteSavedRecipe(saved) },
+                                            onEdit = { editingSavedRecipe = saved }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-                }
-            } else {
-                items(visible, key = { it.id }) { saved ->
-                    val mappedRaw = GeneratedRecipeSuggestion(
-                        title = saved.title,
-                        description = saved.description,
-                        prepTimeMinutes = saved.prepTimeMinutes,
-                        servings = saved.servings,
-                        difficulty = saved.difficulty,
-                        availableIngredients = saved.availableIngredients,
-                        missingIngredients = saved.missingIngredients,
-                        steps = saved.steps,
-                        dishType = saved.dishType
-                    )
-                    val mapped = IngredientMatcher.correctRecipe(mappedRaw, data.items)
-                    RecipeSummaryCard(
-                        recipe = mapped,
-                        isSaved = true,
-                        isFavorite = saved.favorite,
-                        isReplacing = false,
-                        onClick = { selectedRecipeForSheet = mapped to true },
-                        onReplace = null,
-                        onToggleFavorite = { onToggleSavedFavorite(saved, !saved.favorite) },
-                        onSendToPlanning = { planningTarget = PlanningTarget(mapped, saved.id) },
-                        onDeleteGenerated = null,
-                        onDeleteSaved = { onDeleteSavedRecipe(saved) },
-                        onEdit = { editingSavedRecipe = saved }
-                    )
-                }
-            }
 
-            if (!savedExpanded && filtered.size > 6 && savedSearch.isBlank() && savedDishFilter == "ALL") {
-                item {
-                    TextButton(onClick = { savedExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.recipe_show_all, filtered.size))
+                    if (!savedExpanded && filtered.size > 6 && savedSearch.isBlank() && savedDishFilter == "ALL") {
+                        TextButton(onClick = { savedExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.recipe_show_all, filtered.size))
+                        }
                     }
-                }
-            }
-            if (savedExpanded && filtered.size > 6) {
-                item {
-                    TextButton(onClick = { savedExpanded = false }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.recipe_show_less))
+                    if (savedExpanded && filtered.size > 6) {
+                        TextButton(onClick = { savedExpanded = false }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.recipe_show_less))
+                        }
                     }
                 }
             }
@@ -577,13 +743,97 @@ fun AiChefTab(
         RecipeEditDialog(
             recipe = saved,
             onDismiss = { editingSavedRecipe = null },
-            onSave = { title, description, prep, servings, difficulty, dishType ->
+            onSave = { title, ingredients, prep, servings, difficulty, dishType ->
+                val (available, missing) = IngredientMatcher.classify(ingredients, data.items)
                 onUpdateSavedRecipe(
-                    saved, title, description, prep, servings, difficulty, dishType
+                    saved, title, available, missing, prep, servings, difficulty, dishType
                 )
                 editingSavedRecipe = null
             }
         )
+    }
+
+    if (creatingRecipe) {
+        RecipeEditDialog(
+            recipe = SavedRecipe(),
+            isNew = true,
+            onDismiss = { creatingRecipe = false },
+            onSave = { title, ingredients, prep, servings, difficulty, dishType ->
+                val (available, missing) = IngredientMatcher.classify(ingredients, data.items)
+                onCreateRecipe(title, available, missing, prep, servings, difficulty, dishType)
+                creatingRecipe = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun RecipeSectionBox(
+    title: String,
+    count: Int? = null,
+    expanded: Boolean = true,
+    onToggle: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (onToggle != null) {
+                            Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onToggle() }
+                                .padding(vertical = 2.dp)
+                        } else {
+                            Modifier
+                        }
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (count != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "($count)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                if (onToggle != null) {
+                    Icon(
+                        imageVector = if (expanded) {
+                            Icons.Rounded.KeyboardArrowUp
+                        } else {
+                            Icons.Rounded.KeyboardArrowDown
+                        },
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            if (expanded) {
+                Spacer(modifier = Modifier.height(12.dp))
+                content()
+            }
+        }
     }
 }
 
@@ -845,65 +1095,81 @@ private fun SendToPlanningDialog(
         "DINNER" to stringResource(R.string.meal_dinner)
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ai_send_planning)) },
-        text = {
-            Column {
+    FormPopup(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
-                    text = recipeTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    text = stringResource(R.string.ai_send_planning),
+                    style = MaterialTheme.typography.titleLarge
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.planning_day_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    days.forEach { day ->
-                        FilterChip(
-                            selected = selectedDay == day,
-                            onClick = { selectedDay = day },
-                            label = { Text(DateUtils.planningDayTitle(context, day, today)) }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.ai_meal_time),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    mealOptions.forEach { (value, label) ->
-                        FilterChip(
-                            selected = mealType == value,
-                            onClick = { mealType = value },
-                            label = { Text(label) }
-                        )
-                    }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(selectedDay, mealType) }) {
+            Text(
+                text = recipeTitle,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.planning_day_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                days.forEach { day ->
+                    DispensaFilterChip(
+                        selected = selectedDay == day,
+                        onClick = { selectedDay = day },
+                        label = { Text(DateUtils.planningDayTitle(context, day, today)) }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.ai_meal_time),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                mealOptions.forEach { (value, label) ->
+                    DispensaFilterChip(
+                        selected = mealType == value,
+                        onClick = { mealType = value },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Button(
+                onClick = { onConfirm(selectedDay, mealType) },
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
                 Text(stringResource(R.string.action_add))
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.update_cancel))
-            }
         }
-    )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1002,9 +1268,10 @@ private fun RecipeDetailSheet(
                 OutlinedButton(
                     onClick = { onAddMissingToShopping(); onDismiss() },
                     shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("add_missing_ingredients_button")
                 ) {
                     Icon(Icons.Rounded.AddShoppingCart, contentDescription = null)
@@ -1085,126 +1352,287 @@ private fun mealOptionLabel(meal: String): String = when (meal) {
 @Composable
 private fun RecipeEditDialog(
     recipe: SavedRecipe,
+    isNew: Boolean = false,
     onDismiss: () -> Unit,
-    onSave: (String, String, Int, Int, String, String) -> Unit
+    onSave: (String, List<String>, Int, Int, String, String) -> Unit
 ) {
     var title by remember(recipe.id) { mutableStateOf(recipe.title) }
-    var description by remember(recipe.id) { mutableStateOf(recipe.description) }
+    val ingredients = remember(recipe.id) {
+        mutableStateListOf<String>().apply {
+            addAll(
+                (recipe.availableIngredients + recipe.missingIngredients)
+                    .distinctBy { IngredientMatcher.normalize(it) }
+            )
+        }
+    }
+    var ingredientDraft by remember(recipe.id) { mutableStateOf("") }
     var prepText by remember(recipe.id) { mutableStateOf(recipe.prepTimeMinutes.toString()) }
     var servingsText by remember(recipe.id) { mutableStateOf(recipe.servings.toString()) }
     var difficulty by remember(recipe.id) { mutableStateOf(recipe.difficulty.ifBlank { "Facile" }) }
     var dishType by remember(recipe.id) { mutableStateOf(recipe.dishType) }
     val difficulties = listOf("Facile", "Media", "Difficile")
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.recipe_edit)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState())
+    fun commitIngredient() {
+        val clean = ingredientDraft.trim().take(80)
+        if (clean.isBlank()) return
+        if (ingredients.none { IngredientMatcher.normalize(it) == IngredientMatcher.normalize(clean) }) {
+            ingredients.add(clean)
+        }
+        ingredientDraft = ""
+    }
+
+    FormPopup(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(if (isNew) R.string.recipe_new else R.string.recipe_edit),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+
+            LabeledField(
+                label = stringResource(R.string.label_title),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.take(120) },
-                    label = { Text(stringResource(R.string.label_title)) },
+                    placeholder = { Text(stringResource(R.string.planning_free_dish_hint)) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    trailingIcon = {
+                        ClearTextTrailingIcon(title) { title = "" }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it.take(400) },
-                    label = { Text(stringResource(R.string.recipe_description_label)) },
-                    minLines = 2,
-                    maxLines = 4,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = prepText,
-                        onValueChange = { input -> prepText = input.filter { it.isDigit() }.take(3) },
-                        label = { Text(stringResource(R.string.recipe_prep_label)) },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                        ),
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = servingsText,
-                        onValueChange = { input -> servingsText = input.filter { it.isDigit() }.take(2) },
-                        label = { Text(stringResource(R.string.recipe_servings_label)) },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                        ),
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.recipe_difficulty_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    difficulties.forEach { option ->
-                        FilterChip(
-                            selected = difficulty == option,
-                            onClick = { difficulty = option },
-                            label = { Text(difficultyLabel(option)) }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.dish_type_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LabeledField(
+                    label = stringResource(R.string.label_ingredient),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    DishTypes.forEach { type ->
-                        FilterChip(
-                            selected = dishType == type,
-                            onClick = { dishType = if (dishType == type) "" else type },
-                            label = { Text(dishTypeLabel(type)) }
-                        )
+                    OutlinedTextField(
+                        value = ingredientDraft,
+                        onValueChange = { ingredientDraft = it.take(80) },
+                        placeholder = { Text(stringResource(R.string.planning_ingredient_hint)) },
+                        singleLine = true,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(ingredientDraft) { ingredientDraft = "" }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Done,
+                            capitalization = KeyboardCapitalization.Sentences
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { commitIngredient() }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = { commitIngredient() },
+                    enabled = ingredientDraft.isNotBlank(),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier
+                        .size(52.dp)
+                        .testTag("recipe_add_ingredient")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.planning_add_ingredient)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            if (ingredients.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.planning_no_ingredients),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ingredients.forEachIndexed { index, ingredient ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 12.dp, end = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = ingredient,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        ingredientDraft = ingredient
+                                        ingredients.removeAt(index)
+                                    },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Edit,
+                                        contentDescription = stringResource(R.string.planning_edit_ingredient),
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { ingredients.removeAt(index) },
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.planning_remove_ingredient),
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.planning_ingredients_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.dish_type_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    DishTypes.chunked((DishTypes.size + 1) / 2).forEach { rowTypes ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowTypes.forEach { type ->
+                                DispensaFilterChip(
+                                    selected = dishType == type,
+                                    onClick = { dishType = if (dishType == type) "" else type },
+                                    label = { Text(dishTypeLabel(type)) },
+                                    modifier = Modifier.height(32.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LabeledField(
+                    label = stringResource(R.string.recipe_prep_label),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    OutlinedTextField(
+                        value = prepText,
+                        onValueChange = { input -> prepText = input.filter { it.isDigit() }.take(3) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    )
+                }
+                LabeledField(
+                    label = stringResource(R.string.recipe_servings_label),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    OutlinedTextField(
+                        value = servingsText,
+                        onValueChange = { input -> servingsText = input.filter { it.isDigit() }.take(2) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.recipe_difficulty_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                difficulties.forEach { option ->
+                    DispensaFilterChip(
+                        selected = difficulty == option,
+                        onClick = { difficulty = option },
+                        label = { Text(difficultyLabel(option)) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
                 onClick = {
+                    val pending = ingredientDraft.trim().take(80)
+                    val finalIngredients = ingredients.toMutableList()
+                    if (pending.isNotBlank() &&
+                        finalIngredients.none {
+                            IngredientMatcher.normalize(it) == IngredientMatcher.normalize(pending)
+                        }
+                    ) {
+                        finalIngredients.add(pending)
+                    }
                     onSave(
                         title.trim(),
-                        description.trim(),
+                        finalIngredients,
                         prepText.toIntOrNull()?.coerceIn(1, 600) ?: recipe.prepTimeMinutes,
                         servingsText.toIntOrNull()?.coerceIn(1, 30) ?: recipe.servings,
                         difficulty,
                         dishType
                     )
                 },
-                enabled = title.isNotBlank()
+                enabled = title.isNotBlank(),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .testTag("save_recipe_button")
             ) {
                 Text(stringResource(R.string.action_save))
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.update_cancel))
-            }
         }
-    )
+    }
 }
-

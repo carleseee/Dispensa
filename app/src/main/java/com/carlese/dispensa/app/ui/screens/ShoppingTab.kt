@@ -1,11 +1,14 @@
 package com.carlese.dispensa.app.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.carlese.dispensa.app.data.repository.FrequentProductsStore
 import com.carlese.dispensa.app.data.model.StorageSpace
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,8 +36,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.ShoppingCart
@@ -48,10 +54,12 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
@@ -59,11 +67,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,7 +89,13 @@ import androidx.compose.ui.unit.dp
 import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
+import com.carlese.dispensa.app.ui.components.FabPopup
+import com.carlese.dispensa.app.ui.components.FormPopup
+import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
+import com.carlese.dispensa.app.ui.components.SwipeActionRow
+import com.carlese.dispensa.app.ui.components.spaceDefaultName
+import com.carlese.dispensa.app.ui.components.spaceIconFor
 import com.carlese.dispensa.app.ui.components.formatQty
 import com.carlese.dispensa.app.ui.theme.FreshGreen
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
@@ -88,15 +109,24 @@ import androidx.compose.runtime.setValue
 @Composable
 fun ShoppingTab(
     data: HouseDashboardData,
-    onAddManualShoppingItem: (String, Double, String, Double) -> Unit,
+    onAddManualShoppingItem: (String, Double, String, Double, String) -> Unit,
     onAcceptSuggestion: (SmartShoppingSuggestion) -> Unit,
     onToggleChecked: (ShoppingItem) -> Unit,
     onDeleteShoppingItem: (ShoppingItem) -> Unit,
     onUpdateShoppingItem: (ShoppingItem) -> Unit,
-    onMoveToPantry: (List<ShoppingItem>, String) -> Unit
+    onMoveToPantry: (List<ShoppingItem>, String) -> Unit,
+    onRemoveCompleted: (List<ShoppingItem>) -> Unit,
+    addRequestToken: Int = 0,
+    onAddRequestConsumed: () -> Unit = {}
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<ShoppingItem?>(null) }
+    LaunchedEffect(addRequestToken) {
+        if (addRequestToken > 0) {
+            showAddDialog = true
+            onAddRequestConsumed()
+        }
+    }
     var shoppingActionsTarget by remember { mutableStateOf<ShoppingItem?>(null) }
     var pantrySelection by remember { mutableStateOf<List<ShoppingItem>?>(null) }
     val activeItems = data.shoppingItems.filter { !it.checked }
@@ -110,11 +140,11 @@ fun ShoppingTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             TabHeaderCard(
-                title = stringResource(R.string.screen_shopping_title),
+                title = stringResource(R.string.nav_shopping),
                 subtitle = stringResource(R.string.shopping_shared_with, data.activeHouse?.name ?: stringResource(R.string.house_your_house)),
                 icon = { TabHeaderIcon(Icons.Rounded.ShoppingCart) }
             )
@@ -127,7 +157,7 @@ fun ShoppingTab(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -234,7 +264,7 @@ fun ShoppingTab(
                     ),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -248,13 +278,13 @@ fun ShoppingTab(
                             modifier = Modifier
                                 .size(60.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                                .background(MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ShoppingCart,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -280,7 +310,7 @@ fun ShoppingTab(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -299,11 +329,23 @@ fun ShoppingTab(
                             Spacer(modifier = Modifier.height(8.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 activeItems.forEach { item ->
-                                    ShoppingItemRow(
-                                        item = item,
-                                        onToggle = { onToggleChecked(item) },
-                                        onOpenActions = { shoppingActionsTarget = item }
-                                    )
+                                    key(item.id) {
+                                        SwipeActionRow(
+                                            onSwipeStartToEnd = { onDeleteShoppingItem(item) },
+                                            onSwipeEndToStart = { onToggleChecked(item) },
+                                            startIcon = Icons.Rounded.DeleteOutline,
+                                            startLabel = stringResource(R.string.action_delete),
+                                            endIcon = Icons.Rounded.CheckCircle,
+                                            endLabel = stringResource(R.string.shopping_mark_bought),
+                                            shape = RoundedCornerShape(18.dp)
+                                        ) {
+                                            ShoppingItemRow(
+                                                item = item,
+                                                onToggle = { onToggleChecked(item) },
+                                                onOpenActions = { shoppingActionsTarget = item }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -321,18 +363,51 @@ fun ShoppingTab(
                             OutlinedButton(
                                 onClick = { pantrySelection = doneItems },
                                 shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
                             ) {
                                 Text(stringResource(R.string.shopping_add_to_pantry))
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
+                            OutlinedButton(
+                                onClick = { onRemoveCompleted(doneItems) },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(stringResource(R.string.shopping_remove_completed))
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 doneItems.forEach { item ->
-                                    ShoppingItemRow(
-                                        item = item,
-                                        onToggle = { onToggleChecked(item) },
-                                        onOpenActions = { shoppingActionsTarget = item }
-                                    )
+                                    key(item.id) {
+                                        SwipeActionRow(
+                                            onSwipeStartToEnd = { onDeleteShoppingItem(item) },
+                                            onSwipeEndToStart = { onToggleChecked(item) },
+                                            startIcon = Icons.Rounded.DeleteOutline,
+                                            startLabel = stringResource(R.string.action_delete),
+                                            endIcon = Icons.Rounded.RadioButtonUnchecked,
+                                            endLabel = stringResource(R.string.shopping_deselect),
+                                            shape = RoundedCornerShape(18.dp)
+                                        ) {
+                                            ShoppingItemRow(
+                                                item = item,
+                                                onToggle = { onToggleChecked(item) },
+                                                onOpenActions = { shoppingActionsTarget = item }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -341,26 +416,14 @@ fun ShoppingTab(
             }
         }
     }
-
-        FloatingActionButton(
-            onClick = { showAddDialog = true },
-            shape = RoundedCornerShape(18.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-                .testTag("shopping_add_fab")
-        ) {
-            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.shopping_add_to_list))
-        }
     }
 
     if (showAddDialog) {
         ShoppingAddDialog(
+            spaces = data.spaces,
             onDismiss = { showAddDialog = false },
-            onConfirm = { name, quantity, unit, packageSize ->
-                onAddManualShoppingItem(name, quantity, unit, packageSize)
+            onConfirm = { name, quantity, unit, packageSize, spaceId ->
+                onAddManualShoppingItem(name, quantity, unit, packageSize, spaceId)
                 showAddDialog = false
             }
         )
@@ -422,153 +485,335 @@ fun ShoppingTab(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ShoppingAddDialog(
+    spaces: List<StorageSpace>,
     onDismiss: () -> Unit,
-    onConfirm: (String, Double, String, Double) -> Unit
+    onConfirm: (String, Double, String, Double, String) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var quantityText by remember { mutableStateOf("1") }
     var packageSizeText by remember { mutableStateOf("1") }
     var unit by remember { mutableStateOf("pz") }
     var unitExpanded by remember { mutableStateOf(false) }
+    var spaceId by remember(spaces) { mutableStateOf(spaces.firstOrNull()?.id.orEmpty()) }
+    var spaceExpanded by remember { mutableStateOf(false) }
     val units = listOf("pz", "g", "kg", "L", "ml")
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.shopping_add_to_list)) },
-        text = {
-            Column {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val frequent = remember { FrequentProductsStore.top(context, 5) }
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(80) },
-                    label = { Text(stringResource(R.string.label_name)) },
-                    placeholder = { Text(stringResource(R.string.shopping_example_product)) },
-                    singleLine = true,
-                    keyboardOptions = SentenceCaseKeyboardOptions,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(name) { name = "" }
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("shopping_add_dialog_input")
+    val scrollState = rememberScrollState()
+    FabPopup(onDismissRequest = onDismiss) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 12.dp)
+            ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.shopping_add_to_list),
+                    style = MaterialTheme.typography.titleLarge
                 )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.update_close)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val haptics = LocalHapticFeedback.current
+                var frequent by remember { mutableStateOf(FrequentProductsStore.top(context, 5)) }
                 if (frequent.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.shopping_frequent),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        frequent.forEach { suggestion ->
-                            SuggestionChip(
-                                onClick = {
-                                    name = suggestion.name
-                                    quantityText = if (suggestion.quantity % 1.0 == 0.0) {
-                                        suggestion.quantity.toInt().toString()
-                                    } else {
-                                        suggestion.quantity.toString()
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.shopping_frequent_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                        Row(
+                            modifier = Modifier
+                                .height(34.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            frequent.forEach { suggestion ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    ),
+                                    modifier = Modifier
+                                        .height(32.dp)
+                                        .combinedClickable(
+                                            onClick = {
+                                                name = suggestion.name
+                                                quantityText = if (suggestion.quantity % 1.0 == 0.0) {
+                                                    suggestion.quantity.toInt().toString()
+                                                } else {
+                                                    suggestion.quantity.toString()
+                                                }
+                                                unit = suggestion.unit
+                                                packageSizeText = if (suggestion.packageSize % 1.0 == 0.0) {
+                                                    suggestion.packageSize.toInt().toString()
+                                                } else {
+                                                    suggestion.packageSize.toString()
+                                                }
+                                            },
+                                            onLongClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                FrequentProductsStore.remove(context, suggestion.name)
+                                                frequent = FrequentProductsStore.top(context, 5)
+                                            }
+                                        )
+                                        .testTag("shopping_frequent_${suggestion.name}")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = suggestion.name,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            maxLines = 1
+                                        )
                                     }
-                                    unit = suggestion.unit
-                                    packageSizeText = if (suggestion.packageSize % 1.0 == 0.0) {
-                                        suggestion.packageSize.toInt().toString()
-                                    } else {
-                                        suggestion.packageSize.toString()
-                                    }
-                                },
-                                label = { Text(suggestion.name) }
-                            )
+                                }
+                            }
                         }
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LabeledField(
+                    label = stringResource(R.string.label_name),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     OutlinedTextField(
-                        value = packageSizeText,
-                        onValueChange = { input ->
-                            packageSizeText = input.filter { it.isDigit() || it == '.' || it == ',' }
-                        },
-                        label = { Text(stringResource(R.string.product_size_label)) },
+                        value = name,
+                        onValueChange = { name = it.take(80) },
+                        placeholder = { Text(stringResource(R.string.shopping_example_product)) },
                         singleLine = true,
+                        keyboardOptions = SentenceCaseKeyboardOptions,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(name) { name = "" }
+                        },
                         shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("shopping_add_dialog_input")
                     )
+                }
+                val selectedSpace = spaces.firstOrNull { it.id == spaceId }
+                Spacer(modifier = Modifier.height(8.dp))
+                LabeledField(
+                    label = stringResource(R.string.space_default_other_name),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     ExposedDropdownMenuBox(
-                        expanded = unitExpanded,
-                        onExpandedChange = { unitExpanded = it },
-                        modifier = Modifier.weight(1f)
+                        expanded = spaceExpanded,
+                        onExpandedChange = { spaceExpanded = it },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         OutlinedTextField(
-                            value = unit,
+                            value = selectedSpace?.let {
+                                it.name.ifBlank { spaceDefaultName(it.iconKey) }
+                            } ?: "",
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text(stringResource(R.string.label_unit)) },
+                            singleLine = true,
+                            leadingIcon = selectedSpace?.let { sp ->
+                                {
+                                    Icon(
+                                        imageVector = spaceIconFor(sp.iconKey),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            },
                             trailingIcon = {
-                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = unitExpanded)
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = spaceExpanded)
                             },
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                 .fillMaxWidth()
+                                .height(52.dp)
                         )
                         ExposedDropdownMenu(
-                            expanded = unitExpanded,
-                            onDismissRequest = { unitExpanded = false }
+                            expanded = spaceExpanded,
+                            onDismissRequest = { spaceExpanded = false }
                         ) {
-                            units.forEach { option ->
+                            spaces.forEach { sp ->
                                 DropdownMenuItem(
-                                    text = { Text(option) },
+                                    text = {
+                                        Text(sp.name.ifBlank { spaceDefaultName(sp.iconKey) })
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = spaceIconFor(sp.iconKey),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    },
                                     onClick = {
-                                        unit = option
-                                        unitExpanded = false
+                                        spaceId = sp.id
+                                        spaceExpanded = false
                                     }
                                 )
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = quantityText,
-                    onValueChange = { input ->
-                        quantityText = input.filter { it.isDigit() || it == '.' || it == ',' }
-                    },
-                    label = { Text(stringResource(R.string.label_quantity)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onConfirm(
-                        name.trim(),
-                        quantityText.replace(',', '.').toDoubleOrNull()?.coerceIn(0.1, 10000.0) ?: 1.0,
-                        unit,
-                        packageSizeText.replace(',', '.').toDoubleOrNull()?.coerceIn(0.1, 10000.0) ?: 1.0
-                    )
-                },
-                enabled = name.isNotBlank(),
-                modifier = Modifier.testTag("shopping_add_dialog_confirm")
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LabeledField(
+                        label = stringResource(R.string.product_size_label),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        OutlinedTextField(
+                            value = packageSizeText,
+                            onValueChange = { input ->
+                                packageSizeText = input.filter { it.isDigit() || it == '.' || it == ',' }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    LabeledField(
+                        label = stringResource(R.string.label_unit),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        ExposedDropdownMenuBox(
+                            expanded = unitExpanded,
+                            onExpandedChange = { unitExpanded = it },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = unit,
+                                onValueChange = {},
+                                readOnly = true,
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = unitExpanded)
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = unitExpanded,
+                                onDismissRequest = { unitExpanded = false }
+                            ) {
+                                units.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option) },
+                                        onClick = {
+                                            unit = option
+                                            unitExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    LabeledField(
+                        label = stringResource(R.string.label_quantity),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        OutlinedTextField(
+                            value = quantityText,
+                            onValueChange = { input ->
+                                quantityText = input.filter { it.isDigit() || it == '.' || it == ',' }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.update_cancel))
+                OutlinedButton(
+                    onClick = onDismiss,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 44.dp)
+                ) {
+                    Text(stringResource(R.string.update_cancel))
+                }
+                Button(
+                    onClick = {
+                        onConfirm(
+                            name.trim(),
+                            quantityText.replace(',', '.').toDoubleOrNull()?.coerceIn(0.1, 10000.0) ?: 1.0,
+                            unit,
+                            packageSizeText.replace(',', '.').toDoubleOrNull()?.coerceIn(0.1, 10000.0) ?: 1.0,
+                            spaceId
+                        )
+                    },
+                    enabled = name.isNotBlank(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 44.dp)
+                        .testTag("shopping_add_dialog_confirm")
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
             }
         }
-    )
+            if (scrollState.canScrollForward) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(28.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.surface
+                                )
+                            )
+                        )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .size(18.dp)
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -610,7 +855,8 @@ private fun MoveToPantryDialog(
                                 items.map { it.id }.toSet()
                             }
                         },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.heightIn(min = 44.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.shopping_select_all),
@@ -700,13 +946,17 @@ private fun MoveToPantryDialog(
                         spaceId
                     )
                 },
-                enabled = selectedIds.isNotEmpty() && spaceId.isNotBlank()
+                enabled = selectedIds.isNotEmpty() && spaceId.isNotBlank(),
+                modifier = Modifier.heightIn(min = 44.dp)
             ) {
                 Text(stringResource(R.string.shopping_move_count, selectedIds.size))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 44.dp)
+            ) {
                 Text(stringResource(R.string.update_cancel))
             }
         }
@@ -732,7 +982,10 @@ private fun ShoppingItemRow(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (item.checked) {
+                // Opaque blend: a translucent card would let the swipe
+                // background show through the whole row.
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
             } else {
                 MaterialTheme.colorScheme.surface
             }
@@ -850,87 +1103,102 @@ private fun ShoppingItemEditDialog(
     val units = listOf("pz", "g", "kg", "L", "ml")
     val unitOptions = if (unit in units) units else units + unit
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.action_edit_product)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    FormPopup(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.action_edit_product),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                }
+            }
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(80) },
+                label = { Text(stringResource(R.string.label_name)) },
+                singleLine = true,
+                keyboardOptions = SentenceCaseKeyboardOptions,
+                trailingIcon = {
+                    ClearTextTrailingIcon(name) { name = "" }
+                },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("shopping_edit_name")
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(80) },
-                    label = { Text(stringResource(R.string.label_name)) },
+                    value = quantityText,
+                    onValueChange = { input ->
+                        quantityText = input.filter { it.isDigit() || it == '.' || it == ',' }
+                    },
+                    label = { Text(stringResource(R.string.label_quantity)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    keyboardOptions = SentenceCaseKeyboardOptions,
                     trailingIcon = {
-                        ClearTextTrailingIcon(name) { name = "" }
+                        ClearTextTrailingIcon(quantityText) { quantityText = "" }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = packageSizeText,
+                    onValueChange = { input ->
+                        packageSizeText = input.filter { it.isDigit() || it == '.' || it == ',' }
+                    },
+                    label = { Text(stringResource(R.string.product_size_label)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            ExposedDropdownMenuBox(
+                expanded = unitExpanded,
+                onExpandedChange = { unitExpanded = it }
+            ) {
+                OutlinedTextField(
+                    value = unit,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text(stringResource(R.string.label_unit)) },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = unitExpanded)
                     },
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                         .fillMaxWidth()
-                        .testTag("shopping_edit_name")
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = quantityText,
-                        onValueChange = { input ->
-                            quantityText = input.filter { it.isDigit() || it == '.' || it == ',' }
-                        },
-                        label = { Text(stringResource(R.string.label_quantity)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        trailingIcon = {
-                            ClearTextTrailingIcon(quantityText) { quantityText = "" }
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = packageSizeText,
-                        onValueChange = { input ->
-                            packageSizeText = input.filter { it.isDigit() || it == '.' || it == ',' }
-                        },
-                        label = { Text(stringResource(R.string.product_size_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                ExposedDropdownMenuBox(
+                ExposedDropdownMenu(
                     expanded = unitExpanded,
-                    onExpandedChange = { unitExpanded = it }
+                    onDismissRequest = { unitExpanded = false }
                 ) {
-                    OutlinedTextField(
-                        value = unit,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.label_unit)) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = unitExpanded)
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                            .fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = unitExpanded,
-                        onDismissRequest = { unitExpanded = false }
-                    ) {
-                        unitOptions.forEach { u ->
-                            DropdownMenuItem(
-                                text = { Text(u) },
-                                onClick = {
-                                    unit = u
-                                    unitExpanded = false
-                                }
-                            )
-                        }
+                    unitOptions.forEach { u ->
+                        DropdownMenuItem(
+                            text = { Text(u) },
+                            onClick = {
+                                unit = u
+                                unitExpanded = false
+                            }
+                        )
                     }
                 }
             }
-        },
-        confirmButton = {
             Button(
                 onClick = {
                     val parsedQty = quantityText.replace(',', '.').toDoubleOrNull()
@@ -948,13 +1216,14 @@ private fun ShoppingItemEditDialog(
                         )
                     )
                 },
-                enabled = name.trim().isNotEmpty()
+                enabled = name.trim().isNotEmpty(),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
             ) {
                 Text(stringResource(R.string.action_save))
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.update_cancel)) }
         }
-    )
+    }
 }

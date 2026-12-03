@@ -30,26 +30,25 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -80,8 +79,11 @@ import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
 import com.carlese.dispensa.app.ui.components.spaceAccentFor
 import com.carlese.dispensa.app.ui.components.spaceDefaultName
 import com.carlese.dispensa.app.ui.components.spaceIconFor
+import com.carlese.dispensa.app.ui.components.SwipeActionRow
 import com.carlese.dispensa.app.ui.theme.ExpiredCrimson
 import com.carlese.dispensa.app.ui.theme.ExpiredCrimsonContainer
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.ui.theme.ExpiringAmber
 import com.carlese.dispensa.app.ui.theme.ExpiringAmberContainer
 import com.carlese.dispensa.app.ui.theme.FreshGreen
@@ -94,6 +96,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -114,12 +117,6 @@ enum class PantrySort(val labelRes: Int) {
 @Composable
 fun DispensaTab(
     data: HouseDashboardData,
-    userDisplayName: String,
-    userPhotoUrl: String?,
-    isGuest: Boolean,
-    activeHouseOverrideId: String?,
-    onAccountClick: () -> Unit,
-    onOpenSettings: () -> Unit,
     selectedSpaceId: String?,
     onSelectSpace: (String?) -> Unit,
     onAddSpaceClick: () -> Unit,
@@ -130,8 +127,7 @@ fun DispensaTab(
     onSetExpiryAlert: (PantryItem, Int) -> Unit,
     onDeleteItem: (PantryItem) -> Unit,
     onNavigateToAiChefAntiWaste: () -> Unit,
-    onSelectHouse: (String) -> Unit,
-    onNavigateToHouse: () -> Unit
+    onNavigateToSpaces: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
@@ -194,20 +190,13 @@ fun DispensaTab(
         }
     }
 
-    val activeHouseId = activeHouseOverrideId ?: data.activeHouse?.id
-    val switchingHouse = activeHouseOverrideId != null &&
-        activeHouseOverrideId != data.activeHouse?.id
-    val visibleHouses = remember(data.houses, data.activeHouse, activeHouseOverrideId) {
-        val active = data.houses.firstOrNull { it.id == activeHouseId } ?: data.activeHouse
-        val others = data.houses.filter { it.id != active?.id }.take(2)
-        (listOfNotNull(active) + others).take(3)
-    }
+    // House switching lives in the app drawer.
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 128.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Header: app name and account/settings on the same line, house pill below.
         item {
@@ -224,142 +213,10 @@ fun DispensaTab(
                             .clip(RoundedCornerShape(12.dp))
                             .border(
                                 1.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                                MaterialTheme.colorScheme.outlineVariant,
                                 RoundedCornerShape(12.dp)
                             )
                     )
-                },
-                trailing = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            if (isGuest) {
-                                Surface(
-                                    onClick = onAccountClick,
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier
-                                        .width(100.dp)
-                                        .height(30.dp)
-                                        .testTag("header_account_button")
-                                ) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.guest_badge),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                }
-                            } else {
-                                Surface(
-                                    onClick = onAccountClick,
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .testTag("header_account_button")
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        if (!userPhotoUrl.isNullOrBlank()) {
-                                            AsyncImage(
-                                                model = userPhotoUrl,
-                                                contentDescription = userDisplayName,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                        } else {
-                                            Text(
-                                                text = userDisplayName.trim().firstOrNull()?.uppercase() ?: "U",
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Surface(
-                                onClick = onOpenSettings,
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .testTag("header_settings_button")
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Settings,
-                                        contentDescription = stringResource(R.string.settings_title),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        }
-                },
-                content = {
-                    Row(
-                        modifier = Modifier
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        visibleHouses.forEach { house ->
-                            val active = house.id == activeHouseId
-                            Surface(
-                                onClick = {
-                                    if (active) onNavigateToHouse() else onSelectHouse(house.id)
-                                },
-                                shape = RoundedCornerShape(50),
-                                color = if (active) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-                                },
-                                contentColor = if (active) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.testTag("house_pill_${house.id}")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Home,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = house.name.ifBlank { stringResource(R.string.house_my_home) },
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                        if (switchingHouse) {
-                            LinearProgressIndicator(
-                                modifier = Modifier
-                                    .padding(top = 8.dp)
-                                    .fillMaxWidth()
-                                    .height(3.dp)
-                                    .clip(RoundedCornerShape(50)),
-                                color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        }
-                    }
                 }
             )
         }
@@ -371,7 +228,7 @@ fun DispensaTab(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -423,7 +280,7 @@ fun DispensaTab(
                                 },
                                 onClick = {
                                     spacesMenuExpanded = false
-                                    onNavigateToHouse()
+                                    onNavigateToSpaces()
                                 }
                             )
                         }
@@ -467,7 +324,7 @@ fun DispensaTab(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -640,7 +497,7 @@ fun DispensaTab(
                                 ExpiryFilter.EXPIRING -> expiringCount
                                 ExpiryFilter.EXPIRED -> expiredCount
                             }
-                            FilterChip(
+                            DispensaFilterChip(
                                 selected = expiryFilter == filter,
                                 onClick = { expiryFilter = filter },
                                 label = { Text("${stringResource(filter.labelRes)} $count") }
@@ -690,15 +547,27 @@ fun DispensaTab(
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             filteredItems.forEach { item ->
-                                PantryItemCard(
-                                    item = item,
-                                    space = spaceMap[item.spaceId],
-                                    todayEpoch = today,
-                                    onClick = { onEditItem(item) },
-                                    onDecrement = { onChangeQuantity(item, -1.0) },
-                                    onIncrement = { onChangeQuantity(item, 1.0) },
-                                    onOpenActions = { actionItem = item }
-                                )
+                                key(item.id) {
+                                    SwipeActionRow(
+                                        onSwipeStartToEnd = { onDeleteItem(item) },
+                                        onSwipeEndToStart = { onMoveToShopping(item) },
+                                        startIcon = Icons.Rounded.DeleteOutline,
+                                        startLabel = stringResource(R.string.action_delete),
+                                        endIcon = Icons.Rounded.AddShoppingCart,
+                                        endLabel = stringResource(R.string.shopping_add_to_list),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        PantryItemCard(
+                                            item = item,
+                                            space = spaceMap[item.spaceId],
+                                            todayEpoch = today,
+                                            onClick = { onEditItem(item) },
+                                            onDecrement = { onChangeQuantity(item, -1.0) },
+                                            onIncrement = { onChangeQuantity(item, 1.0) },
+                                            onOpenActions = { actionItem = item }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -730,14 +599,16 @@ private fun SpaceFilterCard(
     onClick: () -> Unit
 ) {
     val accent = spaceAccentFor(iconKey)
+    val selectedContainer = LocalDispensaAccent.current
+    val selectedContent = LocalOnDispensaAccent.current
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.width(136.dp),
+        modifier = Modifier.width(164.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (selected) accent else MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = if (selected) selectedContainer else MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 3.dp else 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 2.dp else 0.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -747,13 +618,16 @@ private fun SpaceFilterCard(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(if (selected) Color.White.copy(alpha = 0.2f) else accent.copy(alpha = 0.14f)),
+                    .background(
+                        if (selected) selectedContent.copy(alpha = 0.18f)
+                        else accent.copy(alpha = 0.14f)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = spaceIconFor(iconKey),
                     contentDescription = null,
-                    tint = if (selected) Color.White else accent,
+                    tint = if (selected) selectedContent else accent,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -762,14 +636,18 @@ private fun SpaceFilterCard(
                 Text(
                     text = title.ifBlank { spaceDefaultName(iconKey) },
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                    color = if (selected) selectedContent else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (count == 1) "1 prodotto" else "$count prodotti",
+                    text = if (count == 1) {
+                        stringResource(R.string.house_product_one)
+                    } else {
+                        stringResource(R.string.house_products_count, count)
+                    },
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (selected) selectedContent.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

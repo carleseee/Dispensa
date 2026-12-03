@@ -55,4 +55,15 @@ object FrequentProductsStore {
         }
         return items.sortedByDescending { it.count }.take(limit)
     }
+
+    fun remove(context: Context?, name: String) {
+        val appContext = context?.applicationContext ?: return
+        val clean = name.trim().take(80)
+        if (clean.isBlank()) return
+        val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val root = runCatching { JSONObject(prefs.getString(KEY, "{}") ?: "{}") }
+            .getOrDefault(JSONObject())
+        root.remove(clean.lowercase())
+        prefs.edit().putString(KEY, root.toString()).apply()
+    }
 }

@@ -17,7 +17,8 @@ data class AppearanceSettings(
     val language: AppLanguage = AppLanguage.IT,
     val autoCheckUpdates: Boolean = true,
     val expiryAlertsEnabled: Boolean = true,
-    val expiryAlertDays: Int = 3
+    val expiryAlertDays: Int = 3,
+    val lastSyncTime: String? = null
 )
 
 /**
@@ -58,7 +59,8 @@ class AppearanceRepository private constructor(context: Context) {
             language = language,
             autoCheckUpdates = prefs.getBoolean("auto_check_updates", true),
             expiryAlertsEnabled = prefs.getBoolean("expiry_alerts_enabled", true),
-            expiryAlertDays = prefs.getInt("expiry_alert_days", 3)
+            expiryAlertDays = prefs.getInt("expiry_alert_days", 3),
+            lastSyncTime = prefs.getString("last_sync_time", null)
         )
     }
 
@@ -71,6 +73,7 @@ class AppearanceRepository private constructor(context: Context) {
             putBoolean("auto_check_updates", settings.autoCheckUpdates)
             putBoolean("expiry_alerts_enabled", settings.expiryAlertsEnabled)
             putInt("expiry_alert_days", settings.expiryAlertDays)
+            putString("last_sync_time", settings.lastSyncTime)
         }
     }
 

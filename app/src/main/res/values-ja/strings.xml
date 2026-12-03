@@ -93,8 +93,6 @@
     <string name="expiry_alert_none">通知なし</string>
     <string name="auth_subtitle">スマートで共有できる家庭のパントリー。期限、買い物リスト、AI レシピ。</string>
     <string name="account_guest_mode">ゲストモード</string>
-    <string name="fab_manual_entry">手動入力</string>
-    <string name="fab_scan_barcode">バーコードをスキャン</string>
     <string name="fab_add_product">商品を追加</string>
     <string name="sync_house_loading">ハウスを同期中...</string>
     <string name="barcode_lookup_title">商品を検索中...</string>
@@ -148,9 +146,7 @@
     <string name="product_form_quick_add">クイック追加</string>
     <string name="product_name_label">商品名 *</string>
     <string name="product_name_placeholder">例：スパゲッティ、フレッシュミルク...</string>
-    <string name="product_space_question">どこに保存しますか？</string>
     <string name="product_choose_space">スペースを選択</string>
-    <string name="product_unit_label">単位</string>
     <string name="product_custom_qty">カスタム数量</string>
     <string name="product_stock_warning">在庫アラート</string>
     <string name="product_stock_off">オフ</string>
@@ -222,6 +218,7 @@
     <string name="member_remove">メンバーを削除</string>
     <string name="member_role_owner">オーナー</string>
     <string name="member_role_member">メンバー</string>
+    <string name="member_you">あなた</string>
     <string name="member_display_name">表示名</string>
     <string name="member_leave_confirm">ハウスを退出しますか？</string>
     <string name="member_remove_confirm">メンバーを削除しますか？</string>
@@ -292,7 +289,6 @@
     <string name="ai_clear_preferences">好みをクリア</string>
     <string name="ai_generating">Chef AIがアイデアを考えています...</string>
     <string name="ai_generate">AIレシピを3つ生成</string>
-    <string name="ai_proposals">あなたへの提案</string>
     <string name="ai_recipe_book">マイレシピ（%1$d）</string>
     <string name="ai_recipe_actions">レシピの操作</string>
     <string name="ai_replace">別のレシピに置き換え</string>
@@ -332,7 +328,6 @@
     <string name="msg_product_updated">%1$s を更新しました。</string>
     <string name="msg_error_product_save">商品の保存エラー。</string>
     <string name="msg_error_update">更新エラー。</string>
-    <string name="msg_product_removed">商品を削除しました。</string>
     <string name="msg_error_delete">削除エラー。</string>
     <string name="msg_product_moved">%1$s を移動しました。</string>
     <string name="msg_error_move">移動エラー。</string>
@@ -381,7 +376,6 @@
     <string name="home_header_subtitle">あなたのパントリー</string>
     <string name="guest_badge">ゲスト</string>
     <string name="msg_house_key_unavailable">この家のキーはこの端末にありません。Google ドライブからの復元を再試行してください。それでもだめなら、キーを持つ端末でアプリを開いてください。</string>
-    <string name="recovery_restored">Google ドライブから家を復元しました</string>
     <string name="dish_type_label">料理の種類</string>
     <string name="dish_first">前菜</string>
     <string name="dish_second">メイン</string>
@@ -411,6 +405,7 @@
     <string name="shopping_choose_space">スペースを選択</string>
     <string name="shopping_move_count">%1$d 個の商品を移動</string>
     <string name="shopping_frequent">よく追加する商品</string>
+    <string name="shopping_frequent_hint">長押しで削除</string>
     <string name="recipe_servings_short">%1$d人分</string>
     <string name="recipe_favorite_badge">お気に入り</string>
     <string name="recipe_preparation">作り方</string>
@@ -425,4 +420,32 @@
     <string name="action_retry">再試行</string>
     <string name="recipe_no_results">結果がありません</string>
     <string name="update_download_only">ダウンロードのみ</string>
+    <string name="planning_view_week">週</string>
+    <string name="planning_view_month">月</string>
+    <string name="last_sync">前回の同期</string>
+    <string name="shopping_remove_completed">完了済みを削除</string>
+    <string name="member_joined_notification_title">新しいメンバー</string>
+    <string name="member_joined_notification_text">%1$s が %2$s に参加しました</string>
+    <string name="member_joined_notification_channel">メンバー</string>
+    <string name="msg_member_joined">%1$s が参加しました</string>
+    <string name="member_generic">メンバー</string>
+    <string name="ai_meals_box">食事</string>
+    <string name="ai_recipes_box">AI レシピ</string>
+    <string name="planning_untitled_meal">食事</string>
+    <string name="msg_recipe_duplicate">レシピは既にあります: %1$s</string>
+    <string name="house_spaces_reorder_hint">長押ししてドラッグで並べ替え</string>
+    <string name="action_undo">元に戻す</string>
+    <string name="msg_item_deleted">%1$s を削除しました</string>
+    <string name="msg_item_restored">復元しました: %1$s</string>
+    <string name="msg_permission_denied">権限がありません: この項目を削除できません。</string>
+    <string name="recipe_add">レシピを追加</string>
+    <string name="recipe_new">新しいレシピ</string>
+    <string name="drawer_sections">セクション</string>
+    <string name="drawer_open_sections">セクションを開く</string>
+    <string name="drawer_search">検索</string>
+    <string name="drawer_cta_chef">シェフに聞く</string>
+    <string name="fab_new_product">新しい商品</string>
+    <string name="drawer_new_shopping">アイテムを追加</string>
+    <string name="drawer_new_meal">新しい食事</string>
+    <string name="drawer_new_space">新しいスペース</string>
 </resources>

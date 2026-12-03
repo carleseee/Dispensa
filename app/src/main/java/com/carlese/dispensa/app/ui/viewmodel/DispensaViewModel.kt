@@ -17,6 +17,7 @@ import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.data.model.UserProfile
+import com.carlese.dispensa.app.data.notifications.MemberNotifications
 import com.carlese.dispensa.app.data.remote.OpenFoodFactsClient
 import com.carlese.dispensa.app.data.remote.ScannedProductLookup
 import com.carlese.dispensa.app.data.repository.DispensaRepository
@@ -35,11 +36,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import com.carlese.dispensa.app.R
@@ -73,6 +73,13 @@ data class SmartShoppingSuggestion(
     val reasonLabel: String,
     val reasonCode: String
 )
+
+sealed interface PendingUndo {
+    data class Pantry(val house: House, val item: PantryItem) : PendingUndo
+    data class Shopping(val house: House, val item: ShoppingItem) : PendingUndo
+}
+
+data class PendingDeleteEvent(val id: Long, val pending: PendingUndo)
 
 data class HouseDashboardData(
     val houses: List<House>,
@@ -111,8 +118,25 @@ class DispensaViewModel(
     private val _feedbackMessage = MutableStateFlow<String?>(null)
     val feedbackMessage: StateFlow<String?> = _feedbackMessage.asStateFlow()
 
+    private var deleteEventSequence = 0L
+    private val _pendingUndo = MutableStateFlow<PendingDeleteEvent?>(null)
+    val pendingUndo: StateFlow<PendingDeleteEvent?> = _pendingUndo.asStateFlow()
+
+    private val _hiddenItemIds = MutableStateFlow<Set<String>>(emptySet())
+
     private fun msg(id: Int, vararg args: Any): String =
         appContext?.getString(id, *args).orEmpty()
+
+    private fun deleteErrorMessage(error: Throwable, fallback: Int): String {
+        val permissionDenied = generateSequence(error) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .any { it.code == FirebaseFirestoreException.Code.PERMISSION_DENIED }
+        return if (permissionDenied) {
+            msg(R.string.msg_permission_denied)
+        } else {
+            error.localizedMessage ?: msg(fallback)
+        }
+    }
 
     private val _isActionBusy = MutableStateFlow(false)
     val isActionBusy: StateFlow<Boolean> = _isActionBusy.asStateFlow()
@@ -141,6 +165,10 @@ class DispensaViewModel(
     private var latestSavedRecipes: List<SavedRecipe> = emptyList()
     private var latestHouses: List<House> = emptyList()
     private val _activeHouse = MutableStateFlow<House?>(null)
+    private val _homeNavigationEvent = MutableStateFlow(0)
+    val homeNavigationEvent: StateFlow<Int> = _homeNavigationEvent.asStateFlow()
+    private var knownMemberHouseId: String? = null
+    private var knownMemberUids: Set<String> = emptySet()
 
     private val userProfileFlow: Flow<UserProfile?> = repository.observeUserProfile(currentUserId)
         .catch { error ->
@@ -193,29 +221,27 @@ class DispensaViewModel(
                 ) { spaces, items, shopping, members, recipes ->
                     HouseCoreData(spaces, items, shopping, members, recipes)
                 }
-                flow {
-                    emit(UiState.Loading)
-                    emitAll(
                 combine(
                     coreFlow,
-                    repository.observePlannedMeals(hId, currentUserId)
-                ) { core, plannedMeals ->
-                    val suggestions = computeSmartSuggestions(core.items, core.shoppingItems)
+                    repository.observePlannedMeals(hId, currentUserId),
+                    _hiddenItemIds
+                ) { core, plannedMeals, hiddenIds ->
+                    val visibleItems = core.items.filterNot { it.id in hiddenIds }
+                    val visibleShopping = core.shoppingItems.filterNot { it.id in hiddenIds }
+                    val suggestions = computeSmartSuggestions(visibleItems, visibleShopping)
                     UiState.Success(
                         HouseDashboardData(
                             houses = houses,
                             activeHouse = activeHouse,
                             spaces = core.spaces,
-                            items = core.items,
-                            shoppingItems = core.shoppingItems,
+                            items = visibleItems,
+                            shoppingItems = visibleShopping,
                             members = core.members,
                             savedRecipes = core.recipes,
                             plannedMeals = plannedMeals,
                             smartSuggestions = suggestions
                         )
                     ) as UiState<HouseDashboardData>
-                }
-                    )
                 }
             }
         }.catch { error ->
@@ -310,6 +336,7 @@ class DispensaViewModel(
                 if (state !is UiState.Success) return@collect
                 latestSavedRecipes = state.data.savedRecipes
                 latestHouses = state.data.houses
+                detectJoinedMembers(state.data)
                 val houses = state.data.houses
                 if (houses.isEmpty()) return@collect
                 val signature = houses.joinToString(",") { it.id }
@@ -325,6 +352,40 @@ class DispensaViewModel(
         }
     }
 
+    private fun detectJoinedMembers(data: HouseDashboardData) {
+        val house = data.activeHouse ?: return
+        val currentUids = data.members
+            .map { it.userId }
+            .filter { it.isNotBlank() }
+            .toSet()
+
+        // The first complete snapshot of a house is the baseline: existing
+        // members must not generate notifications when the app starts.
+        if (knownMemberHouseId != house.id) {
+            if (currentUids.isEmpty() || currentUserId !in currentUids) return
+            knownMemberHouseId = house.id
+            knownMemberUids = currentUids
+            return
+        }
+        if (currentUids.isEmpty() || currentUserId !in currentUids) {
+            knownMemberUids = currentUids
+            return
+        }
+
+        val joined = data.members.filter {
+            it.userId in (currentUids - knownMemberUids) && it.userId != currentUserId
+        }
+        knownMemberUids = currentUids
+        if (joined.isEmpty()) return
+
+        val names = joined.map { it.displayName.ifBlank { msg(R.string.member_generic) } }
+        names.forEach { name ->
+            appContext?.let { MemberNotifications.notify(it, name, house.name) }
+        }
+        _feedbackMessage.value = msg(R.string.msg_member_joined, names.joinToString(", "))
+        _homeNavigationEvent.value += 1
+    }
+
     private suspend fun bootstrapRecovery() {
         val manager = recoveryBackup ?: return
         if (recoveryBootstrapRunning) return
@@ -332,7 +393,7 @@ class DispensaViewModel(
         try {
             when (val outcome = manager.restore()) {
                 is RecoverySyncOutcome.Success -> if (outcome.houses > 0) {
-                    _feedbackMessage.value = msg(R.string.recovery_restored)
+                    markSyncedNow()
                     lastBackupSignature = null
                     _retryTrigger.value += 1
                 }
@@ -457,11 +518,23 @@ class DispensaViewModel(
                 }
             }
             _retryTrigger.value += 1
+            if (success) markSyncedNow()
             _feedbackMessage.value = msg(
                 if (success) R.string.msg_synced else R.string.msg_error_sync
             )
             _isActionBusy.value = false
         }
+    }
+
+    /** Keeps the same "Last sync" indicator shown by Simple Proxy. */
+    private fun markSyncedNow() {
+        val context = appContext ?: return
+        val now = java.text.SimpleDateFormat(
+            "HH:mm",
+            java.util.Locale.getDefault()
+        ).format(java.util.Date())
+        com.carlese.dispensa.app.data.AppearanceRepository.getInstance(context)
+            .update { it.copy(lastSyncTime = now) }
     }
 
     fun showFeedback(message: String) {
@@ -545,20 +618,11 @@ class DispensaViewModel(
                 .onSuccess { joinedId ->
                     _selectedHouseIdOverride.value = joinedId
                     _feedbackMessage.value = msg(R.string.msg_joined_house)
+                    _homeNavigationEvent.value += 1
                 }
                 .onFailure {
                     _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_invalid_invite)
                 }
-            _isActionBusy.value = false
-        }
-    }
-
-    fun syncHouseMembersNow(house: House) {
-        viewModelScope.launch {
-            _isActionBusy.value = true
-            repository.syncHouseMemberUids(house)
-                .onSuccess { _feedbackMessage.value = msg(R.string.msg_synced) }
-                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_sync) }
             _isActionBusy.value = false
         }
     }
@@ -578,6 +642,17 @@ class DispensaViewModel(
             repository.updateStorageSpace(house.id, space.id, name, description, iconKey)
                 .onSuccess { _feedbackMessage.value = msg(R.string.msg_space_updated) }
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_space_edit) }
+        }
+    }
+
+    /** Persists the order produced by drag-and-drop in the spaces card. */
+    fun reorderSpaces(house: House, ordered: List<StorageSpace>) {
+        if (ordered.isEmpty()) return
+        viewModelScope.launch {
+            repository.reorderStorageSpaces(house.id, ordered.map { it.id })
+                .onFailure {
+                    _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_space_edit)
+                }
         }
     }
 
@@ -632,12 +707,17 @@ class DispensaViewModel(
         }
     }
 
-    fun deletePantryItem(house: House, itemId: String) {
-        viewModelScope.launch {
-            repository.deletePantryItem(house.id, itemId)
-                .onSuccess { _feedbackMessage.value = msg(R.string.msg_product_removed) }
-                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_delete) }
-        }
+    /**
+     * Deletion is deferred until the undo snackbar expires: the item is only
+     * hidden locally, so an undo simply makes it visible again without any
+     * restore/encryption round trip.
+     */
+    fun deletePantryItem(house: House, item: PantryItem) {
+        _hiddenItemIds.update { it + item.id }
+        _pendingUndo.value = PendingDeleteEvent(
+            id = ++deleteEventSequence,
+            pending = PendingUndo.Pantry(house, item)
+        )
     }
 
     fun moveItemToSpace(house: House, item: PantryItem, targetSpaceId: String) {
@@ -736,9 +816,45 @@ class DispensaViewModel(
         }
     }
 
-    fun deleteShoppingItem(house: House, itemId: String) {
+    fun deleteShoppingItem(house: House, item: ShoppingItem) {
+        _hiddenItemIds.update { it + item.id }
+        _pendingUndo.value = PendingDeleteEvent(
+            id = ++deleteEventSequence,
+            pending = PendingUndo.Shopping(house, item)
+        )
+    }
+
+    fun cancelPendingDelete(pending: PendingUndo) {
+        _hiddenItemIds.update { ids -> ids - pending.itemId() }
+    }
+
+    fun commitPendingDelete(pending: PendingUndo) {
         viewModelScope.launch {
-            repository.deleteShoppingItem(house.id, itemId)
+            val result = when (pending) {
+                is PendingUndo.Pantry ->
+                    repository.deletePantryItem(pending.house.id, pending.item.id)
+                is PendingUndo.Shopping ->
+                    repository.deleteShoppingItem(pending.house.id, pending.item.id)
+            }
+            result.onFailure {
+                _hiddenItemIds.update { ids -> ids - pending.itemId() }
+                _feedbackMessage.value = deleteErrorMessage(it, R.string.msg_error_delete)
+            }
+            // Once the delete is acknowledged the Firestore listener removes
+            // the item, so the local hidden flag is no longer needed.
+            _hiddenItemIds.update { ids -> ids - pending.itemId() }
+        }
+    }
+
+    private fun PendingUndo.itemId(): String = when (this) {
+        is PendingUndo.Pantry -> item.id
+        is PendingUndo.Shopping -> item.id
+    }
+
+    fun removeCompletedShopping(house: House, items: List<ShoppingItem>) {
+        if (items.isEmpty()) return
+        viewModelScope.launch {
+            repository.deleteShoppingItems(house.id, items.map { it.id })
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_delete) }
         }
     }
@@ -777,7 +893,7 @@ class DispensaViewModel(
     ) {
         if (userEmail.isNullOrBlank()) {
             _aiRecipesState.value = AiRecipesUiState.Error(
-                "Chef AI richiede l'accesso con Google. Accedi per usare Gemini."
+                "La generazione AI richiede l'accesso con Google. Accedi per usare Gemini."
             )
             return
         }
@@ -794,10 +910,10 @@ class DispensaViewModel(
             }.onFailure { error ->
                 val message = when {
                     error is com.google.firebase.ai.type.APINotConfiguredException ->
-                        "Chef AI non è ancora configurato: abilita Firebase AI Logic e il provider Gemini nel progetto Firebase."
+                        "Ricette AI non ancora configurate: abilita Firebase AI Logic e il provider Gemini nel progetto Firebase."
                     error is com.google.firebase.ai.type.ServerException &&
                         error.localizedMessage?.contains("billing", ignoreCase = true) == true ->
-                        "Chef AI richiede l'attivazione del piano Blaze (billing) sul progetto Firebase. Abilita la fatturazione e riprova."
+                        "La generazione AI richiede l'attivazione del piano Blaze (billing) sul progetto Firebase. Abilita la fatturazione e riprova."
                     else -> error.localizedMessage ?: "Impossibile generare ricette al momento."
                 }
                 _aiRecipesState.value = AiRecipesUiState.Error(message)
@@ -831,6 +947,11 @@ class DispensaViewModel(
         recipe: GeneratedRecipeSuggestion,
         favorite: Boolean = false
     ) {
+        val normalizedTitle = recipe.title.trim().lowercase()
+        if (latestSavedRecipes.any { it.title.trim().lowercase() == normalizedTitle }) {
+            _feedbackMessage.value = msg(R.string.msg_recipe_duplicate, recipe.title)
+            return
+        }
         viewModelScope.launch {
             repository.saveRecipe(
                 house.id,
@@ -851,11 +972,54 @@ class DispensaViewModel(
         }
     }
 
+    fun createManualRecipe(
+        house: House,
+        title: String,
+        availableIngredients: List<String>,
+        missingIngredients: List<String>,
+        prepTimeMinutes: Int,
+        servings: Int,
+        difficulty: String,
+        dishType: String
+    ) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isBlank()) return
+        if (latestSavedRecipes.any { it.title.trim().lowercase() == cleanTitle.lowercase() }) {
+            _feedbackMessage.value = msg(R.string.msg_recipe_duplicate, cleanTitle)
+            return
+        }
+        viewModelScope.launch {
+            repository.saveRecipe(
+                houseId = house.id,
+                memberUids = house.memberUids,
+                recipe = GeneratedRecipeSuggestion(
+                    title = cleanTitle,
+                    description = "",
+                    prepTimeMinutes = prepTimeMinutes,
+                    servings = servings,
+                    difficulty = difficulty,
+                    availableIngredients = availableIngredients.take(40),
+                    missingIngredients = missingIngredients.take(40),
+                    steps = emptyList(),
+                    dishType = dishType
+                ),
+                favorite = false,
+                dishType = dishType,
+                manual = true
+            ).onSuccess {
+                _feedbackMessage.value = msg(R.string.msg_recipe_saved, cleanTitle)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save)
+            }
+        }
+    }
+
     fun updateRecipeDetails(
         house: House,
         recipe: SavedRecipe,
         title: String,
-        description: String,
+        availableIngredients: List<String>,
+        missingIngredients: List<String>,
         prepTimeMinutes: Int,
         servings: Int,
         difficulty: String,
@@ -863,7 +1027,7 @@ class DispensaViewModel(
     ) {
         viewModelScope.launch {
             repository.updateRecipeDetails(
-                house.id, recipe, title, description,
+                house.id, recipe, title, availableIngredients, missingIngredients,
                 prepTimeMinutes, servings, difficulty, dishType
             ).onSuccess {
                 _feedbackMessage.value = msg(R.string.msg_recipe_updated, title)
@@ -944,7 +1108,12 @@ class DispensaViewModel(
         difficulty: String = "Facile"
     ) {
         val clean = title.trim().take(120)
-        if (clean.isBlank()) return
+        val ingredients = availableIngredients
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .take(40)
+        if (clean.isBlank() && ingredients.isEmpty()) return
+        val mealTitle = clean.ifBlank { msg(R.string.planning_untitled_meal) }
         viewModelScope.launch {
             repository.savePlannedMeal(
                 house.id,
@@ -953,43 +1122,48 @@ class DispensaViewModel(
                     houseId = house.id,
                     dateEpochDay = dateEpochDay,
                     mealType = mealType,
-                    title = clean,
+                    title = mealTitle,
                     description = "",
                     prepTimeMinutes = prepTimeMinutes,
                     servings = servings,
                     difficulty = difficulty,
                     manual = true,
                     dishType = dishType,
-                    availableIngredients = availableIngredients.take(40),
+                    availableIngredients = ingredients,
                     missingIngredients = missingIngredients.take(40)
                 )
             ).onSuccess {
-                _feedbackMessage.value = msg(R.string.msg_dish_planned, clean)
+                _feedbackMessage.value = msg(R.string.msg_dish_planned, mealTitle)
             }.onFailure {
                 _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_add_planning)
             }
 
-            // Every dish added by hand also becomes a personal recipe.
-            val alreadySaved = latestSavedRecipes.any { it.title.equals(clean, ignoreCase = true) }
-            if (!alreadySaved) {
-                repository.saveRecipe(
-                    house.id,
-                    house.memberUids,
-                    GeneratedRecipeSuggestion(
-                        title = clean,
-                        description = "",
-                        prepTimeMinutes = prepTimeMinutes,
-                        servings = servings,
-                        difficulty = difficulty,
-                        availableIngredients = availableIngredients.take(40),
-                        missingIngredients = missingIngredients.take(40),
-                        steps = emptyList(),
-                        dishType = dishType
-                    ),
-                    favorite = false,
-                    dishType = dishType,
-                    manual = true
-                )
+            // Only a named dish becomes a personal recipe. Ingredients-only
+            // entries stay in Planning without creating a duplicate recipe.
+            if (clean.isNotBlank()) {
+                val alreadySaved = latestSavedRecipes.any {
+                    it.title.trim().equals(clean, ignoreCase = true)
+                }
+                if (!alreadySaved) {
+                    repository.saveRecipe(
+                        house.id,
+                        house.memberUids,
+                        GeneratedRecipeSuggestion(
+                            title = clean,
+                            description = "",
+                            prepTimeMinutes = prepTimeMinutes,
+                            servings = servings,
+                            difficulty = difficulty,
+                            availableIngredients = ingredients,
+                            missingIngredients = missingIngredients.take(40),
+                            steps = emptyList(),
+                            dishType = dishType
+                        ),
+                        favorite = false,
+                        dishType = dishType,
+                        manual = true
+                    )
+                }
             }
         }
     }

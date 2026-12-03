@@ -1,6 +1,6 @@
 # Dispensa
 
-> The shared, smart home pantry for Android
+> The smart, shared pantry for Android
 
 [![Android CI](https://github.com/carleseee/Dispensa/actions/workflows/android-security.yml/badge.svg)](https://github.com/carleseee/Dispensa/actions/workflows/android-security.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -10,39 +10,76 @@
 [![Firebase](https://img.shields.io/badge/Backend-Firebase%20%7C%20Gemini-FFCA28.svg?logo=firebase&logoColor=black)](https://firebase.google.com)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B.svg?logo=ko-fi&logoColor=white)](https://ko-fi.com/carlese)
 
-**Dispensa** is an open-source Android app for managing a home pantry, shopping list, meal planning, recipes and shared households. It is built with Jetpack Compose and Material 3, syncs house content through Cloud Firestore, and uses Firebase AI (Gemini) to suggest recipes from the ingredients you already have.
+**Dispensa** is an open-source Android app for managing your pantry, expiry dates, shopping list, meal planning, and family recipes. It is built with Jetpack Compose and Material 3, syncs data with Cloud Firestore, and uses Firebase AI (Gemini) to suggest recipes from the ingredients you already have at home.
 
-House content — spaces, products, shopping list, planned meals, recipes and member names — is encrypted on the device with AES-256-GCM before it reaches the cloud. House keys are wrapped per device with RSA; private keys stay in the Android Keystore. Recovery phrases and an optional Gemini key can be backed up in the app's private Google Drive App Data folder.
+Version **1.1.0** introduces a cleaner, high-contrast interface with a side drawer, a horizontal pager between sections, compact headers, and bottom-sheet forms, without giving up any feature from 1.0.0.
 
 ---
 
-## Screenshots
-
-UI previews with demo data. No personal data is shown.
-
-| Pantry | Shopping list | Meal planning | Recipes |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/pantry.png" width="200" alt="Pantry screen with demo products" /> | <img src="docs/screenshots/shopping.png" width="200" alt="Shopping list screen with demo items" /> | <img src="docs/screenshots/planning.png" width="200" alt="Meal planning screen with demo meals" /> | <img src="docs/screenshots/recipes.png" width="200" alt="Recipes screen with demo recipes" /> |
+## Preview
 
 <p align="center">
-  <img src="docs/screenshots/house.png" width="210" alt="House screen with demo members and spaces" />
+  <img src="docs/screenshots/pantry.png" width="220" alt="Pantry" />
+  &nbsp;
+  <img src="docs/screenshots/shopping.png" width="220" alt="Shopping list" />
+  &nbsp;
+  <img src="docs/screenshots/planning.png" width="220" alt="Meal planning" />
 </p>
+<p align="center">
+  <img src="docs/screenshots/recipes.png" width="220" alt="Recipes" />
+  &nbsp;
+  <img src="docs/screenshots/house.png" width="220" alt="Home" />
+</p>
+
+> Screenshots are taken from the app in guest mode and show the 1.1.0 layout.
+
+---
+
+## What's new in 1.1.0
+
+- **Side drawer** replaces the bottom navigation, with profile, houses, sections, and settings.
+- **Horizontal pager** across Pantry, Shopping, Planning, Recipes, and Home, synchronized with the drawer and tabs.
+- **Compact headers** with the profile avatar always visible and a downward swipe to open the drawer.
+- **Bottom-sheet forms** for products, shopping items, meals, spaces, recipes, send-to-planning, and account actions.
+- **Contextual FAB** that stays visible and switches action based on the current section.
+- **Minimal visual system** with tonal surfaces, softer corners, stronger typography, AMOLED support, and consistent light/dark accents.
+- **Recipes reorganized**: personal recipes first, Chef AI accessible from the Gemini button.
+- **Frequent-product chips** removable with a long press, with haptic feedback.
+- **Firestore rules v2 restored**, fixing the `PERMISSION_DENIED` error that could appear after signing in with Google again.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the complete list.
 
 ---
 
 ## Features
 
-- **Smart pantry**: fridges, pantries, cellars, freezers and custom shelves, with quantities, units, package sizes, categories and expiry dates.
-- **Expiry intelligence**: fresh / expiring / expired states and anti-waste suggestions.
-- **Smart shopping list**: suggestions from low stock and expiring products, plus one-tap moves of completed items into the pantry.
-- **Meal planning**: breakfast, lunch and dinner; free dishes or recipes from your personal collection.
-- **Recipes**: Chef AI suggestions via Firebase AI (Gemini) and personal recipes with editable time, servings, difficulty and dish type.
-- **Shared households**: invite codes, members, roles and real-time synchronization on Cloud Firestore.
-- **Barcode scanning**: CameraX + ML Kit, enriched with product data from Open Food Facts.
-- **Google Drive backup**: recovery phrases and an optional Gemini key stored in the app's private `drive.appdata` folder, so a new device can restore houses.
-- **Material 3**: light, dark and system themes, multiple accents and AMOLED pure black.
-- **Nine languages**: Italian, English, French, German, Spanish, Russian, Chinese, Japanese and Polish.
-- **No ads, no tracking, no data selling.**
+- **Multi-space inventory**: fridge, pantry, cellar, freezer, and custom shelves, with quantities, units, and categories.
+- **Smart expiry tracking**: fresh, expiring, and expired states with anti-waste suggestions.
+- **Smart shopping list**: suggestions from low stock and expiring products, with one-tap moves into the pantry.
+- **Chef AI**: recipes generated by Firebase AI (Gemini) from available ingredients, with an anti-waste mode, saved recipes, and missing-ingredient export.
+- **Personal recipes**: create, edit, favorite, send to Planning, and manage ingredients.
+- **Shared houses**: invite codes, members, roles, and real-time Cloud Firestore sync.
+- **Barcode scanning**: CameraX and ML Kit, enriched with Open Food Facts data.
+- **Customizable Material 3 UI**: light, dark, or system theme, seven accent colors, and pure-black AMOLED.
+- **9 languages**: Italian, English, French, German, Spanish, Russian, Chinese, Japanese, and Polish.
+- **Complete settings**: appearance, language, security, support, and account.
+- **Firebase security**: Google sign-in, Firebase App Check, and strict Firestore rules.
+- **End-to-end encryption**: house content encrypted on-device with AES-256-GCM and per-house keys.
+- **Backup and recovery**: recovery phrase and Google Drive App Data backup.
+- **In-app updates**: GitHub release checks, APK download, and guided installation.
+- **Adaptive layout**: optimized for phones and tablets.
+
+---
+
+## Navigation
+
+1. **Side drawer** — profile, house selection, sections, settings.
+2. **Horizontal pager** — Pantry → Shopping → Planning → Recipes → Home.
+3. **Compact header** — title, subtitle, and profile avatar; swipe downward to open the drawer.
+4. **Horizontal swipe** — switch sections; row swipes remain dedicated to contextual actions.
+5. **Contextual FAB** — adds a product, shopping item, meal, recipe, or space depending on the section.
+
+All creation flows use Material 3 **bottom sheets**, not centered dialogs.
 
 ---
 
@@ -52,95 +89,144 @@ UI previews with demo data. No personal data is shown.
  [ Jetpack Compose UI ]
             │
             ▼
- [ ViewModel + StateFlow ]
+ [ DispensaViewModel ]
             │
-            ▼
- [ DispensaRepository ]
-      │             │
-      │             └──► [ Cloud Firestore ]  ciphertext + metadata
-      │
-      ├──► [ HouseSecurity ]
-      │        ├── AES-256-GCM content encryption
-      │        ├── RSA key wraps per device
-      │        └── Android Keystore private keys
-      │
-      ├──► [ Google Drive App Data ]  recovery phrases + optional Gemini key
-      │
-      ├──► [ Firebase AI / Gemini ]  recipe suggestions
-      └──► [ Open Food Facts ]       barcode lookups
+            ├── DispensaRepository ──► Cloud Firestore
+            ├── RecipeAiRepository ──► Firebase AI (Gemini)
+            └── OpenFoodFactsClient ─► Open Food Facts API
 ```
 
-- **Content encryption**: each house has a random AES-256 key; every document payload is encrypted on-device with a unique IV.
-- **Device keys**: an RSA key pair per install; the public key wraps the house key, the private key never leaves the Android Keystore.
-- **Recovery**: house recovery phrases are stored in the private Drive App Data folder and used to re-wrap the house key on a new device.
-- **Sync**: Firestore stores ciphertext plus non-sensitive metadata (IDs, timestamps, member UIDs) required for real-time synchronization.
+1. **Compose UI**: screens organized in a five-section pager, with a drawer and reusable Material 3 components.
+2. **ViewModel**: exposes UI state through `StateFlow` and coordinates repositories, authentication, navigation, and feedback.
+3. **Repositories**: encapsulate Firestore, Firebase AI, Open Food Facts, and business rules such as expiry, suggestions, and quotas.
+4. **Theme**: `DispensaTheme` provides a minimal tonal design with motion, light/dark/system modes, seven accent palettes, and pure-black AMOLED.
+5. **E2EE**: each house has a random AES-256-GCM key. Sensitive content is encrypted before being written to Firestore; the key is wrapped with the RSA public key of each member device, while the private key stays in the Android Keystore.
 
 ---
 
-## Building & Requirements
+## Build and requirements
 
 ### Prerequisites
-- **Android Studio** compatible with Android Gradle Plugin 9.5.3
-- **JDK** 17
-- **Android SDK** `compileSdk = 37`, `minSdk = 24` (Android 7.0+)
 
-### Build from the command line
-The project includes the Gradle Wrapper. If no `google-services.json` is present, the build generates a safe dummy configuration so it can compile without Firebase credentials:
+- **Android Studio** compatible with Android Gradle Plugin 9.5.3
+- **JDK**: Java 17
+- **Android SDK**: `compileSdk = 37.1`, `targetSdk = 37`, `minSdk = 24` (Android 7.0+)
+
+### Command line
+
+The project includes the Gradle Wrapper.
 
 ```bash
+# Clone the repository
 git clone https://github.com/carleseee/Dispensa.git
 cd Dispensa
 
 # Debug APK
 ./gradlew assembleDebug
 
+# Signed release APK (requires the production keystore)
+./gradlew assembleRelease
+
 # Unit tests
 ./gradlew testDebugUnitTest
 
-# Lint
+# Android Lint
 ./gradlew lintDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+Build outputs:
 
-Release signing uses an external keystore (not committed). Configure it through `keystore.properties` or environment variables as described in `app/build.gradle.kts`.
+- `app/build/outputs/apk/debug/app-debug.apk`
+- `app/build/outputs/apk/release/app-release.apk`
+- `app/release/Dispensa-1.1.0.apk` (copy produced by `exportRelease`)
 
----
+> The release build uses the keystore configured in `D:/Android/Keystore/Dispensa/keystore.properties` or the `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables.
 
-## Security & Privacy
+### Debug keystore
 
-- **Encrypted house content**: pantry, shopping list, meals, recipes and member names are encrypted before upload.
-- **Android Keystore**: device private keys are hardware-backed and never sent to a server.
-- **Private Drive backup**: only the app's own hidden `appdata` folder is used; the app cannot access other Drive files.
-- **No analytics or advertising**: no ad networks, no profiling analytics, no data selling.
-- **Open source**: the full implementation is inspectable and testable.
+Debug builds use `debug.keystore` in the project root. If it is missing:
 
-Read the full policy: [dispensa-app-2026.firebaseapp.com/privacy.html](https://dispensa-app-2026.firebaseapp.com/privacy.html)
-
-> Recovery phrases stored in Drive are protected by your Google account, but they are not encrypted with a separate password. Keep your account access secure.
-
----
-
-## Download
-
-Latest release: [github.com/carleseee/Dispensa/releases/latest](https://github.com/carleseee/Dispensa/releases/latest)
+```bash
+keytool -genkeypair -v -keystore debug.keystore -storepass android \
+  -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+  -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+```
 
 ---
 
-## Support the Project
+## Firebase and Gemini setup
 
-If you find **Dispensa** useful and want to support its development:
+1. Add your `app/google-services.json` to connect the Firebase project.
+2. Make sure it contains the Android client `com.carlese.dispensa.app` with both **debug and release** SHA-1 fingerprints.
+3. Enable **Firebase AI Logic** in the Firebase project for Chef AI recipes.
+4. Configure **Firebase App Check** with the reCAPTCHA provider for release builds.
+5. Publish the Firestore rules from the **Firebase console** (Firestore → Rules) using [`firestore.rules`](firestore.rules).
 
-[![Donate on Ko-fi](https://img.shields.io/badge/Donate%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/carlese)
+> Without `google-services.json`, the build generates a dummy configuration for the `com.carlese.dispensa.app` package so the project still compiles out of the box.
+
+The reference Firebase project is `dispensa-app-2026`. The rules in [`firestore.rules`](firestore.rules) must start with `rules_version = '2';`: without that line Firestore uses the v1 engine and queries using `array-contains` can be rejected.
+
+---
+
+## Security and privacy
+
+Dispensa is designed with privacy first:
+
+- **No analytics**: no usage data is collected or transmitted.
+- **End-to-end encryption**: pantry, shopping, and recipe content is encrypted on-device with AES-256-GCM. The house key is shared only with members' devices through RSA keys; the server sees only ciphertext.
+- **Firestore rules**: every document is accessible only to authorized house members.
+- **Firebase App Check**: built-in debug provider support; add your reCAPTCHA key for release builds.
+- **Secrets outside the repository**: `google-services.json`, keystores, and local configuration are excluded through `.gitignore`.
+- **Backup disabled**: local data is not included in system backups.
+
+> The house name and member display names are encrypted. Only the invite code remains readable, since it is required to join. A new device receives the key when another member opens the app, or through the recovery phrase generated in the Home section. Chef AI requests send ingredients to Firebase AI/Gemini and are not covered by end-to-end encryption.
+
+---
+
+## Project structure
+
+```text
+app/src/main/java/com/carlese/dispensa/app/
+├── MainActivity.kt              # Shell, drawer, pager, navigation
+├── data/                        # Repositories, Firebase, security, models
+├── ui/components/               # Drawer, headers, bottom sheets, components
+├── ui/screens/                  # Pantry, Shopping, Planning, Recipes, Home
+├── ui/theme/                    # Minimal tonal theme, colors, typography
+└── ui/viewmodel/                # UI state and coordination
+```
+
+---
+
+## Release
+
+Build the signed APK locally:
+
+```bash
+./gradlew assembleRelease
+```
+
+The APK is copied to `app/release/Dispensa-1.1.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.1.0` or `v1.1.0`) still runs the integrity workflow with the run name:
+
+```text
+release: Dispensa <version>
+```
+
+---
+
+## Support the project
+
+If you find **Dispensa** useful and want to support its development, you can buy me a coffee on Ko-fi.
+
+[![Donate on Ko-fi](https://img.shields.io/badge/Donate%20on-Ko--fi-FF5E5B.svg?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/carlese)
 
 ---
 
 ## License
 
-This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
+This project is released under the **MIT** license. See [LICENSE](LICENSE) for details.
 
 ---
 
-## Feedback & Bug Reports
+## Feedback
 
 Found a bug or have a feature request? Open an issue or submit a pull request on [GitHub](https://github.com/carleseee/Dispensa).

@@ -1,4 +1,4 @@
-# Gradle & Build
+﻿# Gradle & Build
 .gradle/
 .kotlin/
 build/
@@ -20,17 +20,13 @@ local.properties
 app/google-services.json
 *.jks
 *.keystore
-!debug.keystore
+debug.keystore
 keystore.properties
 .env
 
-# Screenshot source helpers
-Dispensa-logo-*.png
+# Local agent notes
+AGENTS.md
 
-# OS & Logs
+# OS & Misc
 .DS_Store
 Thumbs.db
-*-debug.log
-firepit-log.txt
-firestore-debug.log
-metadata.json

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import com.carlese.dispensa.app.data.AppLanguage
+import com.carlese.dispensa.app.data.AppearanceRepository
 import com.carlese.dispensa.app.data.model.ExpirationStatus
 import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
 import com.carlese.dispensa.app.data.model.PantryItem
@@ -93,14 +95,54 @@ class RecipeAiRepository(
         return key
     }
 
+    private fun appLanguage(): AppLanguage =
+        context?.let { AppearanceRepository.getInstance(it).settings.value.language }
+            ?: AppLanguage.IT
+
+    private fun promptLanguageName(language: AppLanguage): String = when (language) {
+        AppLanguage.IT -> "Italian"
+        AppLanguage.EN -> "English"
+        AppLanguage.FR -> "French"
+        AppLanguage.DE -> "German"
+        AppLanguage.ES -> "Spanish"
+        AppLanguage.RU -> "Russian"
+        AppLanguage.ZH -> "Simplified Chinese"
+        AppLanguage.JA -> "Japanese"
+        AppLanguage.PL -> "Polish"
+    }
+
+    private fun mealFilterPrompt(mealFilter: String): String = when (mealFilter.trim()) {
+        "Tutto" -> "any meal"
+        "Colazione" -> "breakfast"
+        "Pranzo" -> "lunch"
+        "Cena" -> "dinner"
+        "Spuntino" -> "snack"
+        "Dolce" -> "dessert"
+        else -> mealFilter.trim()
+    }
+
+    private fun difficultyOptions(language: AppLanguage): List<String> = when (language) {
+        AppLanguage.IT -> listOf("Facile", "Media", "Elaborata")
+        AppLanguage.EN -> listOf("Easy", "Medium", "Hard")
+        AppLanguage.FR -> listOf("Facile", "Moyen", "Difficile")
+        AppLanguage.DE -> listOf("Einfach", "Mittel", "Schwer")
+        AppLanguage.ES -> listOf("Fácil", "Medio", "Difícil")
+        AppLanguage.RU -> listOf("Легко", "Средне", "Сложно")
+        AppLanguage.ZH -> listOf("简单", "中等", "困难")
+        AppLanguage.JA -> listOf("簡単", "普通", "難しい")
+        AppLanguage.PL -> listOf("Łatwe", "Średnie", "Trudne")
+    }
+
     private suspend fun callGeminiApi(
         apiKey: String,
         prompt: String,
-        recipeCount: Int = 3
+        recipeCount: Int = 3,
+        language: AppLanguage = AppLanguage.IT
     ): String = withContext(Dispatchers.IO) {
         // 3.8 Flash can stay queued for minutes; 3.5 Flash and 3.1 Flash-Lite
         // answer the same structured request in seconds on the free tier.
         val models = listOf("gemini-3.5-flash", "gemini-3.1-flash-lite")
+        val languageName = promptLanguageName(language)
         var lastError: String? = null
         for (model in models) {
             val bodyJson = JSONObject().apply {
@@ -111,9 +153,11 @@ class RecipeAiRepository(
                         JSONArray().put(
                             JSONObject().put(
                                 "text",
-                                "Sei uno chef italiano creativo e attento allo spreco alimentare. " +
-                                    "Proponi ricette pratiche, gustose e realistiche usando prioritariamente " +
-                                    "gli ingredienti presenti in casa, dando massima priorità ai prodotti in scadenza."
+                                "You are a creative chef focused on reducing food waste. " +
+                                    "Suggest practical, tasty and realistic recipes using mainly " +
+                                    "the ingredients available at home, prioritizing products that " +
+                                    "are about to expire. Write every recipe field (title, description, " +
+                                    "ingredient names, steps and difficulty) in $languageName."
                             )
                         )
                     )
@@ -135,7 +179,7 @@ class RecipeAiRepository(
                     JSONObject().apply {
                         put("temperature", 0.7)
                         put("responseMimeType", "application/json")
-                        put("responseSchema", geminiResponseSchema(recipeCount))
+                        put("responseSchema", geminiResponseSchema(recipeCount, language))
                     }
                 )
             }
@@ -174,7 +218,7 @@ class RecipeAiRepository(
                     continue
                 }
                 val friendly = when (response.code) {
-                    400, 403 -> "Chef AI non è autorizzato. Accedi con Google e riprova."
+                    400, 403 -> "Ricette AI non autorizzate. Accedi con Google e riprova."
                     else -> apiMessage ?: "Errore Gemini (${response.code})."
                 }
                 throw IllegalStateException(friendly)
@@ -183,7 +227,13 @@ class RecipeAiRepository(
         throw IllegalStateException(lastError ?: "Gemini non è disponibile al momento.")
     }
 
-    private fun geminiResponseSchema(recipeCount: Int = 3): JSONObject = JSONObject().apply {
+    private fun geminiResponseSchema(
+        recipeCount: Int = 3,
+        language: AppLanguage = AppLanguage.IT
+    ): JSONObject {
+        val languageName = promptLanguageName(language)
+        val difficulties = difficultyOptions(language)
+        return JSONObject().apply {
         put("type", "OBJECT")
         put(
             "properties",
@@ -192,7 +242,7 @@ class RecipeAiRepository(
                     "recipes",
                     JSONObject().apply {
                         put("type", "ARRAY")
-                        put("description", "Lista di $recipeCount ricette personalizzate in italiano")
+                        put("description", "List of $recipeCount personalized recipes in $languageName")
                         put(
                             "items",
                             JSONObject().apply {
@@ -200,15 +250,15 @@ class RecipeAiRepository(
                                 put(
                                     "properties",
                                     JSONObject().apply {
-                                        put("title", schemaField("STRING", "Titolo della ricetta in italiano"))
-                                        put("description", schemaField("STRING", "Breve descrizione invitante"))
-                                        put("prepTimeMinutes", schemaField("INTEGER", "Tempo totale in minuti"))
-                                        put("servings", schemaField("INTEGER", "Numero di porzioni"))
+                                        put("title", schemaField("STRING", "Recipe title in $languageName"))
+                                        put("description", schemaField("STRING", "Short inviting description in $languageName"))
+                                        put("prepTimeMinutes", schemaField("INTEGER", "Total time in minutes"))
+                                        put("servings", schemaField("INTEGER", "Number of servings"))
                                         put(
                                             "difficulty",
                                             JSONObject().apply {
                                                 put("type", "STRING")
-                                                put("enum", JSONArray(listOf("Facile", "Media", "Elaborata")))
+                                                put("enum", JSONArray(difficulties))
                                             }
                                         )
                                         put(
@@ -250,6 +300,7 @@ class RecipeAiRepository(
             }
         )
         put("required", JSONArray(listOf("recipes")))
+        }
     }
 
     private fun schemaField(type: String, description: String) = JSONObject().apply {
@@ -274,6 +325,8 @@ class RecipeAiRepository(
         return try {
             val todayEpoch = DateUtils.todayEpochDay()
             val spaceMap = spaces.associateBy { it.id }
+            val language = appLanguage()
+            val languageName = promptLanguageName(language)
 
             val expiringLines = mutableListOf<String>()
             val regularLines = mutableListOf<String>()
@@ -290,7 +343,7 @@ class RecipeAiRepository(
                 when (status) {
                     ExpirationStatus.EXPIRING_SOON -> {
                         val daysLeft = item.expirationEpochDay - todayEpoch
-                        expiringLines.add("$line [SCADE TRA $daysLeft GIORNI!]")
+                        expiringLines.add("$line [EXPIRES IN $daysLeft DAYS!]")
                     }
                     ExpirationStatus.FRESH, ExpirationStatus.NO_DATE -> regularLines.add(line)
                     ExpirationStatus.EXPIRED -> Unit // Do not suggest already expired items
@@ -305,40 +358,41 @@ class RecipeAiRepository(
 
             val safeCount = recipeCount.coerceIn(1, 5)
             val prompt = buildString {
-                appendLine("Genera esattamente $safeCount ricette in italiano basate sull'inventario di casa.")
-                appendLine("Categoria pasto richiesta: $mealFilter.")
+                appendLine("Generate exactly $safeCount recipes based on the home inventory.")
+                appendLine("Write all recipe content (title, description, ingredients, steps, difficulty) in $languageName.")
+                appendLine("Requested meal category: ${mealFilterPrompt(mealFilter)}.")
                 if (antiWasteOnly) {
-                    appendLine("PRIORITÀ MASSIMA ANTI-SPRECO: usa il più possibile i prodotti in scadenza e riduci al minimo gli ingredienti mancanti.")
+                    appendLine("MAXIMUM ANTI-WASTE PRIORITY: use as many expiring products as possible and keep missing ingredients to a minimum.")
                 }
                 if (customPreference.isNotBlank()) {
-                    appendLine("Preferenza o nota dell'utente: ${customPreference.trim()}")
+                    appendLine("User preference or note: ${customPreference.trim()}")
                 }
                 if (excludeTitles.isNotEmpty()) {
-                    appendLine("\nNON riproporre queste ricette già presenti: ${excludeTitles.distinct().joinToString(", ")}.")
-                    appendLine("La nuova ricetta deve essere chiaramente diversa per piatto e ingredienti principali.")
+                    appendLine("\nDo NOT suggest these existing recipes again: ${excludeTitles.distinct().joinToString(", ")}.")
+                    appendLine("The new recipe must be clearly different in dish and main ingredients.")
                 }
                 if (expiringLines.isNotEmpty()) {
-                    appendLine("\nPRODOTTI IN SCADENZA (usa per primi!):")
+                    appendLine("\nEXPIRING PRODUCTS (use first!):")
                     expiringLines.forEach { appendLine(it) }
                 }
                 if (regularLines.isNotEmpty()) {
-                    appendLine("\nALTRI PRODOTTI DISPONIBILI IN CASA:")
+                    appendLine("\nOTHER PRODUCTS AVAILABLE AT HOME:")
                     regularLines.forEach { appendLine(it) }
                 }
-                appendLine("\nSpecifica chiaramente in availableIngredients ciò che è in casa e in missingIngredients solo gli eventuali ingredienti extra da acquistare (es. 'Basilico fresco').")
+                appendLine("\nClearly list what is already at home in availableIngredients and only the extra ingredients to buy in missingIngredients.")
             }
 
             val apiKey = resolveProjectKey()
             if (apiKey.isNullOrBlank()) {
                 return Result.failure(
                     IllegalStateException(
-                        "Aggiungi la tua chiave Gemini gratuita in Opzioni → Chef AI. Ogni account Google usa la propria chiave."
+                        "Aggiungi la tua chiave Gemini gratuita in Opzioni → Ricette. Ogni account Google usa la propria chiave."
                     )
                 )
             }
 
             val jsonText = withTimeout(90_000L) {
-                callGeminiApi(apiKey, prompt, safeCount)
+                callGeminiApi(apiKey, prompt, safeCount, language)
             }
 
             val root = JSONObject(jsonText)
@@ -351,11 +405,11 @@ class RecipeAiRepository(
                     val stepsArr = obj.optJSONArray("steps")
                     add(
                         GeneratedRecipeSuggestion(
-                            title = obj.optString("title", "Ricetta #${i + 1}"),
+                            title = obj.optString("title", if (language == AppLanguage.IT) "Ricetta #${i + 1}" else "Recipe #${i + 1}"),
                             description = obj.optString("description", ""),
                             prepTimeMinutes = obj.optInt("prepTimeMinutes", 20).coerceIn(1, 600),
                             servings = obj.optInt("servings", 2).coerceIn(1, 30),
-                            difficulty = obj.optString("difficulty", "Facile"),
+                            difficulty = obj.optString("difficulty", difficultyOptions(language).first()),
                             availableIngredients = buildList {
                                 if (availArr != null) {
                                     for (j in 0 until availArr.length()) {

@@ -9,6 +9,7 @@ import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.data.model.UserProfile
+import com.carlese.dispensa.app.R
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,17 +75,29 @@ object GuestStore {
     private fun seed() {
         val uid = UID
         val houseId = HOUSE_ID
+        val context = requireNotNull(appContext)
+        val guestName = context.getString(R.string.guest_badge)
+        val homeName = context.getString(R.string.house_my_home)
+        val fridgeName = context.getString(R.string.space_default_fridge_name)
+        val pantryName = context.getString(R.string.space_default_pantry_name)
+        val cellarName = context.getString(R.string.space_default_cellar_name)
+        val freezerName = context.getString(R.string.space_default_freezer_name)
+        val fridgeDescription = context.getString(R.string.space_desc_fridge)
+        val pantryDescription = context.getString(R.string.space_desc_pantry)
+        val cellarDescription = context.getString(R.string.space_desc_cellar)
+        val freezerDescription = context.getString(R.string.space_desc_freezer)
+
         _profile.value = UserProfile(
             id = uid,
             userId = uid,
-            displayName = "Ospite",
+            displayName = guestName,
             email = null,
             activeHouseId = houseId
         )
         _houses.value = listOf(
             House(
                 id = houseId,
-                name = "La mia Casa",
+                name = homeName,
                 ownerId = uid,
                 inviteCode = "LOCAL",
                 memberUids = listOf(uid)
@@ -94,7 +107,7 @@ object GuestStore {
             HouseMember(
                 id = uid,
                 userId = uid,
-                displayName = "Ospite",
+                displayName = guestName,
                 role = "OWNER",
                 memberUids = listOf(uid)
             )
@@ -103,8 +116,8 @@ object GuestStore {
             StorageSpace(
                 id = UUID.randomUUID().toString(),
                 houseId = houseId,
-                name = "Frigorifero",
-                description = "Latticini, carne e verdure",
+                name = fridgeName,
+                description = fridgeDescription,
                 iconKey = "fridge",
                 sortOrder = 0,
                 memberUids = listOf(uid)
@@ -112,8 +125,8 @@ object GuestStore {
             StorageSpace(
                 id = UUID.randomUUID().toString(),
                 houseId = houseId,
-                name = "Dispensa",
-                description = "Pasta, conserve e scorte",
+                name = pantryName,
+                description = pantryDescription,
                 iconKey = "pantry",
                 sortOrder = 1,
                 memberUids = listOf(uid)
@@ -121,8 +134,8 @@ object GuestStore {
             StorageSpace(
                 id = UUID.randomUUID().toString(),
                 houseId = houseId,
-                name = "Cantina",
-                description = "Vini e prodotti stagionati",
+                name = cellarName,
+                description = cellarDescription,
                 iconKey = "cellar",
                 sortOrder = 2,
                 memberUids = listOf(uid)
@@ -130,8 +143,8 @@ object GuestStore {
             StorageSpace(
                 id = UUID.randomUUID().toString(),
                 houseId = houseId,
-                name = "Freezer",
-                description = "Surgelati e conserve",
+                name = freezerName,
+                description = freezerDescription,
                 iconKey = "freezer",
                 sortOrder = 3,
                 memberUids = listOf(uid)
@@ -173,6 +186,14 @@ object GuestStore {
         persist()
     }
 
+    fun reorderSpaces(orderedIds: List<String>) {
+        val positions = orderedIds.withIndex().associate { it.value to it.index }
+        _spaces.value = _spaces.value
+            .map { space -> positions[space.id]?.let { space.copy(sortOrder = it) } ?: space }
+            .sortedBy { it.sortOrder }
+        persist()
+    }
+
     fun reassignAndDeleteSpace(spaceId: String, targetSpaceId: String) {
         _items.value = _items.value.map { item ->
             if (item.spaceId == spaceId) item.copy(spaceId = targetSpaceId) else item
@@ -182,7 +203,9 @@ object GuestStore {
     }
 
     fun renameMember(displayName: String) {
-        val clean = displayName.trim().take(80).ifBlank { "Ospite" }
+        val clean = displayName.trim().take(80).ifBlank {
+            appContext?.getString(R.string.guest_badge) ?: "Guest"
+        }
         _profile.value = _profile.value.copy(displayName = clean)
         _members.value = _members.value.map { member ->
             if (member.userId == UID) member.copy(displayName = clean) else member
@@ -337,6 +360,12 @@ object GuestStore {
         persist()
     }
 
+    fun deleteShoppingItems(itemIds: List<String>) {
+        val ids = itemIds.toSet()
+        _shopping.value = _shopping.value.filterNot { it.id in ids }
+        persist()
+    }
+
     fun moveCheckedToPantry(items: List<ShoppingItem>, fallbackSpaceId: String, defaultExpiry: Long): Int {
         var moved = 0
         val newPantry = mutableListOf<PantryItem>()
@@ -401,7 +430,8 @@ object GuestStore {
     fun updateRecipe(
         recipeId: String,
         title: String,
-        description: String,
+        availableIngredients: List<String>,
+        missingIngredients: List<String>,
         prepTimeMinutes: Int,
         servings: Int,
         difficulty: String,
@@ -410,7 +440,8 @@ object GuestStore {
         _recipes.value = _recipes.value.map { recipe ->
             if (recipe.id == recipeId) recipe.copy(
                 title = title.trim().take(120),
-                description = description.trim().take(400),
+                availableIngredients = availableIngredients.take(40),
+                missingIngredients = missingIngredients.take(40),
                 prepTimeMinutes = prepTimeMinutes.coerceIn(1, 600),
                 servings = servings.coerceIn(1, 30),
                 difficulty = difficulty.trim().ifBlank { "Facile" }.take(30),

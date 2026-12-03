@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.devtools.ksp)
-    alias(libs.plugins.secrets)
     alias(libs.plugins.google.services)
 }
 
@@ -65,8 +64,8 @@ android {
         applicationId = "com.carlese.dispensa.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
     }
 
@@ -102,6 +101,7 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
         debug {
+            // Stable debug variant, same package as the release build.
             // Do not remove or modify this signingConfig assignment. It is necessary for Android
             // apps in AI Studio.
             signingConfig = signingConfigs.getByName("debugConfig")
@@ -127,14 +127,6 @@ android {
     }
 }
 
-// Configure the Secrets Gradle Plugin to read API keys from .env, with .env.example as a
-// safe fallback for local builds.
-secrets {
-    propertiesFileName = ".env"
-    defaultPropertiesFileName = ".env.example"
-    ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
-}
-
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
 tasks.register<Copy>("exportRelease") {
@@ -142,7 +134,7 @@ tasks.register<Copy>("exportRelease") {
         include("*.apk")
     }
     into(layout.projectDirectory.dir("release"))
-    rename { "Dispensa-1.0.0.apk" }
+    rename { "Dispensa-1.1.0.apk" }
 }
 
 tasks.matching { it.name == "assembleRelease" }.configureEach {

@@ -96,6 +96,8 @@ import com.carlese.dispensa.app.data.AppUpdateManager
 import com.carlese.dispensa.app.data.AppearanceSettings
 import com.carlese.dispensa.app.ui.theme.AppAccentColor
 import com.carlese.dispensa.app.ui.theme.AppThemeMode
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -213,7 +215,7 @@ fun SettingsScreen(
                         )
                         OutlinedCard(
                             shape = RoundedCornerShape(24.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             colors = CardDefaults.outlinedCardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             )
@@ -265,6 +267,13 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                if (!userEmail.isNullOrBlank() && !appearance.lastSyncTime.isNullOrBlank()) {
+                                    Text(
+                                        text = "${stringResource(R.string.last_sync)}: ${appearance.lastSyncTime}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                                 if (userEmail.isNullOrBlank()) {
                                     Button(
                                         onClick = onSignInWithGoogle,
@@ -279,6 +288,10 @@ fun SettingsScreen(
                                                 onSync()
                                                 scope.launch { snackbarHostState.showSnackbar(syncStarted) }
                                             },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = LocalDispensaAccent.current,
+                                                contentColor = LocalOnDispensaAccent.current
+                                            ),
                                             modifier = Modifier.weight(1f)
                                         ) {
                                             Icon(
@@ -322,7 +335,7 @@ fun SettingsScreen(
                         Surface(
                             onClick = { langMenuExpanded = !langMenuExpanded },
                             shape = RoundedCornerShape(24.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -374,7 +387,7 @@ fun SettingsScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .background(
-                                                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                                                    if (selected) LocalDispensaAccent.current
                                                     else Color.Transparent
                                                 )
                                                 .clickable {
@@ -398,7 +411,7 @@ fun SettingsScreen(
                                                     text = language.label,
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                                    color = if (selected) LocalOnDispensaAccent.current
                                                     else MaterialTheme.colorScheme.onSurface
                                                 )
                                             }
@@ -406,14 +419,14 @@ fun SettingsScreen(
                                                 Icon(
                                                     Icons.Rounded.Check,
                                                     contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    tint = LocalOnDispensaAccent.current,
                                                     modifier = Modifier.size(20.dp)
                                                 )
                                             }
                                         }
                                         if (index < AppLanguage.entries.lastIndex) {
                                             HorizontalDivider(
-                                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                                color = MaterialTheme.colorScheme.outlineVariant,
                                                 thickness = 0.5.dp
                                             )
                                         }
@@ -431,7 +444,7 @@ fun SettingsScreen(
                         Card(
                             shape = RoundedCornerShape(24.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -448,7 +461,15 @@ fun SettingsScreen(
                                         SegmentedButton(
                                             shape = SegmentedButtonDefaults.itemShape(index, themeOptions.size),
                                             selected = appearance.themeMode == mode,
-                                            onClick = { onUpdateAppearance { it.copy(themeMode = mode) } }
+                                            onClick = { onUpdateAppearance { it.copy(themeMode = mode) } },
+                                            colors = SegmentedButtonDefaults.colors(
+                                                activeContainerColor = LocalDispensaAccent.current,
+                                                activeContentColor = LocalOnDispensaAccent.current,
+                                                activeBorderColor = LocalDispensaAccent.current,
+                                                inactiveContainerColor = Color.Transparent,
+                                                inactiveContentColor = MaterialTheme.colorScheme.onSurface,
+                                                inactiveBorderColor = MaterialTheme.colorScheme.outline
+                                            )
                                         ) {
                                             Text(label)
                                         }
@@ -481,7 +502,7 @@ fun SettingsScreen(
                                 }
 
                                 HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
 
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -537,7 +558,7 @@ fun SettingsScreen(
                         SectionTitle(stringResource(R.string.expiry_alerts_title))
                         OutlinedCard(
                             shape = RoundedCornerShape(24.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             colors = CardDefaults.outlinedCardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             )
@@ -551,7 +572,7 @@ fun SettingsScreen(
                                     text = stringResource(R.string.expiry_alerts_subtitle)
                                 )
                                 HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 SwitchRow(
                                     label = stringResource(R.string.expiry_alerts_enable),
@@ -638,7 +659,7 @@ fun SettingsScreen(
                         SectionTitle(stringResource(R.string.settings_support))
                         OutlinedCard(
                             shape = RoundedCornerShape(24.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             colors = CardDefaults.outlinedCardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             )
@@ -679,7 +700,7 @@ fun SettingsScreen(
                         SectionTitle(stringResource(R.string.settings_bug))
                         OutlinedCard(
                             shape = RoundedCornerShape(24.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             colors = CardDefaults.outlinedCardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             )
@@ -722,7 +743,7 @@ fun SettingsScreen(
                         }
                         OutlinedCard(
                             shape = RoundedCornerShape(24.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             colors = CardDefaults.outlinedCardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             )
@@ -736,7 +757,7 @@ fun SettingsScreen(
                                     text = stringResource(R.string.settings_updates_subtitle)
                                 )
                                 HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                    color = MaterialTheme.colorScheme.outlineVariant
                                 )
                                 SwitchRow(
                                     label = stringResource(R.string.update_auto_check),

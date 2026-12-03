@@ -4,29 +4,37 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.WineBar
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -99,7 +107,7 @@ fun formatPantryQuantity(quantity: Double, packageSize: Double, unit: String): S
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddSpaceDialog(
     onDismiss: () -> Unit,
@@ -139,79 +147,101 @@ fun AddSpaceDialog(
         "other" to stringResource(R.string.space_desc_other)
     )
 
-    AlertDialog(
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = title ?: stringResource(R.string.space_new_title),
-                style = MaterialTheme.typography.headlineSmall
-            )
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(40) },
-                    label = { Text(stringResource(R.string.space_name_label)) },
-                    singleLine = true,
-                    keyboardOptions = SentenceCaseKeyboardOptions,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(name) { name = "" }
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("new_space_name_input")
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = description,
-                    onValueChange = { description = it.take(60) },
-                    label = { Text(stringResource(R.string.space_description_label)) },
-                    singleLine = true,
-                    keyboardOptions = SentenceCaseKeyboardOptions,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(description) { description = "" }
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("new_space_description_input")
-                )
-                Spacer(modifier = Modifier.height(14.dp))
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
-                    text = stringResource(R.string.space_icon_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = title ?: stringResource(R.string.space_new_title),
+                    style = MaterialTheme.typography.headlineSmall
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    iconOptions.forEach { (key, label) ->
-                        FilterChip(
-                            selected = selectedIconKey == key,
-                            onClick = {
-                                selectedIconKey = key
-                                if (name.isBlank()) {
-                                    name = presetNames[key].orEmpty()
-                                }
-                            },
-                            label = { Text(label) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = spaceIconFor(key),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        )
-                    }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.update_close)
+                    )
                 }
             }
-        },
-        confirmButton = {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(40) },
+                label = { Text(stringResource(R.string.space_name_label)) },
+                singleLine = true,
+                keyboardOptions = SentenceCaseKeyboardOptions,
+                trailingIcon = {
+                    ClearTextTrailingIcon(name) { name = "" }
+                },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("new_space_name_input")
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it.take(60) },
+                label = { Text(stringResource(R.string.space_description_label)) },
+                singleLine = true,
+                keyboardOptions = SentenceCaseKeyboardOptions,
+                trailingIcon = {
+                    ClearTextTrailingIcon(description) { description = "" }
+                },
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("new_space_description_input")
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(R.string.space_icon_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                iconOptions.forEach { (key, label) ->
+                    DispensaFilterChip(
+                        selected = selectedIconKey == key,
+                        onClick = {
+                            selectedIconKey = key
+                            if (name.isBlank()) {
+                                name = presetNames[key].orEmpty()
+                            }
+                        },
+                        label = { Text(label) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = spaceIconFor(key),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(18.dp))
             Button(
                 onClick = {
                     onConfirm(
@@ -221,17 +251,16 @@ fun AddSpaceDialog(
                     )
                 },
                 enabled = name.trim().isNotEmpty(),
-                modifier = Modifier.testTag("confirm_add_space_button")
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .testTag("confirm_add_space_button")
             ) {
                 Text(confirmLabel ?: stringResource(R.string.space_create))
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.update_cancel))
-            }
         }
-    )
+    }
 }
 
 /** Maps the canonical Italian category stored on items to the current UI language. */

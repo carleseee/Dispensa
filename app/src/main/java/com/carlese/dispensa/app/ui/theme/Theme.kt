@@ -1,17 +1,27 @@
 package com.carlese.dispensa.app.ui.theme
 
+import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 enum class AppThemeMode(val label: String) {
     SYSTEM("Sistema"),
@@ -129,11 +139,119 @@ enum class AppAccentColor(
     )
 }
 
+/** Accent used by detail controls while primary actions stay ink/white. */
+val LocalDispensaAccent = staticCompositionLocalOf { Color.Unspecified }
+val LocalOnDispensaAccent = staticCompositionLocalOf { Color.Unspecified }
+
 val DispensaShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(32.dp)
+)
+
+private val DispensaTypography = Typography(
+    displayLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 42.sp,
+        lineHeight = 46.sp,
+        letterSpacing = (-1.8).sp
+    ),
+    displayMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 34.sp,
+        lineHeight = 38.sp,
+        letterSpacing = (-1.4).sp
+    ),
+    displaySmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 30.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-1.1).sp
+    ),
+    headlineLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 28.sp,
+        lineHeight = 33.sp,
+        letterSpacing = (-0.8).sp
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 24.sp,
+        lineHeight = 29.sp,
+        letterSpacing = (-0.6).sp
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 26.sp,
+        letterSpacing = (-0.4).sp
+    ),
+    titleLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 26.sp,
+        letterSpacing = (-0.45).sp
+    ),
+    titleMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 21.sp,
+        letterSpacing = (-0.2).sp
+    ),
+    titleSmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 18.sp,
+        letterSpacing = (-0.1).sp
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 21.sp
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp
+    ),
+    bodySmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 17.sp
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+        letterSpacing = (-0.05).sp
+    ),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 11.sp,
+        lineHeight = 15.sp
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Medium,
+        fontSize = 10.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.15.sp
+    )
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -150,59 +268,74 @@ fun DispensaTheme(
         AppThemeMode.DARK -> true
     }
 
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !useDark
+            controller.isAppearanceLightNavigationBars = !useDark
+        }
+    }
+
     val baseScheme = if (useDark) darkColorScheme(
-            primary = accentColor.primaryDark,
-            onPrimary = accentColor.onPrimaryDark,
+            primary = OpenInkDark,
+            onPrimary = OpenCanvasDark,
             primaryContainer = accentColor.containerDark,
             onPrimaryContainer = accentColor.onContainerDark,
-            secondary = DarkTerracottaSecondary,
-            onSecondary = Color(0xFF4B1505),
-            secondaryContainer = DarkTerracottaContainer,
-            onSecondaryContainer = TerracottaContainer,
+            secondary = OpenMutedDark,
+            onSecondary = OpenCanvasDark,
+            secondaryContainer = accentColor.containerDark,
+            onSecondaryContainer = accentColor.onContainerDark,
             tertiary = DarkSaffronTertiary,
             onTertiary = Color(0xFF3E2900),
             tertiaryContainer = DarkSaffronContainer,
             onTertiaryContainer = SaffronContainer,
-            background = DarkBackground,
-            onBackground = DarkOnSurface,
-            surface = DarkSurface,
-            onSurface = DarkOnSurface,
-            surfaceVariant = DarkSurfaceVariant,
-            onSurfaceVariant = DarkOnSurfaceVariant,
-            surfaceContainerLowest = Color(0xFF0B1120),
-            surfaceContainerLow = Color(0xFF111827),
-            surfaceContainer = Color(0xFF1E293B),
-            surfaceContainerHigh = Color(0xFF273449),
-            outline = Color(0xFF273449),
+            background = OpenCanvasDark,
+            onBackground = OpenInkDark,
+            surface = OpenSurfaceDark,
+            onSurface = OpenInkDark,
+            surfaceVariant = OpenSurfaceContainerDark,
+            onSurfaceVariant = OpenMutedDark,
+            surfaceContainerLowest = Color(0xFF0A0A0C),
+            surfaceContainerLow = OpenSurfaceDark,
+            surfaceContainer = OpenSurfaceContainerDark,
+            surfaceContainerHigh = OpenSurfaceContainerHighDark,
+            surfaceContainerHighest = Color(0xFF2D2D32),
+            outline = OpenOutlineDark,
+            outlineVariant = OpenOutlineDark,
+            surfaceTint = Color.Transparent,
             error = Color(0xFFFFB4AB),
             onError = Color(0xFF690005),
             errorContainer = Color(0xFF93000A),
             onErrorContainer = Color(0xFFFFDAD6)
     ) else lightColorScheme(
-            primary = accentColor.primaryLight,
-            onPrimary = accentColor.onPrimaryLight,
+            primary = OpenInkLight,
+            onPrimary = OpenSurfaceLight,
             primaryContainer = accentColor.containerLight,
             onPrimaryContainer = accentColor.onContainerLight,
-            secondary = TerracottaSecondary,
-            onSecondary = Color.White,
-            secondaryContainer = TerracottaContainer,
-            onSecondaryContainer = OnTerracottaContainer,
+            secondary = OpenMutedLight,
+            onSecondary = OpenSurfaceLight,
+            secondaryContainer = accentColor.containerLight,
+            onSecondaryContainer = accentColor.onContainerLight,
             tertiary = SaffronTertiary,
             onTertiary = Color.White,
             tertiaryContainer = SaffronContainer,
             onTertiaryContainer = OnSaffronContainer,
-            background = CreamBackground,
-            onBackground = InkOnBackground,
-            surface = WarmSurface,
-            onSurface = InkOnBackground,
-            surfaceVariant = LinenSurfaceVariant,
-            onSurfaceVariant = MutedOnSurfaceVariant,
+            background = OpenCanvasLight,
+            onBackground = OpenInkLight,
+            surface = OpenSurfaceLight,
+            onSurface = OpenInkLight,
+            surfaceVariant = OpenSurfaceContainerLight,
+            onSurfaceVariant = OpenMutedLight,
             surfaceContainerLowest = Color.White,
             surfaceContainerLow = Color.White,
-            surfaceContainer = Color(0xFFF1F5F9),
-            surfaceContainerHigh = Color(0xFFE2E8F0),
-            surfaceContainerHighest = Color(0xFFE2E8F0),
-            outline = WarmOutline,
+            surfaceContainer = OpenSurfaceContainerLight,
+            surfaceContainerHigh = OpenSurfaceContainerHighLight,
+            surfaceContainerHighest = Color(0xFFE0E0D9),
+            outline = OpenOutlineLight,
+            outlineVariant = OpenOutlineLight,
+            surfaceTint = Color.Transparent,
             error = ExpiredCrimson,
             onError = Color.White,
             errorContainer = ExpiredCrimsonContainer,
@@ -214,10 +347,12 @@ fun DispensaTheme(
             baseScheme.copy(
                 background = Color.Black,
                 surface = Color.Black,
+                surfaceVariant = Color(0xFF121215),
                 surfaceContainerLowest = Color.Black,
-                surfaceContainerLow = Color(0xFF0A0A0A),
-                surfaceContainer = Color(0xFF111111),
-                surfaceContainerHigh = Color(0xFF181818)
+                surfaceContainerLow = Color(0xFF080809),
+                surfaceContainer = Color(0xFF101012),
+                surfaceContainerHigh = Color(0xFF17171A),
+                surfaceContainerHighest = Color(0xFF1E1E22)
             )
         } else {
             baseScheme
@@ -225,11 +360,19 @@ fun DispensaTheme(
     }
 
     val motionScheme = remember { MotionScheme.expressive() }
+    val accent = if (useDark) accentColor.primaryDark else accentColor.primaryLight
+    val onAccent = if (useDark) accentColor.onPrimaryDark else accentColor.onPrimaryLight
 
-    MaterialExpressiveTheme(
-        colorScheme = colorScheme,
-        motionScheme = motionScheme,
-        shapes = DispensaShapes,
-        content = content
-    )
+    CompositionLocalProvider(
+        LocalDispensaAccent provides accent,
+        LocalOnDispensaAccent provides onAccent
+    ) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            motionScheme = motionScheme,
+            shapes = DispensaShapes,
+            typography = DispensaTypography,
+            content = content
+        )
+    }
 }

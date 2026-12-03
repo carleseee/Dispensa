@@ -1,4 +1,6 @@
 rules_version = '2';
+
+// v2026-12-03-3
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -289,8 +291,8 @@ service cloud.firestore {
 
     // --- 3. SHARED HOUSES ---
     match /houses/{houseId} {
-      allow get: if isSignedIn() && isValidId(houseId) && request.auth.uid in existing().memberUids;
-      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+      allow get: if isSignedIn() && isValidId(houseId) && request.auth.uid in resource.data.memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
 
       allow create: if isSignedIn() &&
                        isValidId(houseId) &&
@@ -357,8 +359,8 @@ service cloud.firestore {
 
       // --- 3b. HOUSE MEMBERS ---
       match /members/{memberId} {
-        allow get: if isSignedIn() && isValidId(houseId) && isValidId(memberId) && request.auth.uid in existing().memberUids;
-        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(memberId) && request.auth.uid in resource.data.memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
 
         allow create: if isSignedIn() &&
                          isValidId(houseId) &&
@@ -400,8 +402,8 @@ service cloud.firestore {
 
       // --- 3b. STORAGE SPACES ---
       match /spaces/{spaceId} {
-        allow get: if isSignedIn() && isValidId(houseId) && isValidId(spaceId) && request.auth.uid in existing().memberUids;
-        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(spaceId) && request.auth.uid in resource.data.memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
 
         allow create: if isSignedIn() &&
                          isValidId(houseId) &&
@@ -429,13 +431,17 @@ service cloud.firestore {
                             incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
                          );
 
-        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(spaceId) && request.auth.uid in existing().memberUids;
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(spaceId) && (
+                          !exists(/databases/$(database)/documents/houses/$(houseId)/spaces/$(spaceId)) ||
+                          request.auth.uid in existing().memberUids ||
+                          request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids
+                        );
       }
 
       // --- 3c. PANTRY ITEMS ---
       match /items/{itemId} {
-        allow get: if isSignedIn() && isValidId(houseId) && isValidId(itemId) && request.auth.uid in existing().memberUids;
-        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(itemId) && request.auth.uid in resource.data.memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
 
         allow create: if isSignedIn() &&
                          isValidId(houseId) &&
@@ -465,13 +471,17 @@ service cloud.firestore {
                             incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
                          );
 
-        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(itemId) && request.auth.uid in existing().memberUids;
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(itemId) && (
+                          !exists(/databases/$(database)/documents/houses/$(houseId)/items/$(itemId)) ||
+                          request.auth.uid in existing().memberUids ||
+                          request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids
+                        );
       }
 
       // --- 3d. SHOPPING LIST ITEMS ---
       match /shoppingItems/{shoppingItemId} {
-        allow get: if isSignedIn() && isValidId(houseId) && isValidId(shoppingItemId) && request.auth.uid in existing().memberUids;
-        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(shoppingItemId) && request.auth.uid in resource.data.memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
 
         allow create: if isSignedIn() &&
                          isValidId(houseId) &&
@@ -501,13 +511,17 @@ service cloud.firestore {
                             incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
                          );
 
-        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(shoppingItemId) && request.auth.uid in existing().memberUids;
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(shoppingItemId) && (
+                          !exists(/databases/$(database)/documents/houses/$(houseId)/shoppingItems/$(shoppingItemId)) ||
+                          request.auth.uid in existing().memberUids ||
+                          request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids
+                        );
       }
 
       // --- 3e. SAVED AI RECIPES ---
       match /recipes/{recipeId} {
-        allow get: if isSignedIn() && isValidId(houseId) && isValidId(recipeId) && request.auth.uid in existing().memberUids;
-        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(recipeId) && request.auth.uid in resource.data.memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
 
         allow create: if isSignedIn() &&
                          isValidId(houseId) &&
@@ -542,8 +556,8 @@ service cloud.firestore {
 
       // --- 3f. PLANNED MEALS ---
       match /plannedMeals/{mealId} {
-        allow get: if isSignedIn() && isValidId(houseId) && isValidId(mealId) && request.auth.uid in existing().memberUids;
-        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(mealId) && request.auth.uid in resource.data.memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
 
         allow create: if isSignedIn() &&
                          isValidId(houseId) &&

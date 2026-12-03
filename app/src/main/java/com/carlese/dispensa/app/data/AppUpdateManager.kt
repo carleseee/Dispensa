@@ -84,8 +84,8 @@ object AppUpdateManager {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
-        pkgInfo.versionName ?: "1.0.0"
-    }.getOrDefault("1.0.0")
+        pkgInfo.versionName ?: "1.1.0"
+    }.getOrDefault("1.1.0")
 
     fun isAutoDeleteAfterProcessEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

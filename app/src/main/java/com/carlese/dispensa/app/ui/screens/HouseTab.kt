@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +21,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
@@ -41,12 +44,12 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
+import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,13 +62,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -73,17 +80,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.House
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.data.model.HouseMember
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.ui.components.AddSpaceDialog
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
+import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
+import com.carlese.dispensa.app.ui.components.SwipeActionRow
 import com.carlese.dispensa.app.ui.components.spaceDefaultDescription
 import com.carlese.dispensa.app.ui.components.spaceDefaultName
 import com.carlese.dispensa.app.ui.components.spaceIconFor
@@ -91,6 +104,7 @@ import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import kotlinx.coroutines.delay
 import com.carlese.dispensa.app.ui.components.TabHeaderCard
 import com.carlese.dispensa.app.ui.components.TabHeaderIcon
+import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -106,12 +120,14 @@ fun HouseTab(
     onRenameHouse: (House, String) -> Unit,
     onDeleteHouse: (House) -> Unit,
     onJoinHouse: (String) -> Unit,
-    onSyncMembers: (House) -> Unit,
     onRenameMember: (HouseMember, String) -> Unit,
     onRemoveMember: (HouseMember) -> Unit,
     onAddSpaceClick: () -> Unit,
     onUpdateSpace: (StorageSpace, String, String, String) -> Unit,
     onDeleteSpace: (StorageSpace, String?) -> Unit,
+    onSpacesReordered: (List<StorageSpace>) -> Unit,
+    spacesFocusToken: Int = 0,
+    onSpacesFocusConsumed: () -> Unit = {},
     onShowFeedback: (String) -> Unit,
     onSignInWithGoogle: () -> Unit,
     onSignOutClick: () -> Unit
@@ -142,15 +158,58 @@ fun HouseTab(
 
     val activeHouse = data.activeHouse
     val isOwner = activeHouse?.ownerId == currentUserId
+    val spacesListState = rememberLazyListState()
+    var highlightSpaces by remember { mutableStateOf(false) }
+    var draggingSpaceId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableStateOf(0f) }
+    var dragPreviewOrder by remember { mutableStateOf<List<StorageSpace>?>(null) }
+    var pendingOrderIds by remember { mutableStateOf<List<String>?>(null) }
+    val rowPitchPx = with(LocalDensity.current) { 66.dp.toPx() }
+    val displayedSpaces = dragPreviewOrder ?: data.spaces
+    // The pointer-input block can outlive a recomposition: read the latest
+    // spaces through a State instead of capturing this parameter by value.
+    val latestData by rememberUpdatedState(data)
+
+    // Keep showing the dragged order until Firestore emits the saved one, so
+    // releasing the card does not make the list jump back for a moment.
+    LaunchedEffect(data.spaces, pendingOrderIds) {
+        val pending = pendingOrderIds ?: return@LaunchedEffect
+        if (data.spaces.map { it.id } == pending) {
+            dragPreviewOrder = null
+            pendingOrderIds = null
+        }
+    }
+    LaunchedEffect(pendingOrderIds) {
+        if (pendingOrderIds == null) return@LaunchedEffect
+        delay(2500)
+        if (pendingOrderIds != null) {
+            dragPreviewOrder = null
+            pendingOrderIds = null
+        }
+    }
+
+    // When "Edit spaces" is chosen from the pantry screen, scroll to and
+    // briefly highlight the household spaces card.
+    LaunchedEffect(spacesFocusToken) {
+        if (spacesFocusToken <= 0) return@LaunchedEffect
+        highlightSpaces = true
+        val spacesIndex = if (data.houses.size > 1) 3 else 2
+        delay(120)
+        spacesListState.animateScrollToItem(spacesIndex)
+        delay(1600)
+        highlightSpaces = false
+        onSpacesFocusConsumed()
+    }
 
     LazyColumn(
+        state = spacesListState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             TabHeaderCard(
-                title = stringResource(R.string.screen_house_title),
+                title = stringResource(R.string.nav_house),
                 subtitle = stringResource(R.string.house_subtitle),
                 icon = { TabHeaderIcon(Icons.Rounded.Home) },
                 content = if (userEmail.isNullOrBlank()) {
@@ -178,7 +237,7 @@ fun HouseTab(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                        MaterialTheme.colorScheme.outlineVariant
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -197,7 +256,7 @@ fun HouseTab(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         data.houses.forEach { house ->
-                            FilterChip(
+                            DispensaFilterChip(
                                 selected = house.id == activeHouse?.id,
                                 onClick = { onSelectHouse(house.id) },
                                 label = { Text(house.name) },
@@ -223,7 +282,7 @@ fun HouseTab(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 border = androidx.compose.foundation.BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -263,7 +322,7 @@ fun HouseTab(
                                         style = MaterialTheme.typography.titleLarge
                                     )
                                     Text(
-                                        text = "${activeHouse.memberUids.size} membri attivi",
+                                        text = "${stringResource(R.string.house_members)}: ${activeHouse.memberUids.size}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -350,7 +409,7 @@ fun HouseTab(
                         Spacer(modifier = Modifier.height(6.dp))
                         if (data.members.isEmpty()) {
                             Text(
-                                text = "$userDisplayName (Tu)",
+                                text = userDisplayName,
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         } else {
@@ -398,7 +457,7 @@ fun HouseTab(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = if (member.userId == currentUserId) {
-                                                "${member.displayName} (Tu)"
+                                                "${member.displayName} (${stringResource(R.string.member_you)})"
                                             } else {
                                                 member.displayName
                                             },
@@ -418,7 +477,10 @@ fun HouseTab(
                                             shape = RoundedCornerShape(50)
                                         ) {
                                             Text(
-                                                text = if (member.role == "OWNER") "Proprietario" else "Membro",
+                                                text = stringResource(
+                                if (member.role == "OWNER") R.string.member_role_owner
+                                else R.string.member_role_member
+                            ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                             )
@@ -442,21 +504,8 @@ fun HouseTab(
                             }
                         }
 
-                        if (activeHouse.memberUids.size > 1) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            OutlinedButton(
-                                onClick = { onSyncMembers(activeHouse) },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.house_sync_members))
-                            }
-                        }
-                    
                         Spacer(modifier = Modifier.height(16.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Spacer(modifier = Modifier.height(16.dp))
                     }
                     Row(
@@ -566,17 +615,21 @@ fun HouseTab(
                         Spacer(modifier = Modifier.height(24.dp))
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
+                    Button(
                         onClick = { showCreateHouseDialog = true },
-                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LocalDispensaAccent.current,
+                            contentColor = LocalOnDispensaAccent.current
+                        ),
+                        shape = RoundedCornerShape(18.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
+                            .height(54.dp)
                             .testTag("create_new_house_button")
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.house_create_house), style = MaterialTheme.typography.labelMedium)
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.house_create_house))
                     }
                 
                 }
@@ -589,8 +642,12 @@ fun HouseTab(
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    if (highlightSpaces) 2.dp else 1.dp,
+                    if (highlightSpaces) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    }
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -600,10 +657,17 @@ fun HouseTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = stringResource(R.string.house_my_spaces),
-                            style = MaterialTheme.typography.titleMedium
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.house_my_spaces),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.house_spaces_reorder_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         TextButton(onClick = onAddSpaceClick) {
                             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -611,51 +675,151 @@ fun HouseTab(
                         }
                     }
 
-                    data.spaces.forEachIndexed { index, space ->
-                        if (index > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        val itemCount = data.items.count { it.spaceId == space.id }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .combinedClickable(
-                                    onClick = { spaceActionsTarget = space },
-                                    onLongClick = { spaceActionsTarget = space }
-                                )
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = spaceIconFor(space.iconKey),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = space.name.ifBlank { spaceDefaultName(space.iconKey) },
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
-                                    Text(
-                                        text = if (itemCount == 1) stringResource(R.string.house_product_one) else stringResource(R.string.house_products_count, itemCount),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        displayedSpaces.forEach { space ->
+                            val itemCount = data.items.count { it.spaceId == space.id }
+                            val isDragging = draggingSpaceId == space.id
+                            key(space.id) {
+                            SwipeActionRow(
+                                onSwipeStartToEnd = { deletingSpace = space },
+                                onSwipeEndToStart = { editingSpace = space },
+                                startIcon = Icons.Rounded.DeleteOutline,
+                                startLabel = stringResource(R.string.action_delete),
+                                endIcon = Icons.Rounded.Edit,
+                                endLabel = stringResource(R.string.space_edit_action),
+                                enableStartToEnd = data.spaces.size > 1,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(64.dp)
+                                    .zIndex(if (isDragging) 1f else 0f)
+                                    .offset {
+                                        IntOffset(
+                                            0,
+                                            if (isDragging) dragOffset.roundToInt() else 0
+                                        )
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isDragging) {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                            } else {
+                                                // Opaque like the card behind it: the
+                                                // swipe colors must only show where
+                                                // the row has moved away.
+                                                MaterialTheme.colorScheme.surfaceContainerLow
+                                            }
+                                        )
+                                        .border(
+                                            width = if (isDragging) 1.dp else 0.dp,
+                                            color = if (isDragging) {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            } else {
+                                                Color.Transparent
+                                            },
+                                            shape = RoundedCornerShape(12.dp)
+                                        )
+                                        .pointerInput(space.id) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = {
+                                                    draggingSpaceId = space.id
+                                                    dragOffset = 0f
+                                                    pendingOrderIds = null
+                                                    dragPreviewOrder = dragPreviewOrder ?: latestData.spaces
+                                                },
+                                                onDrag = { change, amount ->
+                                                    change.consume()
+                                                    dragOffset += amount.y
+                                                    val current = dragPreviewOrder ?: latestData.spaces
+                                                    val from = current.indexOfFirst { it.id == space.id }
+                                                    if (from >= 0) {
+                                                        val steps = (dragOffset / rowPitchPx).roundToInt()
+                                                        val target = (from + steps)
+                                                            .coerceIn(0, current.lastIndex)
+                                                        if (target != from) {
+                                                            dragPreviewOrder = current.toMutableList().apply {
+                                                                add(target, removeAt(from))
+                                                            }
+                                                            // The card now lives in another slot:
+                                                            // compensate so it stays under the finger.
+                                                            dragOffset -= (target - from) * rowPitchPx
+                                                        }
+                                                    }
+                                                },
+                                                onDragEnd = {
+                                                    val finalOrder = dragPreviewOrder
+                                                    if (finalOrder != null &&
+                                                        finalOrder.map { it.id } != latestData.spaces.map { it.id }
+                                                    ) {
+                                                        pendingOrderIds = finalOrder.map { it.id }
+                                                        onSpacesReordered(finalOrder)
+                                                    } else {
+                                                        dragPreviewOrder = null
+                                                        pendingOrderIds = null
+                                                    }
+                                                    draggingSpaceId = null
+                                                    dragOffset = 0f
+                                                },
+                                                onDragCancel = {
+                                                    draggingSpaceId = null
+                                                    dragOffset = 0f
+                                                    dragPreviewOrder = null
+                                                    pendingOrderIds = null
+                                                }
+                                            )
+                                        }
+                                        .clickable { spaceActionsTarget = space }
+                                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = spaceIconFor(space.iconKey),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column {
+                                            Text(
+                                                text = space.name.ifBlank { spaceDefaultName(space.iconKey) },
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                maxLines = 1,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = if (itemCount == 1) stringResource(R.string.house_product_one) else stringResource(R.string.house_products_count, itemCount),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    IconButton(
+                                        onClick = { spaceActionsTarget = space },
+                                        modifier = Modifier.testTag("space_actions_${space.id}")
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.MoreVert,
+                                            contentDescription = stringResource(R.string.house_space_actions),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
-                            IconButton(
-                                onClick = { spaceActionsTarget = space },
-                                modifier = Modifier.testTag("space_actions_${space.id}")
-                            ) {
-                                Icon(
-                                    Icons.Rounded.MoreVert,
-                                    contentDescription = stringResource(R.string.house_space_actions),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            }
                             }
                         }
                     }
@@ -671,17 +835,22 @@ fun HouseTab(
             onDismissRequest = { showCreateHouseDialog = false },
             title = { Text(stringResource(R.string.house_create_house_title)) },
             text = {
-                OutlinedTextField(
-                    value = newHouseName,
-                    onValueChange = { newHouseName = it.take(60) },
-                    label = { Text(stringResource(R.string.house_name_hint)) },
-                    singleLine = true,
-                    keyboardOptions = SentenceCaseKeyboardOptions,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(newHouseName) { newHouseName = "" }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                LabeledField(
+                    label = stringResource(R.string.house_name_hint),
+                    modifier = Modifier.fillMaxWidth(),
+                    labelBackground = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    OutlinedTextField(
+                        value = newHouseName,
+                        onValueChange = { newHouseName = it.take(60) },
+                        singleLine = true,
+                        keyboardOptions = SentenceCaseKeyboardOptions,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(newHouseName) { newHouseName = "" }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
             confirmButton = {
                 Button(
@@ -708,17 +877,22 @@ fun HouseTab(
             onDismissRequest = { showRenameDialog = false },
             title = { Text(stringResource(R.string.house_rename_title)) },
             text = {
-                OutlinedTextField(
-                    value = updatedName,
-                    onValueChange = { updatedName = it.take(60) },
-                    label = { Text(stringResource(R.string.house_name_label)) },
-                    singleLine = true,
-                    keyboardOptions = SentenceCaseKeyboardOptions,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(updatedName) { updatedName = "" }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                LabeledField(
+                    label = stringResource(R.string.house_name_label),
+                    modifier = Modifier.fillMaxWidth(),
+                    labelBackground = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    OutlinedTextField(
+                        value = updatedName,
+                        onValueChange = { updatedName = it.take(60) },
+                        singleLine = true,
+                        keyboardOptions = SentenceCaseKeyboardOptions,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(updatedName) { updatedName = "" }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
             confirmButton = {
                 Button(
@@ -823,7 +997,11 @@ fun HouseTab(
         val itemCount = data.items.count { it.spaceId == space.id }
         ContextActionsSheet(
             title = space.name,
-            subtitle = "$itemCount prodotti",
+            subtitle = if (itemCount == 1) {
+                stringResource(R.string.house_product_one)
+            } else {
+                stringResource(R.string.house_products_count, itemCount)
+            },
             icon = spaceIconFor(space.iconKey),
             actions = buildList {
                 add(
@@ -940,17 +1118,22 @@ fun HouseTab(
             onDismissRequest = { renamingMember = null },
             title = { Text(stringResource(R.string.member_edit_name)) },
             text = {
-                OutlinedTextField(
-                    value = newName,
-                    onValueChange = { newName = it.take(80) },
-                    label = { Text(stringResource(R.string.member_display_name)) },
-                    singleLine = true,
-                    keyboardOptions = SentenceCaseKeyboardOptions,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(newName) { newName = "" }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                LabeledField(
+                    label = stringResource(R.string.member_display_name),
+                    modifier = Modifier.fillMaxWidth(),
+                    labelBackground = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it.take(80) },
+                        singleLine = true,
+                        keyboardOptions = SentenceCaseKeyboardOptions,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(newName) { newName = "" }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             },
             confirmButton = {
                 Button(

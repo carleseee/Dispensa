@@ -57,4 +57,17 @@ class FrequentProductsStoreTest {
         FrequentProductsStore.record(ctx, "   ", 1.0, "pz", 1.0)
         assertTrue(FrequentProductsStore.top(ctx, 5).isEmpty())
     }
+
+    @Test
+    fun `remove deletes a frequent product case-insensitively`() {
+        clear()
+        val ctx = context()
+        FrequentProductsStore.record(ctx, "Latte", 1.0, "L", 1.0)
+        FrequentProductsStore.record(ctx, "Pane", 1.0, "pz", 1.0)
+
+        FrequentProductsStore.remove(ctx, "LATTE")
+
+        val top = FrequentProductsStore.top(ctx, 5)
+        assertEquals(listOf("Pane"), top.map { it.name })
+    }
 }

@@ -93,8 +93,6 @@
     <string name="expiry_alert_none">Aucune alerte</string>
     <string name="auth_subtitle">Le garde-manger familial, intelligent et partagé. Dates, liste de courses et recettes IA.</string>
     <string name="account_guest_mode">Mode invité</string>
-    <string name="fab_manual_entry">Saisie manuelle</string>
-    <string name="fab_scan_barcode">Scanner le code-barres</string>
     <string name="fab_add_product">Ajouter un produit</string>
     <string name="sync_house_loading">Synchronisation du foyer...</string>
     <string name="barcode_lookup_title">Recherche du produit...</string>
@@ -148,9 +146,7 @@
     <string name="product_form_quick_add">Ajout rapide</string>
     <string name="product_name_label">Nom du produit *</string>
     <string name="product_name_placeholder">Ex. Spaghetti, lait frais...</string>
-    <string name="product_space_question">Où le rangez-vous ?</string>
     <string name="product_choose_space">Choisir l\'espace</string>
-    <string name="product_unit_label">Unité de mesure</string>
     <string name="product_custom_qty">Quantité personnalisée</string>
     <string name="product_stock_warning">Alerte de stock</string>
     <string name="product_stock_off">Désactivé</string>
@@ -222,6 +218,7 @@
     <string name="member_remove">Retirer le membre</string>
     <string name="member_role_owner">Propriétaire</string>
     <string name="member_role_member">Membre</string>
+    <string name="member_you">vous</string>
     <string name="member_display_name">Nom affiché</string>
     <string name="member_leave_confirm">Quitter le foyer ?</string>
     <string name="member_remove_confirm">Retirer le membre ?</string>
@@ -292,7 +289,6 @@
     <string name="ai_clear_preferences">Effacer les préférences</string>
     <string name="ai_generating">Chef AI mijote des idées...</string>
     <string name="ai_generate">Générer 3 recettes AI</string>
-    <string name="ai_proposals">Propositions pour vous</string>
     <string name="ai_recipe_book">Recettes personnelles (%1$d)</string>
     <string name="ai_recipe_actions">Actions de la recette</string>
     <string name="ai_replace">Remplacer par une autre</string>
@@ -332,7 +328,6 @@
     <string name="msg_product_updated">%1$s mis à jour.</string>
     <string name="msg_error_product_save">Erreur lors de l\'enregistrement du produit.</string>
     <string name="msg_error_update">Erreur de mise à jour.</string>
-    <string name="msg_product_removed">Produit supprimé.</string>
     <string name="msg_error_delete">Erreur de suppression.</string>
     <string name="msg_product_moved">%1$s déplacé.</string>
     <string name="msg_error_move">Erreur de déplacement.</string>
@@ -381,7 +376,6 @@
     <string name="home_header_subtitle">Votre garde-manger</string>
     <string name="guest_badge">Invité</string>
     <string name="msg_house_key_unavailable">La clé de cette maison n\'est pas disponible sur cet appareil. Réessayez la restauration depuis Google Drive ; sinon, ouvrez l\'application sur un appareil qui possède encore la clé.</string>
-    <string name="recovery_restored">Maisons restaurées depuis Google Drive</string>
     <string name="dish_type_label">Type de plat</string>
     <string name="dish_first">Entrée</string>
     <string name="dish_second">Plat principal</string>
@@ -411,6 +405,7 @@
     <string name="shopping_choose_space">Choisir l\'espace</string>
     <string name="shopping_move_count">Déplacer %1$d produits</string>
     <string name="shopping_frequent">Ajoutés souvent</string>
+    <string name="shopping_frequent_hint">Appui long pour supprimer</string>
     <string name="recipe_servings_short">%1$d pers.</string>
     <string name="recipe_favorite_badge">Favorite</string>
     <string name="recipe_preparation">Préparation</string>
@@ -425,4 +420,32 @@
     <string name="action_retry">Réessayer</string>
     <string name="recipe_no_results">Aucun résultat</string>
     <string name="update_download_only">Télécharger uniquement</string>
+    <string name="planning_view_week">Semaine</string>
+    <string name="planning_view_month">Mois</string>
+    <string name="last_sync">Dernière synchro</string>
+    <string name="shopping_remove_completed">Supprimer les terminés</string>
+    <string name="member_joined_notification_title">Nouveau membre</string>
+    <string name="member_joined_notification_text">%1$s a rejoint la maison %2$s</string>
+    <string name="member_joined_notification_channel">Membres</string>
+    <string name="msg_member_joined">%1$s a rejoint la maison</string>
+    <string name="member_generic">Un membre</string>
+    <string name="ai_meals_box">Repas</string>
+    <string name="ai_recipes_box">Recettes IA</string>
+    <string name="planning_untitled_meal">Repas</string>
+    <string name="msg_recipe_duplicate">Recette déjà présente : %1$s</string>
+    <string name="house_spaces_reorder_hint">Maintiens appuyé pour réorganiser</string>
+    <string name="action_undo">Annuler</string>
+    <string name="msg_item_deleted">%1$s supprimé</string>
+    <string name="msg_item_restored">Restauré : %1$s</string>
+    <string name="msg_permission_denied">Accès refusé : vous ne pouvez pas supprimer cet élément.</string>
+    <string name="recipe_add">Ajouter une recette</string>
+    <string name="recipe_new">Nouvelle recette</string>
+    <string name="drawer_sections">Sections</string>
+    <string name="drawer_open_sections">Ouvrir les sections</string>
+    <string name="drawer_search">Rechercher</string>
+    <string name="drawer_cta_chef">Demander au Chef</string>
+    <string name="fab_new_product">Nouveau produit</string>
+    <string name="drawer_new_shopping">Ajouter un article</string>
+    <string name="drawer_new_meal">Nouveau repas</string>
+    <string name="drawer_new_space">Nouvel espace</string>
 </resources>

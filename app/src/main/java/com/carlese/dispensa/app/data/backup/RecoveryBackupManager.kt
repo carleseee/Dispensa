@@ -149,6 +149,9 @@ class RecoveryBackupManager(
         val restoredPhrases = mutableMapOf<String, String>()
         for ((houseId, phrase) in payload.houses) {
             if (phrase.isBlank()) continue
+            // The key is already on this device: nothing changed, so there is
+            // no need to reload the dashboard with a second startup sync.
+            if (security.cachedHouseKey(houseId) != null) continue
             val key = runCatching { security.recoverHouseKey(houseId, phrase) }.getOrNull()
             if (key != null) {
                 restoredPhrases[houseId] = phrase

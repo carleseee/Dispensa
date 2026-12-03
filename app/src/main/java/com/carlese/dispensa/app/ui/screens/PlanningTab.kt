@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import com.carlese.dispensa.app.ui.components.dishTypeLabel
 import com.carlese.dispensa.app.ui.components.difficultyLabel
@@ -57,10 +58,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -70,6 +72,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,6 +97,8 @@ import com.carlese.dispensa.app.data.model.PlannedMeal
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
+import com.carlese.dispensa.app.ui.components.FormPopup
+import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.viewmodel.AiRecipesUiState
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.util.DateUtils
@@ -100,6 +106,8 @@ import com.carlese.dispensa.app.util.IngredientMatcher
 import com.carlese.dispensa.app.util.XlsxWriter
 import androidx.compose.ui.res.stringResource
 import com.carlese.dispensa.app.R
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import androidx.compose.material.icons.rounded.CalendarMonth
 import com.carlese.dispensa.app.ui.components.TabHeaderCard
 import com.carlese.dispensa.app.ui.components.TabHeaderIcon
@@ -129,13 +137,21 @@ fun PlanningTab(
     onAddFreeMeal: (String, List<String>, List<String>, Long, String, String, Int, Int, String) -> Unit,
     onDeletePlannedMeal: (PlannedMeal) -> Unit,
     onAddMissingToShopping: (List<String>) -> Unit,
-    onOpenChefAi: () -> Unit
+    onOpenChefAi: () -> Unit,
+    addRequestToken: Int = 0,
+    onAddRequestConsumed: () -> Unit = {}
 ) {
     val today = remember { DateUtils.todayEpochDay() }
     var selectedDay by rememberSaveable { mutableStateOf(today) }
     var monthView by rememberSaveable { mutableStateOf(false) }
     var pickerSlot by remember { mutableStateOf<MealSection?>(null) }
     var detailMeal by remember { mutableStateOf<PlannedMeal?>(null) }
+    LaunchedEffect(addRequestToken) {
+        if (addRequestToken > 0) {
+            pickerSlot = mealSections.firstOrNull { it.value == "LUNCH" } ?: mealSections.first()
+            onAddRequestConsumed()
+        }
+    }
     val weekStart = DateUtils.startOfWeek(selectedDay)
     val monthStart = DateUtils.monthStart(selectedDay)
     val monthLength = DateUtils.daysInMonth(monthStart)
@@ -240,11 +256,11 @@ fun PlanningTab(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             TabHeaderCard(
-                title = stringResource(R.string.planning_title),
+                title = stringResource(R.string.nav_planning),
                 subtitle = stringResource(R.string.planning_subtitle),
                 icon = { TabHeaderIcon(Icons.Rounded.CalendarMonth) }
             )
@@ -303,7 +319,7 @@ fun PlanningTab(
                 ),
                 border = BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -374,15 +390,35 @@ fun PlanningTab(
             }
         }
 
-        mealSections.forEach { section ->
-            item(key = "planning_" + section.value) {
-                MealSectionCard(
-                    section = section,
-                    meals = displayMeals.filter { it.mealType == section.value },
-                    onAdd = { pickerSlot = section },
-                    onOpen = { detailMeal = it },
-                    onDelete = onDeletePlannedMeal
-                )
+        item(key = "planning_meals") {
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = stringResource(R.string.ai_meals_box),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    mealSections.forEachIndexed { index, section ->
+                        if (index > 0) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        MealSectionBlock(
+                            section = section,
+                            meals = displayMeals.filter { it.mealType == section.value },
+                            onAdd = { pickerSlot = section },
+                            onOpen = { detailMeal = it },
+                            onDelete = onDeletePlannedMeal
+                        )
+                    }
+                }
             }
         }
 
@@ -394,7 +430,7 @@ fun PlanningTab(
                 ),
                 border = BorderStroke(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -504,22 +540,22 @@ private fun PlanningCalendarCard(
         ),
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.outlineVariant
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(
+                DispensaFilterChip(
                     selected = !monthView,
                     onClick = { onToggleView(false) },
-                    label = { Text("Settimana") }
+                    label = { Text(stringResource(R.string.planning_view_week)) }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                FilterChip(
+                DispensaFilterChip(
                     selected = monthView,
                     onClick = { onToggleView(true) },
-                    label = { Text("Mese") }
+                    label = { Text(stringResource(R.string.planning_view_month)) }
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(
@@ -603,9 +639,9 @@ private fun WeekGrid(
             val selected = day == selectedDay
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (selected) MaterialTheme.colorScheme.primary
+                color = if (selected) LocalDispensaAccent.current
                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+                contentColor = if (selected) LocalOnDispensaAccent.current
                 else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
@@ -633,8 +669,8 @@ private fun WeekGrid(
                                 .size(3.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (selected) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.primary
+                                    if (selected) LocalOnDispensaAccent.current
+                                    else LocalDispensaAccent.current
                                 )
                         )
                     }
@@ -689,14 +725,14 @@ private fun MonthGrid(
                                     .size(34.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (selected) MaterialTheme.colorScheme.primary
+                                        if (selected) LocalDispensaAccent.current
                                         else Color.Transparent
                                     )
                                     .then(
                                         if (isToday && !selected) {
                                             Modifier.border(
                                                 1.dp,
-                                                MaterialTheme.colorScheme.primary,
+                                                LocalDispensaAccent.current,
                                                 CircleShape
                                             )
                                         } else Modifier
@@ -708,7 +744,7 @@ private fun MonthGrid(
                                     Text(
                                         text = dayNumber.toString(),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                        color = if (selected) LocalOnDispensaAccent.current
                                         else MaterialTheme.colorScheme.onSurface
                                     )
                                     if (day in plannedDays) {
@@ -718,8 +754,8 @@ private fun MonthGrid(
                                                 .size(3.dp)
                                                 .clip(CircleShape)
                                                 .background(
-                                                    if (selected) MaterialTheme.colorScheme.onPrimary
-                                                    else MaterialTheme.colorScheme.primary
+                                                    if (selected) LocalOnDispensaAccent.current
+                                                    else LocalDispensaAccent.current
                                                 )
                                         )
                                     }
@@ -734,25 +770,14 @@ private fun MonthGrid(
 }
 
 @Composable
-private fun MealSectionCard(
+private fun MealSectionBlock(
     section: MealSection,
     meals: List<PlannedMeal>,
     onAdd: () -> Unit,
     onOpen: (PlannedMeal) -> Unit,
     onDelete: (PlannedMeal) -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = CircleShape,
@@ -820,7 +845,6 @@ private fun MealSectionCard(
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -915,21 +939,14 @@ private fun AddMealPickerSheet(
         }
         ingredientDraft = ""
     }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    FormPopup(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 640.dp)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -939,7 +956,7 @@ private fun AddMealPickerSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.planning_add_to, slotLabel),
-                        style = MaterialTheme.typography.headlineSmall
+                        style = MaterialTheme.typography.titleLarge
                     )
                     Text(
                         text = stringResource(R.string.planning_choose_recipe),
@@ -971,7 +988,9 @@ private fun AddMealPickerSheet(
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 val matches = savedRecipes.filter { recipe ->
@@ -1051,40 +1070,52 @@ private fun AddMealPickerSheet(
             Spacer(modifier = Modifier.height(14.dp))
             Text(stringResource(R.string.planning_free_dish), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = freeTitle,
-                onValueChange = { freeTitle = it.take(80) },
-                label = { Text(stringResource(R.string.label_title)) },
-                placeholder = { Text(stringResource(R.string.planning_free_dish_hint)) },
-                singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences
-                ),
-                trailingIcon = {
-                    ClearTextTrailingIcon(freeTitle) { freeTitle = "" }
-                },
-                shape = RoundedCornerShape(14.dp),
+            LabeledField(
+                label = stringResource(R.string.label_title),
                 modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            ) {
                 OutlinedTextField(
-                    value = ingredientDraft,
-                    onValueChange = { ingredientDraft = it.take(80) },
-                    label = { Text(stringResource(R.string.label_ingredient)) },
-                    placeholder = { Text(stringResource(R.string.planning_ingredient_hint)) },
+                    value = freeTitle,
+                    onValueChange = { freeTitle = it.take(80) },
+                    placeholder = { Text(stringResource(R.string.planning_free_dish_hint)) },
                     singleLine = true,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(ingredientDraft) { ingredientDraft = "" }
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(
-                        imeAction = ImeAction.Done,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences
                     ),
-                    keyboardActions = KeyboardActions(onDone = { commitIngredient() }),
-                    modifier = Modifier.weight(1f)
+                    trailingIcon = {
+                        ClearTextTrailingIcon(freeTitle) { freeTitle = "" }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
                 )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LabeledField(
+                    label = stringResource(R.string.label_ingredient),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    OutlinedTextField(
+                        value = ingredientDraft,
+                        onValueChange = { ingredientDraft = it.take(80) },
+                        placeholder = { Text(stringResource(R.string.planning_ingredient_hint)) },
+                        singleLine = true,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(ingredientDraft) { ingredientDraft = "" }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Done,
+                            capitalization = KeyboardCapitalization.Sentences
+                        ),
+                        keyboardActions = KeyboardActions(onDone = { commitIngredient() }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = { commitIngredient() },
@@ -1092,7 +1123,7 @@ private fun AddMealPickerSheet(
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
-                        .size(56.dp)
+                        .size(52.dp)
                         .testTag("planning_add_ingredient")
                 ) {
                     Icon(
@@ -1167,36 +1198,58 @@ private fun AddMealPickerSheet(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                DishTypes.forEach { type ->
-                    FilterChip(
-                        selected = freeDishType == type,
-                        onClick = { freeDishType = if (freeDishType == type) "" else type },
-                        label = { Text(dishTypeLabel(type)) }
-                    )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    DishTypes.chunked((DishTypes.size + 1) / 2).forEach { rowTypes ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowTypes.forEach { type ->
+                                DispensaFilterChip(
+                                    selected = freeDishType == type,
+                                    onClick = { freeDishType = if (freeDishType == type) "" else type },
+                                    label = { Text(dishTypeLabel(type)) },
+                                    modifier = Modifier.height(32.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = freePrep,
-                    onValueChange = { freePrep = it.filter { ch -> ch.isDigit() }.take(3) },
-                    label = { Text(stringResource(R.string.recipe_prep_label)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                LabeledField(
+                    label = stringResource(R.string.recipe_prep_label),
                     modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = freeServings,
-                    onValueChange = { freeServings = it.filter { ch -> ch.isDigit() }.take(2) },
-                    label = { Text(stringResource(R.string.recipe_servings_label)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    OutlinedTextField(
+                        value = freePrep,
+                        onValueChange = { freePrep = it.filter { ch -> ch.isDigit() }.take(3) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    )
+                }
+                LabeledField(
+                    label = stringResource(R.string.recipe_servings_label),
                     modifier = Modifier.weight(1f)
-                )
+                ) {
+                    OutlinedTextField(
+                        value = freeServings,
+                        onValueChange = { freeServings = it.filter { ch -> ch.isDigit() }.take(2) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
@@ -1206,7 +1259,7 @@ private fun AddMealPickerSheet(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Facile", "Media", "Difficile").forEach { option ->
-                    FilterChip(
+                    DispensaFilterChip(
                         selected = freeDifficulty == option,
                         onClick = { freeDifficulty = option },
                         label = { Text(difficultyLabel(option)) }
@@ -1232,7 +1285,9 @@ private fun AddMealPickerSheet(
                         freeDifficulty
                     )
                 },
-                enabled = freeTitle.isNotBlank(),
+                enabled = freeTitle.isNotBlank() ||
+                    freeIngredients.isNotEmpty() ||
+                    ingredientDraft.isNotBlank(),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1400,11 +1455,17 @@ private fun PlannedMealDetailSheet(
                 OutlinedButton(
                     onClick = { onAddMissingToShopping(meal.missingIngredients); onDismiss() },
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                 ) {
                     Icon(Icons.Rounded.AddShoppingCart, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.planning_add_missing))
+                    Text(
+                        text = stringResource(R.string.planning_add_missing),
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
 

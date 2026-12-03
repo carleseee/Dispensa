@@ -1,13 +1,18 @@
 package com.carlese.dispensa.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,8 +36,8 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
@@ -40,8 +45,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +60,8 @@ import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.data.remote.ScannedProductLookup
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
+import com.carlese.dispensa.app.ui.components.FormPopup
+import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
 import com.carlese.dispensa.app.ui.components.productEmojiFor
 import com.carlese.dispensa.app.ui.components.spaceDefaultName
@@ -66,7 +73,7 @@ import com.carlese.dispensa.app.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductFormSheet(
     houseId: String,
@@ -78,8 +85,6 @@ fun ProductFormSheet(
     onSave: (PantryItem) -> Unit,
     onScanBarcodeClick: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
     val matchedSpaceId = remember(scannedLookup, initialItem, defaultSpaceId, spaces) {
         initialItem?.spaceId?.takeIf { id -> spaces.any { it.id == id } }
             ?: scannedLookup?.let { lookup ->
@@ -138,6 +143,7 @@ fun ProductFormSheet(
     }
 
     val units = listOf("pz", "g", "kg", "L", "ml")
+    val fieldTextStyle = MaterialTheme.typography.bodyLarge
     val unitOptions = remember(unit) { if (unit in units) units else units + unit }
     val quickStaples = listOf(
         "Latte" to "fridge",
@@ -150,18 +156,14 @@ fun ProductFormSheet(
         "Olio EVO" to "pantry"
     )
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    FormPopup(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -170,7 +172,7 @@ fun ProductFormSheet(
             ) {
                 Text(
                     text = if (initialItem != null) stringResource(R.string.action_edit_product) else stringResource(R.string.fab_add_product),
-                    style = MaterialTheme.typography.headlineSmall
+                    style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Chiudi")
@@ -213,9 +215,11 @@ fun ProductFormSheet(
                 OutlinedButton(
                     onClick = onScanBarcodeClick,
                     shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp, bottom = 10.dp)
+                        .heightIn(min = 44.dp)
+                        .padding(top = 4.dp, bottom = 6.dp)
                         .testTag("sheet_scan_barcode_button")
                 ) {
                     Icon(Icons.Rounded.QrCode2, contentDescription = null)
@@ -223,170 +227,146 @@ fun ProductFormSheet(
                     Text(stringResource(R.string.product_form_scan_instead))
                 }
 
-                Text(
-                    text = stringResource(R.string.product_form_quick_add),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(vertical = 6.dp)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    quickStaples.forEach { (staple, spaceKey) ->
-                        SuggestionChip(
-                            onClick = {
-                                name = staple
-                                spaces.firstOrNull { it.iconKey == spaceKey }?.let { spaceId = it.id }
-                            },
-                            label = { Text(staple) }
+                    Column(modifier = Modifier.padding(9.dp)) {
+                        Text(
+                            text = stringResource(R.string.product_form_quick_add),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(5.dp))
+                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                quickStaples.chunked((quickStaples.size + 1) / 2).forEach { rowItems ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(34.dp)
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        rowItems.forEach { (staple, spaceKey) ->
+                                            SuggestionChip(
+                                                onClick = {
+                                                    name = staple
+                                                    spaces.firstOrNull { it.iconKey == spaceKey }?.let { spaceId = it.id }
+                                                },
+                                                label = {
+                                                    Text(
+                                                        text = staple,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        maxLines = 1
+                                                    )
+                                                },
+                                                modifier = Modifier.height(32.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(80) },
-                label = { Text(stringResource(R.string.product_name_label)) },
-                placeholder = { Text(stringResource(R.string.product_name_placeholder)) },
-                leadingIcon = {
-                    Text(productEmojiFor(name, initialItem?.category ?: "Dispensa"))
-                },
-                singleLine = true,
-                keyboardOptions = SentenceCaseKeyboardOptions,
-                trailingIcon = {
-                    ClearTextTrailingIcon(name) { name = "" }
-                },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("product_name_input")
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = stringResource(R.string.product_space_question),
-                style = MaterialTheme.typography.labelLarge
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            val selectedSpace = spaces.firstOrNull { it.id == spaceId }
-            ExposedDropdownMenuBox(
-                expanded = spaceExpanded,
-                onExpandedChange = { spaceExpanded = it }
-            ) {
+            Spacer(modifier = Modifier.height(12.dp))
+            LabeledField(label = stringResource(R.string.product_name_label)) {
                 OutlinedTextField(
-                    value = selectedSpace
-                        ?.let { sp -> sp.name.ifBlank { spaceDefaultName(sp.iconKey) } }
-                        ?: stringResource(R.string.product_choose_space),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Spazio") },
-                    leadingIcon = selectedSpace?.let { sp ->
-                        {
-                            Icon(
-                                imageVector = spaceIconFor(sp.iconKey),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                    value = name,
+                    onValueChange = { name = it.take(80) },
+                    placeholder = { Text(stringResource(R.string.product_name_placeholder)) },
+                    leadingIcon = {
+                        Text(productEmojiFor(name, initialItem?.category ?: "Dispensa"))
                     },
+                    singleLine = true,
+                    textStyle = fieldTextStyle,
+                    keyboardOptions = SentenceCaseKeyboardOptions,
                     trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = spaceExpanded)
+                        ClearTextTrailingIcon(name) { name = "" }
                     },
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                         .fillMaxWidth()
-                        .testTag("space_dropdown")
+                        .height(52.dp)
+                        .testTag("product_name_input")
                 )
-                ExposedDropdownMenu(
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            val selectedSpace = spaces.firstOrNull { it.id == spaceId }
+            LabeledField(
+                label = stringResource(R.string.space_default_other_name),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                ExposedDropdownMenuBox(
                     expanded = spaceExpanded,
-                    onDismissRequest = { spaceExpanded = false }
+                    onExpandedChange = { spaceExpanded = it }
                 ) {
-                    spaces.forEach { sp ->
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(sp.name.ifBlank { spaceDefaultName(sp.iconKey) })
-                                    if (sp.description.isNotBlank()) {
-                                        Text(
-                                            text = sp.description,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            },
-                            leadingIcon = {
+                    OutlinedTextField(
+                        value = selectedSpace
+                            ?.let { sp -> sp.name.ifBlank { spaceDefaultName(sp.iconKey) } }
+                            ?: stringResource(R.string.product_choose_space),
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        textStyle = fieldTextStyle,
+                        leadingIcon = selectedSpace?.let { sp ->
+                            {
                                 Icon(
                                     imageVector = spaceIconFor(sp.iconKey),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
-                            },
-                            onClick = {
-                                spaceId = sp.id
-                                spaceExpanded = false
                             }
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedTextField(
-                    value = packageSizeText,
-                    onValueChange = { input ->
-                        packageSizeText = input.filter { it.isDigit() || it == '.' || it == ',' }
-                    },
-                    label = { Text(stringResource(R.string.product_size_label)) },
-                    placeholder = { Text("Es. 1") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(packageSizeText) { packageSizeText = "" }
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("package_size_input")
-                )
-                ExposedDropdownMenuBox(
-                    expanded = unitExpanded,
-                    onExpandedChange = { unitExpanded = it },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    OutlinedTextField(
-                        value = unit,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.product_unit_label)) },
+                        },
                         trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = unitExpanded)
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = spaceExpanded)
                         },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                             .fillMaxWidth()
-                            .testTag("unit_dropdown")
+                            .height(52.dp)
+                            .testTag("space_dropdown")
                     )
                     ExposedDropdownMenu(
-                        expanded = unitExpanded,
-                        onDismissRequest = { unitExpanded = false }
+                        expanded = spaceExpanded,
+                        onDismissRequest = { spaceExpanded = false }
                     ) {
-                        unitOptions.forEach { u ->
+                        spaces.forEach { sp ->
                             DropdownMenuItem(
-                                text = { Text(u) },
+                                text = {
+                                    Column {
+                                        Text(sp.name.ifBlank { spaceDefaultName(sp.iconKey) })
+                                        if (sp.description.isNotBlank()) {
+                                            Text(
+                                                text = sp.description,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = spaceIconFor(sp.iconKey),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                },
                                 onClick = {
-                                    unit = u
-                                    unitExpanded = false
+                                    spaceId = sp.id
+                                    spaceExpanded = false
                                 }
                             )
                         }
@@ -394,198 +374,301 @@ fun ProductFormSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-            ExposedDropdownMenuBox(
-                expanded = quantityExpanded,
-                onExpandedChange = { quantityExpanded = it },
-                modifier = Modifier.fillMaxWidth()
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = if (isCustomQuantity) "Personalizzata" else "${quantity.toInt()}",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.label_quantity)) },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = quantityExpanded)
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth()
-                        .testTag("quantity_dropdown")
-                )
-                ExposedDropdownMenu(
-                    expanded = quantityExpanded,
-                    onDismissRequest = { quantityExpanded = false }
+                LabeledField(
+                    label = stringResource(R.string.product_size_label),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    (1..9).forEach { n ->
-                        DropdownMenuItem(
-                            text = { Text("$n") },
-                            onClick = {
-                                quantity = n.toDouble()
-                                quantityText = "$n"
-                                isCustomQuantity = false
-                                quantityExpanded = false
-                            }
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.product_qty_custom)) },
-                        onClick = {
-                            isCustomQuantity = true
-                            quantityExpanded = false
-                        }
+                    OutlinedTextField(
+                        value = packageSizeText,
+                        onValueChange = { input ->
+                            packageSizeText = input.filter { it.isDigit() || it == '.' || it == ',' }
+                        },
+                        placeholder = { Text("Es. 1") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        textStyle = fieldTextStyle,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(packageSizeText) { packageSizeText = "" }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("package_size_input")
                     )
+                }
+                LabeledField(
+                    label = stringResource(R.string.label_unit),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    ExposedDropdownMenuBox(
+                        expanded = unitExpanded,
+                        onExpandedChange = { unitExpanded = it },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = unit,
+                            onValueChange = {},
+                            readOnly = true,
+                            singleLine = true,
+                            textStyle = fieldTextStyle,
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = unitExpanded)
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("unit_dropdown")
+                        )
+                        ExposedDropdownMenu(
+                            expanded = unitExpanded,
+                            onDismissRequest = { unitExpanded = false }
+                        ) {
+                            unitOptions.forEach { u ->
+                                DropdownMenuItem(
+                                    text = { Text(u) },
+                                    onClick = {
+                                        unit = u
+                                        unitExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+                LabeledField(
+                    label = stringResource(R.string.label_quantity),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    ExposedDropdownMenuBox(
+                        expanded = quantityExpanded,
+                        onExpandedChange = { quantityExpanded = it },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        OutlinedTextField(
+                            value = if (isCustomQuantity) "Personalizzata" else "${quantity.toInt()}",
+                            onValueChange = {},
+                            readOnly = true,
+                            singleLine = true,
+                            textStyle = fieldTextStyle,
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = quantityExpanded)
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("quantity_dropdown")
+                        )
+                        ExposedDropdownMenu(
+                            expanded = quantityExpanded,
+                            onDismissRequest = { quantityExpanded = false }
+                        ) {
+                            (1..9).forEach { n ->
+                                DropdownMenuItem(
+                                    text = { Text("$n") },
+                                    onClick = {
+                                        quantity = n.toDouble()
+                                        quantityText = "$n"
+                                        isCustomQuantity = false
+                                        quantityExpanded = false
+                                    }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.product_qty_custom)) },
+                                onClick = {
+                                    isCustomQuantity = true
+                                    quantityExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
             if (isCustomQuantity) {
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = quantityText,
-                    onValueChange = { input ->
-                        quantityText = input.filter { it.isDigit() || it == '.' || it == ',' }
-                    },
-                    label = { Text(stringResource(R.string.product_custom_qty)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(quantityText) { quantityText = "" }
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("quantity_input")
-                )
-            }
-
-            ExposedDropdownMenuBox(
-                expanded = stockExpanded,
-                onExpandedChange = { stockExpanded = it }
-            ) {
-                OutlinedTextField(
-                    value = if (minQuantity <= 0.0) {
-                        stringResource(R.string.product_stock_off)
-                    } else {
-                        minQuantity.toInt().toString()
-                    },
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text(stringResource(R.string.product_stock_warning)) },
-                    trailingIcon = {
-                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = stockExpanded)
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(
-                            type = ExposedDropdownMenuAnchorType.PrimaryNotEditable
-                        )
-                )
-                ExposedDropdownMenu(
-                    expanded = stockExpanded,
-                    onDismissRequest = { stockExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.product_stock_off)) },
-                        onClick = {
-                            minQuantity = 0.0
-                            stockExpanded = false
-                        }
+                Spacer(modifier = Modifier.height(12.dp))
+                LabeledField(label = stringResource(R.string.product_custom_qty)) {
+                    OutlinedTextField(
+                        value = quantityText,
+                        onValueChange = { input ->
+                            quantityText = input.filter { it.isDigit() || it == '.' || it == ',' }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        textStyle = fieldTextStyle,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(quantityText) { quantityText = "" }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("quantity_input")
                     )
-                    (1..9).forEach { threshold ->
-                        DropdownMenuItem(
-                            text = { Text(threshold.toString()) },
-                            onClick = {
-                                minQuantity = threshold.toDouble()
-                                stockExpanded = false
-                            }
-                        )
-                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = stringResource(R.string.product_expiry_date),
-                style = MaterialTheme.typography.labelLarge
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
-                    onClick = { showDatePicker = true },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("pick_expiration_date_button")
+                LabeledField(
+                    label = stringResource(R.string.product_expiry_date),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (expirationEpochDay < 0L) {
-                            stringResource(R.string.product_choose_expiry)
-                        } else {
-                            DateUtils.formatEpochDay(expirationEpochDay)
-                        }
-                    )
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = if (expirationEpochDay < 0L) {
+                                ""
+                            } else {
+                                DateUtils.formatEpochDay(expirationEpochDay)
+                            },
+                            onValueChange = {},
+                            readOnly = true,
+                            placeholder = { Text(stringResource(R.string.product_choose_expiry)) },
+                            singleLine = true,
+                            textStyle = fieldTextStyle,
+                            trailingIcon = {
+                                Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("pick_expiration_date_button")
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable { showDatePicker = true }
+                        )
+                    }
                 }
                 if (expirationEpochDay >= 0L) {
-                    TextButton(onClick = { expirationEpochDay = -1L }) {
+                    TextButton(
+                        onClick = { expirationEpochDay = -1L },
+                        modifier = Modifier.heightIn(min = 44.dp)
+                    ) {
                         Text(stringResource(R.string.planning_remove))
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            LabeledField(
+                label = stringResource(R.string.product_stock_warning),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                ExposedDropdownMenuBox(
+                    expanded = stockExpanded,
+                    onExpandedChange = { stockExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = if (minQuantity <= 0.0) {
+                            stringResource(R.string.product_stock_off)
+                        } else {
+                            minQuantity.toInt().toString()
+                        },
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        textStyle = fieldTextStyle,
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = stockExpanded)
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .menuAnchor(
+                                type = ExposedDropdownMenuAnchorType.PrimaryNotEditable
+                            )
+                    )
+                    ExposedDropdownMenu(
+                        expanded = stockExpanded,
+                        onDismissRequest = { stockExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.product_stock_off)) },
+                            onClick = {
+                                minQuantity = 0.0
+                                stockExpanded = false
+                            }
+                        )
+                        (1..9).forEach { threshold ->
+                            DropdownMenuItem(
+                                text = { Text(threshold.toString()) },
+                                onClick = {
+                                    minQuantity = threshold.toDouble()
+                                    stockExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LabeledField(
+                    label = stringResource(R.string.product_brand_label),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    OutlinedTextField(
+                        value = brand,
+                        onValueChange = { brand = it.take(60) },
+                        singleLine = true,
+                        textStyle = fieldTextStyle,
+                        keyboardOptions = SentenceCaseKeyboardOptions,
+                        trailingIcon = {
+                            ClearTextTrailingIcon(brand) { brand = "" }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            LabeledField(
+                label = stringResource(R.string.product_notes_label),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 OutlinedTextField(
-                    value = brand,
-                    onValueChange = { brand = it.take(60) },
-                    label = { Text(stringResource(R.string.product_brand_label)) },
+                    value = notes,
+                    onValueChange = { notes = it.take(200) },
+                    placeholder = { Text(stringResource(R.string.product_notes_placeholder)) },
                     singleLine = true,
+                    textStyle = fieldTextStyle,
                     keyboardOptions = SentenceCaseKeyboardOptions,
                     trailingIcon = {
-                        ClearTextTrailingIcon(brand) { brand = "" }
+                        ClearTextTrailingIcon(notes) { notes = "" }
                     },
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = barcode,
-                    onValueChange = { barcode = it.take(40) },
-                    label = { Text(stringResource(R.string.product_barcode_label)) },
-                    singleLine = true,
-                    trailingIcon = {
-                        ClearTextTrailingIcon(barcode) { barcode = "" }
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it.take(200) },
-                label = { Text(stringResource(R.string.product_notes_label)) },
-                placeholder = { Text(stringResource(R.string.product_notes_placeholder)) },
-                singleLine = true,
-                keyboardOptions = SentenceCaseKeyboardOptions,
-                trailingIcon = {
-                    ClearTextTrailingIcon(notes) { notes = "" }
-                },
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Button(
                 onClick = {
                     val parsedQty = if (isCustomQuantity) {
@@ -629,9 +712,10 @@ fun ProductFormSheet(
                 },
                 enabled = name.trim().isNotEmpty() && spaceId.isNotBlank(),
                 shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .heightIn(min = 44.dp)
                     .testTag("save_product_button")
             ) {
                 Text(

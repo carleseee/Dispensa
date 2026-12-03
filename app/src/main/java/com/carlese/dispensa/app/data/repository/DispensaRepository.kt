@@ -1099,6 +1099,36 @@ class DispensaRepository(
         }
     }
 
+    /** Persists the new household order for the given space ids. */
+    suspend fun reorderStorageSpaces(houseId: String, orderedIds: List<String>): Result<Unit> {
+        if (orderedIds.isEmpty()) return Result.success(Unit)
+        if (guestUid != null) {
+            GuestStore.reorderSpaces(orderedIds)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/spaces"
+        return try {
+            requireUserId()
+            val batch = db.batch()
+            orderedIds.take(100).forEachIndexed { index, spaceId ->
+                batch.update(
+                    db.collection("houses").document(houseId).collection("spaces").document(spaceId),
+                    mapOf(
+                        "sortOrder" to index,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     /**
      * Moves every item of a space to [targetSpaceId] and then deletes the space.
      * The spaceId is a plaintext field, so no content re-encryption is required.
@@ -1191,7 +1221,10 @@ class DispensaRepository(
 
             val colRef = db.collection("houses").document(houseId).collection("items")
             if (isCreate) {
-                val docRef = colRef.document()
+                // A restore recreates the document with its previous id. The
+                // previous presence cannot be checked with a read, because the
+                // security rules deny reads on documents that no longer exist.
+                val docRef = if (item.id.isBlank()) colRef.document() else colRef.document(item.id)
                 docRef.set(
                     mapOf(
                         "houseId" to houseId,
@@ -1203,8 +1236,7 @@ class DispensaRepository(
                     ) + encrypted
                 ).await()
             } else {
-                val docRef = colRef.document(item.id)
-                docRef.update(
+                colRef.document(item.id).update(
                     mapOf(
                         "spaceId" to item.spaceId,
                         "updatedAt" to FieldValue.serverTimestamp()
@@ -1581,6 +1613,32 @@ class DispensaRepository(
         }
     }
 
+    suspend fun deleteShoppingItems(houseId: String, itemIds: List<String>): Result<Unit> {
+        if (itemIds.isEmpty()) return Result.success(Unit)
+        if (guestUid != null) {
+            GuestStore.deleteShoppingItems(itemIds)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/shoppingItems"
+        return try {
+            requireUserId()
+            val batch = db.batch()
+            itemIds.distinct().take(400).forEach { itemId ->
+                batch.delete(
+                    db.collection("houses").document(houseId).collection("shoppingItems")
+                        .document(itemId)
+                )
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun moveCheckedShoppingToPantry(
         houseId: String,
         memberUids: List<String>,
@@ -1703,7 +1761,8 @@ class DispensaRepository(
         houseId: String,
         recipe: SavedRecipe,
         title: String,
-        description: String,
+        availableIngredients: List<String>,
+        missingIngredients: List<String>,
         prepTimeMinutes: Int,
         servings: Int,
         difficulty: String,
@@ -1711,7 +1770,8 @@ class DispensaRepository(
     ): Result<Unit> {
         if (guestUid != null) {
             GuestStore.updateRecipe(
-                recipe.id, title, description, prepTimeMinutes, servings, difficulty, dishType
+                recipe.id, title, availableIngredients, missingIngredients,
+                prepTimeMinutes, servings, difficulty, dishType
             )
             return Result.success(Unit)
         }
@@ -1723,12 +1783,12 @@ class DispensaRepository(
                 key,
                 mapOf(
                     "title" to title.trim().take(120),
-                    "description" to description.trim().take(400),
+                    "description" to recipe.description.trim().take(400),
                     "prepTimeMinutes" to prepTimeMinutes.coerceIn(1, 600),
                     "servings" to servings.coerceIn(1, 30),
                     "difficulty" to difficulty.trim().ifBlank { "Facile" }.take(30),
-                    "availableIngredients" to recipe.availableIngredients.take(40),
-                    "missingIngredients" to recipe.missingIngredients.take(40),
+                    "availableIngredients" to availableIngredients.take(40),
+                    "missingIngredients" to missingIngredients.take(40),
                     "steps" to recipe.steps.take(40),
                     "dishType" to dishType.take(24),
                     "manual" to if (recipe.manual) 1 else 0
