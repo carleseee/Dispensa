@@ -160,6 +160,17 @@ class IngredientMatcherTest {
     }
 
     @Test
+    fun matchesSaleAliasesFromEnglishAndItalianRecipes() {
+        val pantry = listOf(PantryItem(name = "Sale", expirationEpochDay = -1L))
+        val (available, missing) = IngredientMatcher.classify(
+            listOf("1/8 tsp cooking salt / kosher salt", "1 pizzico di sale da cucina"),
+            pantry
+        )
+        assertEquals(2, available.size)
+        assertEquals(emptyList<String>(), missing)
+    }
+
+    @Test
     fun doesNotMatchSaleInsideSalmone() {
         val pantry = listOf(PantryItem(name = "Salmone", expirationEpochDay = -1L))
         val (available, missing) = IngredientMatcher.classify(

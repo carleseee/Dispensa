@@ -95,19 +95,20 @@ object IngredientLineParser {
         val match = leadingQuantityRegex.matchEntire(text) ?: return null
         val quantity = parseQuantity(match.groupValues[1]) ?: return null
         if (quantity <= 0.0) return null
-        val rest = match.groupValues[2].trim()
+        val rest = stripLeadingSeparators(match.groupValues[2])
         if (rest.isBlank()) return null
 
         val unitMatch = Units.matchPrefix(rest)
         if (unitMatch != null && unitMatch.rest.isNotBlank()) {
             val isPiece = unitMatch.canonical == Units.PIECE
             val isCount = Units.isCountUnit(unitMatch.canonical)
-            val hasConnector = connectorRegex.containsMatchIn(unitMatch.rest)
+            val unitRest = stripLeadingSeparators(unitMatch.rest)
+            val hasConnector = connectorRegex.containsMatchIn(unitRest)
             val isEnglishCount = unitMatch.rawAlias.lowercase(Locale.ROOT) in englishCountUnits
             val canUseUnit = !isCount || isPiece || hasConnector ||
-                unitMatch.rest.isBlank() || isEnglishCount
+                unitRest.isBlank() || isEnglishCount
             if (canUseUnit) {
-                val name = cleanName(connectorRegex.replace(unitMatch.rest, ""))
+                val name = cleanName(connectorRegex.replace(unitRest, ""))
                 if (name.isNotBlank()) {
                     val (qty, unit) = Units.convert(quantity, unitMatch.rawAlias)
                     return ParsedIngredient(qty, unit, name, text)
@@ -141,11 +142,16 @@ object IngredientLineParser {
             if (rawUnit.lowercase(Locale.ROOT) !in Units.prefixAliases.map { it.first }) return null
         }
 
-        val name = cleanName(connectorRegex.replace(namePart, ""))
+        val name = cleanName(
+            connectorRegex.replace(stripLeadingSeparators(namePart), "")
+        )
         if (name.isBlank()) return null
         val (qty, unit) = Units.convert(quantity, rawUnit.ifBlank { Units.PIECE })
         return ParsedIngredient(qty, unit, name, text)
     }
+
+    private fun stripLeadingSeparators(value: String): String =
+        value.trimStart(' ', '-', '–', ':', '/', ',', ';')
 
     fun parseQuantity(raw: String): Double? {
         val value = raw.trim()

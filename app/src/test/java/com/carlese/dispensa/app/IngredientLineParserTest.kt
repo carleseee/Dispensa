@@ -156,6 +156,16 @@ class IngredientLineParserTest {
     }
 
     @Test
+    fun `strips separator before di after the unit`() {
+        val cheese = IngredientLineParser.parse(
+            "250 g - di formaggio spalmabile tipo cream cheese"
+        )
+        assertEquals(250.0, cheese.quantity, 0.001)
+        assertEquals("g", cheese.unit)
+        assertEquals("Formaggio spalmabile tipo cream cheese", cheese.name)
+    }
+
+    @Test
     fun `strips nested parentheses from Recipetineats style lines`() {
         val pistachios = IngredientLineParser.parse(
             "3/4 cup (100g)   shelled pistachios (, toasted (optional) then roughly chopped (Note 1))"
