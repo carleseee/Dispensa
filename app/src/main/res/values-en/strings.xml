@@ -446,5 +446,23 @@
     <string name="msg_item_restored">Restored: %1$s</string>
     <string name="msg_permission_denied">Permission denied: you cannot delete this item.</string>
     <string name="recipe_add">Add recipe</string>
+    <string name="recipe_manual_entry">Manual entry</string>
+    <string name="recipe_manual_entry_hint">Create a recipe from scratch</string>
+    <string name="recipe_import_link">Import from link</string>
+    <string name="recipe_import_link_hint">Paste or share a link</string>
+    <string name="recipe_import_title">Import recipe</string>
+    <string name="recipe_import_url_hint">Recipe link</string>
+    <string name="recipe_import_analyze">Analyze</string>
+    <string name="recipe_import_loading">Analyzing…</string>
+    <string name="recipe_import_hint">Paste a link from a recipe site or share it with Dispensa from your browser.</string>
+    <string name="recipe_import_paste_hint">If the site isn\'t supported, paste the recipe text manually.</string>
+    <string name="recipe_import_open_source">Open source</string>
+    <string name="recipe_import_show_original">Show original</string>
+    <string name="recipe_import_show_translation">Show translation</string>
+    <string name="recipe_import_steps_missing">The method isn\'t available on the public page. Open Cookidoo or paste the steps.</string>
+    <string name="recipe_import_ingredients">Ingredients (one per line)</string>
+    <string name="recipe_import_steps">Steps (one per line)</string>
+    <string name="recipe_import_save">Save</string>
+    <string name="recipe_import_save_add_missing">Save and add missing</string>
     <string name="recipe_new">New recipe</string>
 </resources>

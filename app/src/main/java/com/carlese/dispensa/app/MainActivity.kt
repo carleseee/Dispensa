@@ -129,6 +129,8 @@ import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.remote.ScannedProductLookup
 import com.carlese.dispensa.app.data.repository.DispensaRepository
 import com.carlese.dispensa.app.data.repository.GuestSession
+import com.carlese.dispensa.app.data.recipeimport.RecipeImportInbox
+import com.carlese.dispensa.app.data.recipeimport.SharedRecipeLink
 import com.carlese.dispensa.app.data.repository.RecipeAiRepository
 import com.carlese.dispensa.app.data.repository.authStateFlow
 import com.carlese.dispensa.app.data.repository.onGoogleSignInClicked
@@ -155,6 +157,7 @@ import com.carlese.dispensa.app.ui.viewmodel.BarcodeLookupUiState
 import com.carlese.dispensa.app.ui.viewmodel.DispensaViewModel
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.ui.viewmodel.PendingUndo
+import com.carlese.dispensa.app.ui.viewmodel.RecipeImportUiState
 import com.carlese.dispensa.app.ui.viewmodel.UiState
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -199,11 +202,19 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(AppUpdateManager.EXTRA_OPEN_UPDATES, false)) {
             openUpdatesFromNotif.value = true
         }
+        handleRecipeShare(intent)
+    }
+
+    private fun handleRecipeShare(intent: Intent?) {
+        RecipeImportInbox.offer(SharedRecipeLink.extract(intent))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applySplashWindowBackground()
+        if (savedInstanceState == null) {
+            handleRecipeShare(intent)
+        }
 
         openUpdatesFromNotif.value =
             intent?.getBooleanExtra(AppUpdateManager.EXTRA_OPEN_UPDATES, false) == true
@@ -350,6 +361,7 @@ fun DispensaMainShell(
     val dashboardState by viewModel.dashboardState.collectAsStateWithLifecycle()
     val selectedHouseIdOverride by viewModel.selectedHouseIdOverride.collectAsStateWithLifecycle()
     val aiState by viewModel.aiRecipesState.collectAsStateWithLifecycle()
+    val recipeImportState by viewModel.recipeImportState.collectAsStateWithLifecycle()
     val replacingRecipeIndex by viewModel.replacingRecipeIndex.collectAsStateWithLifecycle()
     val barcodeLookupState by viewModel.barcodeLookupState.collectAsStateWithLifecycle()
     val feedbackMessage by viewModel.feedbackMessage.collectAsStateWithLifecycle()
@@ -378,6 +390,12 @@ fun DispensaMainShell(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var currentTab by remember { mutableStateOf(DispensaTabDestination.DISPENSA) }
+    val pendingRecipeImportUrl by RecipeImportInbox.pendingUrl.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingRecipeImportUrl) {
+        if (!pendingRecipeImportUrl.isNullOrBlank()) {
+            currentTab = DispensaTabDestination.AI_CHEF
+        }
+    }
     val homeNavigationEvent by viewModel.homeNavigationEvent.collectAsStateWithLifecycle()
     LaunchedEffect(homeNavigationEvent) {
         if (homeNavigationEvent > 0) {
@@ -481,6 +499,8 @@ fun DispensaMainShell(
         val itemName = when (pending) {
             is PendingUndo.Pantry -> pending.item.name
             is PendingUndo.Shopping -> pending.item.name
+            is PendingUndo.Recipe -> pending.recipe.title
+            is PendingUndo.Space -> pending.space.name
         }
         var handled = false
         try {
@@ -824,6 +844,11 @@ fun DispensaMainShell(
                                     onAccountClick = { showAccountDialog = true },
                                     selectedSpaceId = selectedSpaceId,
                                     aiState = aiState,
+                                    recipeImportState = recipeImportState,
+                                    pendingImportUrl = pendingRecipeImportUrl,
+                                    onAnalyzeImport = { viewModel.importRecipeFromUrl(it) },
+                                    onResetImport = { viewModel.resetRecipeImport() },
+                                    onConsumeImportUrl = { RecipeImportInbox.consume() },
                                     replacingRecipeIndex = replacingRecipeIndex,
                                     aiAntiWasteTrigger = aiAntiWasteTrigger,
                                     onConsumeAntiWasteTrigger = { aiAntiWasteTrigger = false },
@@ -1117,6 +1142,11 @@ private fun MainTabContent(
     onAccountClick: () -> Unit,
     selectedSpaceId: String?,
     aiState: com.carlese.dispensa.app.ui.viewmodel.AiRecipesUiState,
+    recipeImportState: RecipeImportUiState,
+    pendingImportUrl: String?,
+    onAnalyzeImport: (String) -> Unit,
+    onResetImport: () -> Unit,
+    onConsumeImportUrl: () -> Unit,
     replacingRecipeIndex: Int?,
     aiAntiWasteTrigger: Boolean,
     onConsumeAntiWasteTrigger: () -> Unit,
@@ -1254,6 +1284,11 @@ private fun MainTabContent(
                 data = data,
                 isGuest = userEmail.isNullOrBlank(),
                 aiState = aiState,
+                recipeImportState = recipeImportState,
+                initialImportUrl = pendingImportUrl,
+                onConsumeImportUrl = onConsumeImportUrl,
+                onAnalyzeImport = onAnalyzeImport,
+                onResetImport = onResetImport,
                 initialAntiWasteTrigger = aiAntiWasteTrigger,
                 onConsumeAntiWasteTrigger = onConsumeAntiWasteTrigger,
                 initialNewRecipeTrigger = aiNewRecipeTrigger,

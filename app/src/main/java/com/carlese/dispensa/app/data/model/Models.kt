@@ -126,6 +126,14 @@ data class SavedRecipe(
     val favorite: Boolean = false,
     val dishType: String = "",
     val manual: Boolean = false,
+    val sourceUrl: String = "",
+    val sourceName: String = "",
+    val sourceLanguage: String = "",
+    val imageUrl: String = "",
+    val originalTitle: String = "",
+    val originalDescription: String = "",
+    val originalIngredients: List<String> = emptyList(),
+    val originalSteps: List<String> = emptyList(),
     val createdByUid: String = "",
     val memberUids: List<String> = emptyList(),
     @ServerTimestamp val createdAt: Timestamp? = null,
@@ -166,7 +174,15 @@ data class GeneratedRecipeSuggestion(
     val availableIngredients: List<String>,
     val missingIngredients: List<String>,
     val steps: List<String>,
-    val dishType: String = ""
+    val dishType: String = "",
+    val sourceUrl: String = "",
+    val sourceName: String = "",
+    val sourceLanguage: String = "",
+    val imageUrl: String = "",
+    val originalTitle: String = "",
+    val originalDescription: String = "",
+    val originalIngredients: List<String> = emptyList(),
+    val originalSteps: List<String> = emptyList()
 )
 
 enum class ExpirationStatus {

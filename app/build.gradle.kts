@@ -64,9 +64,8 @@ android {
         applicationId = "com.carlese.dispensa.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1.0"
-
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -134,7 +133,7 @@ tasks.register<Copy>("exportRelease") {
         include("*.apk")
     }
     into(layout.projectDirectory.dir("release"))
-    rename { "Dispensa-1.1.0.apk" }
+    rename { "Dispensa-1.2.0.apk" }
 }
 
 tasks.matching { it.name == "assembleRelease" }.configureEach {

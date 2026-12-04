@@ -45,7 +45,7 @@ class FrequentProductsStoreTest {
 
         val top = FrequentProductsStore.top(ctx, 5)
         assertEquals(1, top.size)
-        assertEquals("latte", top.first().name)
+        assertEquals("Latte", top.first().name)
         assertEquals(2, top.first().count)
         assertEquals("pz", top.first().unit)
     }

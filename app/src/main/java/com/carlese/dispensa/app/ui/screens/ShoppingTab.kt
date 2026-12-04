@@ -97,6 +97,7 @@ import com.carlese.dispensa.app.ui.components.SwipeActionRow
 import com.carlese.dispensa.app.ui.components.spaceDefaultName
 import com.carlese.dispensa.app.ui.components.spaceIconFor
 import com.carlese.dispensa.app.ui.components.formatQty
+import com.carlese.dispensa.app.util.Units
 import com.carlese.dispensa.app.ui.theme.FreshGreen
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.ui.viewmodel.SmartShoppingSuggestion
@@ -499,7 +500,7 @@ private fun ShoppingAddDialog(
     var unitExpanded by remember { mutableStateOf(false) }
     var spaceId by remember(spaces) { mutableStateOf(spaces.firstOrNull()?.id.orEmpty()) }
     var spaceExpanded by remember { mutableStateOf(false) }
-    val units = listOf("pz", "g", "kg", "L", "ml")
+    val units = Units.common
 
     val scrollState = rememberScrollState()
     FabPopup(onDismissRequest = onDismiss) {
@@ -1021,23 +1022,29 @@ private fun ShoppingItemRow(
             }
 
             Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.name,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None
+                    ),
+                    color = if (item.checked) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(
+                    modifier = Modifier.padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            textDecoration = if (item.checked) TextDecoration.LineThrough else TextDecoration.None
-                        ),
-                        color = if (item.checked) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        text = formatQty(item.quantity, item.unit),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (reasonLabel != null) {
                         Surface(
@@ -1054,12 +1061,6 @@ private fun ShoppingItemRow(
                         }
                     }
                 }
-                Text(
-                    text = formatQty(item.quantity, item.unit),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
             }
 
             IconButton(
@@ -1092,7 +1093,7 @@ private fun ShoppingItemEditDialog(
             else item.quantity.toString()
         )
     }
-    var unit by remember(item.id) { mutableStateOf(item.unit) }
+    var unit by remember(item.id) { mutableStateOf(Units.canonical(item.unit)) }
     var unitExpanded by remember { mutableStateOf(false) }
     var packageSizeText by remember(item.id) {
         mutableStateOf(
@@ -1100,8 +1101,8 @@ private fun ShoppingItemEditDialog(
             else item.packageSize.toString()
         )
     }
-    val units = listOf("pz", "g", "kg", "L", "ml")
-    val unitOptions = if (unit in units) units else units + unit
+    val units = Units.common
+    val unitOptions = Units.options(unit)
 
     FormPopup(onDismissRequest = onDismiss) {
         Column(

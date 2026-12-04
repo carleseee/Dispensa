@@ -447,5 +447,23 @@
     <string name="msg_item_restored">Ripristinato: %1$s</string>
     <string name="msg_permission_denied">Permesso negato: non puoi eliminare questo elemento.</string>
     <string name="recipe_add">Aggiungi ricetta</string>
+    <string name="recipe_manual_entry">Inserimento manuale</string>
+    <string name="recipe_manual_entry_hint">Crea la ricetta da zero</string>
+    <string name="recipe_import_link">Importa da link</string>
+    <string name="recipe_import_link_hint">Incolla o condividi un link</string>
+    <string name="recipe_import_title">Importa ricetta</string>
+    <string name="recipe_import_url_hint">Link della ricetta</string>
+    <string name="recipe_import_analyze">Analizza</string>
+    <string name="recipe_import_loading">Analisi in corso…</string>
+    <string name="recipe_import_hint">Incolla un link da un sito di ricette o condividilo con Dispensa dal browser.</string>
+    <string name="recipe_import_paste_hint">Se il sito non è supportato, copia il testo della ricetta e inseriscilo a mano.</string>
+    <string name="recipe_import_open_source">Apri fonte</string>
+    <string name="recipe_import_show_original">Mostra originale</string>
+    <string name="recipe_import_show_translation">Mostra traduzione</string>
+    <string name="recipe_import_steps_missing">Il procedimento non è disponibile nella pagina pubblica. Apri Cookidoo o incolla i passi.</string>
+    <string name="recipe_import_ingredients">Ingredienti (uno per riga)</string>
+    <string name="recipe_import_steps">Procedimento (un passo per riga)</string>
+    <string name="recipe_import_save">Salva</string>
+    <string name="recipe_import_save_add_missing">Salva e aggiungi mancanti</string>
     <string name="recipe_new">Nuova ricetta</string>
 </resources>

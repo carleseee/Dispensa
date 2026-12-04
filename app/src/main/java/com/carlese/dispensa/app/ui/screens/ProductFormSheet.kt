@@ -67,6 +67,7 @@ import com.carlese.dispensa.app.ui.components.productEmojiFor
 import com.carlese.dispensa.app.ui.components.spaceDefaultName
 import com.carlese.dispensa.app.ui.components.spaceIconFor
 import com.carlese.dispensa.app.util.ProductNameShortener
+import com.carlese.dispensa.app.util.Units
 import com.carlese.dispensa.app.util.DateUtils
 import androidx.compose.ui.res.stringResource
 import com.carlese.dispensa.app.R
@@ -114,7 +115,7 @@ fun ProductFormSheet(
         mutableDoubleStateOf(initialItem?.packageSize ?: scannedLookup?.quantity ?: 1.0)
     }
     var unit by remember {
-        mutableStateOf(initialItem?.unit ?: scannedLookup?.unit ?: "pz")
+        mutableStateOf(Units.canonical(initialItem?.unit ?: scannedLookup?.unit ?: "pz"))
     }
     var minQuantity by remember {
         mutableDoubleStateOf(initialItem?.minQuantity ?: 0.0)
@@ -142,9 +143,9 @@ fun ProductFormSheet(
         )
     }
 
-    val units = listOf("pz", "g", "kg", "L", "ml")
+    val units = Units.common
     val fieldTextStyle = MaterialTheme.typography.bodyLarge
-    val unitOptions = remember(unit) { if (unit in units) units else units + unit }
+    val unitOptions = remember(unit) { Units.options(unit) }
     val quickStaples = listOf(
         "Latte" to "fridge",
         "Uova" to "fridge",

@@ -1,5 +1,7 @@
 package com.carlese.dispensa.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DinnerDining
 import androidx.compose.material.icons.rounded.Edit
@@ -82,12 +85,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +104,7 @@ import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.ui.components.FormPopup
+import com.carlese.dispensa.app.ui.components.RecipeCreateActionsSheet
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
 import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
@@ -108,6 +114,7 @@ import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
 import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.ui.viewmodel.AiRecipesUiState
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
+import com.carlese.dispensa.app.ui.viewmodel.RecipeImportUiState
 import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
 import kotlinx.coroutines.delay
@@ -127,6 +134,11 @@ fun AiChefTab(
     data: HouseDashboardData,
     isGuest: Boolean = false,
     aiState: AiRecipesUiState,
+    recipeImportState: RecipeImportUiState,
+    initialImportUrl: String?,
+    onConsumeImportUrl: () -> Unit,
+    onAnalyzeImport: (String) -> Unit,
+    onResetImport: () -> Unit,
     initialAntiWasteTrigger: Boolean,
     onConsumeAntiWasteTrigger: () -> Unit,
     initialNewRecipeTrigger: Boolean,
@@ -167,6 +179,9 @@ fun AiChefTab(
     var editingSavedRecipe by remember { mutableStateOf<SavedRecipe?>(null) }
     var creatingRecipe by remember { mutableStateOf(false) }
     var showChefAi by remember { mutableStateOf(false) }
+    var showRecipeActions by rememberSaveable { mutableStateOf(false) }
+    var importSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var importUrlDraft by rememberSaveable { mutableStateOf("") }
 
     val mealOptions = listOf("Tutto", "Colazione", "Pranzo", "Cena", "Spuntino", "Dolce")
 
@@ -186,8 +201,18 @@ fun AiChefTab(
 
     LaunchedEffect(initialNewRecipeTrigger) {
         if (initialNewRecipeTrigger) {
-            creatingRecipe = true
+            showRecipeActions = true
             onConsumeNewRecipeTrigger()
+        }
+    }
+
+    LaunchedEffect(initialImportUrl) {
+        val url = initialImportUrl
+        if (!url.isNullOrBlank()) {
+            importUrlDraft = url
+            importSheetOpen = true
+            onAnalyzeImport(url)
+            onConsumeImportUrl()
         }
     }
 
@@ -655,7 +680,15 @@ fun AiChefTab(
                                     availableIngredients = saved.availableIngredients,
                                     missingIngredients = saved.missingIngredients,
                                     steps = saved.steps,
-                                    dishType = saved.dishType
+                                    dishType = saved.dishType,
+                                    sourceUrl = saved.sourceUrl,
+                                    sourceName = saved.sourceName,
+                                    sourceLanguage = saved.sourceLanguage,
+                                    imageUrl = saved.imageUrl,
+                                    originalTitle = saved.originalTitle,
+                                    originalDescription = saved.originalDescription,
+                                    originalIngredients = saved.originalIngredients,
+                                    originalSteps = saved.originalSteps
                                 )
                                 val mapped = IngredientMatcher.correctRecipe(mappedRaw, data.items)
                                 key(saved.id) {
@@ -762,6 +795,42 @@ fun AiChefTab(
                 val (available, missing) = IngredientMatcher.classify(ingredients, data.items)
                 onCreateRecipe(title, available, missing, prep, servings, difficulty, dishType)
                 creatingRecipe = false
+            }
+        )
+    }
+
+    if (showRecipeActions) {
+        RecipeCreateActionsSheet(
+            onDismiss = { showRecipeActions = false },
+            onManualEntry = {
+                showRecipeActions = false
+                creatingRecipe = true
+            },
+            onImportLink = {
+                showRecipeActions = false
+                importUrlDraft = ""
+                importSheetOpen = true
+            }
+        )
+    }
+
+    if (importSheetOpen) {
+        ImportRecipeSheet(
+            state = recipeImportState,
+            initialUrl = importUrlDraft,
+            pantryItems = data.items,
+            onDismiss = {
+                importSheetOpen = false
+                onResetImport()
+            },
+            onAnalyze = onAnalyzeImport,
+            onSave = { suggestion, addMissing ->
+                onSaveRecipe(suggestion, false)
+                if (addMissing) {
+                    onAddMissingToShopping(suggestion.missingIngredients)
+                }
+                importSheetOpen = false
+                onResetImport()
             }
         )
     }
@@ -1182,6 +1251,7 @@ private fun RecipeDetailSheet(
     onAddMissingToShopping: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val context = LocalContext.current
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1208,6 +1278,20 @@ private fun RecipeDetailSheet(
                 )
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.ai_close_recipe))
+                }
+            }
+
+            if (recipe.sourceUrl.isNotBlank()) {
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(recipe.sourceUrl)))
+                        }
+                    }
+                ) {
+                    Icon(Icons.Rounded.OpenInNew, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(recipe.sourceName.ifBlank { stringResource(R.string.recipe_import_open_source) })
                 }
             }
 

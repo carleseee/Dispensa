@@ -9,6 +9,9 @@ import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.data.model.UserProfile
+import com.carlese.dispensa.app.util.IngredientLineParser
+import com.carlese.dispensa.app.util.IngredientMatcher
+import com.carlese.dispensa.app.util.Units
 import com.carlese.dispensa.app.R
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -228,11 +231,11 @@ object GuestStore {
             houseId = HOUSE_ID,
             addedByUid = UID,
             memberUids = listOf(UID),
-            name = item.name.trim().take(80),
+            name = IngredientLineParser.capitalizeName(item.name).take(80),
             quantity = item.quantity.coerceIn(0.1, 10000.0),
             packageSize = item.packageSize.coerceIn(0.1, 10000.0),
             minQuantity = item.minQuantity.coerceIn(0.0, 10000.0),
-            unit = item.unit.trim().ifBlank { "pz" }.take(16),
+            unit = Units.canonical(item.unit).take(16),
             category = item.category.trim().ifBlank { "Dispensa" }.take(40),
             expirationEpochDay = item.expirationEpochDay.coerceIn(-1L, 100000L),
             expiryAlertDays = item.expiryAlertDays.coerceIn(-1, 365)
@@ -290,9 +293,9 @@ object GuestStore {
         val item = ShoppingItem(
             id = UUID.randomUUID().toString(),
             houseId = HOUSE_ID,
-            name = name.trim().take(80),
+            name = IngredientLineParser.capitalizeName(name).take(80),
             quantity = quantity.coerceIn(0.1, 10000.0),
-            unit = unit.trim().ifBlank { "pz" }.take(16),
+            unit = Units.canonical(unit).take(16),
             packageSize = packageSize.coerceIn(0.1, 10000.0),
             category = category.trim().ifBlank { "Dispensa" }.take(40),
             suggestedSpaceId = suggestedSpaceId.take(128),
@@ -311,16 +314,16 @@ object GuestStore {
         sourceReason: String = "AI_RECIPE"
     ): Int {
         var count = 0
-        val newItems = ingredients.mapNotNull { raw ->
-            val name = raw.trim().take(80)
+        val newItems = IngredientMatcher.mergeForShopping(ingredients).mapNotNull { parsed ->
+            val name = parsed.name.take(80)
             if (name.isEmpty()) return@mapNotNull null
             count++
             ShoppingItem(
                 id = UUID.randomUUID().toString(),
                 houseId = HOUSE_ID,
                 name = name,
-                quantity = 1.0,
-                unit = "pz",
+                quantity = parsed.quantity.coerceIn(0.1, 10000.0),
+                unit = parsed.unit.take(16),
                 category = if (sourceReason == "PLANNING") "Planning" else "Ricetta AI",
                 suggestedSpaceId = defaultSpaceId,
                 checked = false,
@@ -338,9 +341,9 @@ object GuestStore {
         _shopping.value = _shopping.value.map { current ->
             if (current.id == item.id) {
                 item.copy(
-                    name = item.name.trim().take(80),
+                    name = IngredientLineParser.capitalizeName(item.name).take(80),
                     quantity = item.quantity.coerceIn(0.1, 10000.0),
-                    unit = item.unit.trim().ifBlank { "pz" }.take(16),
+                    unit = Units.canonical(item.unit).take(16),
                     category = item.category.trim().ifBlank { "Dispensa" }.take(40)
                 )
             } else current
@@ -373,16 +376,17 @@ object GuestStore {
             if (shop.id.isBlank()) continue
             val targetSpace = fallbackSpaceId.ifBlank { shop.suggestedSpaceId }
             if (targetSpace.isBlank()) continue
+            val packaging = Units.pantryPackaging(shop.quantity, shop.packageSize, shop.unit)
             newPantry += PantryItem(
                 id = UUID.randomUUID().toString(),
                 houseId = HOUSE_ID,
                 spaceId = targetSpace,
                 addedByUid = UID,
-                name = shop.name.take(80),
+                name = IngredientLineParser.capitalizeName(shop.name).take(80),
                 category = shop.category.ifBlank { "Dispensa" }.take(40),
-                quantity = shop.quantity.coerceIn(0.1, 10000.0),
-                unit = shop.unit.ifBlank { "pz" }.take(16),
-                packageSize = shop.packageSize.coerceIn(0.1, 10000.0),
+                quantity = packaging.first.coerceIn(0.1, 10000.0),
+                unit = Units.canonical(shop.unit).take(16),
+                packageSize = packaging.second.coerceIn(0.1, 10000.0),
                 minQuantity = 0.0,
                 expirationEpochDay = defaultExpiry,
                 memberUids = listOf(UID)
@@ -420,6 +424,14 @@ object GuestStore {
             favorite = favorite,
             dishType = dishType.take(24),
             manual = manual,
+            sourceUrl = recipe.sourceUrl.take(2048),
+            sourceName = recipe.sourceName.take(80),
+            sourceLanguage = recipe.sourceLanguage.take(8),
+            imageUrl = recipe.imageUrl.take(2048),
+            originalTitle = recipe.originalTitle.take(120),
+            originalDescription = recipe.originalDescription.take(400),
+            originalIngredients = recipe.originalIngredients.take(40),
+            originalSteps = recipe.originalSteps.take(60),
             createdByUid = UID,
             memberUids = listOf(UID)
         )
@@ -590,9 +602,11 @@ object GuestStore {
     }
     private fun itemFromJson(o: JSONObject) = PantryItem(
         id = o.getString("id"), houseId = HOUSE_ID, spaceId = o.optString("spaceId", ""),
-        addedByUid = UID, name = o.optString("name", ""), brand = o.stringOrNull("brand"),
+        addedByUid = UID, name = IngredientLineParser.capitalizeName(o.optString("name", "")),
+        brand = o.stringOrNull("brand"),
         barcode = o.stringOrNull("barcode"), category = o.optString("category", "Dispensa"),
-        quantity = o.optDouble("quantity", 1.0), unit = o.optString("unit", "pz"),
+        quantity = o.optDouble("quantity", 1.0),
+        unit = Units.canonical(o.optString("unit", "pz")),
         packageSize = o.optDouble("packageSize", 1.0), minQuantity = o.optDouble("minQuantity", 0.0),
         expirationEpochDay = o.optLong("expirationEpochDay", -1L),
         expiryAlertDays = o.optInt("expiryAlertDays", -1),
@@ -609,8 +623,10 @@ object GuestStore {
         put("memberUids", listOf(UID).toJsonArray())
     }
     private fun shoppingFromJson(o: JSONObject) = ShoppingItem(
-        id = o.getString("id"), houseId = HOUSE_ID, name = o.optString("name", ""),
-        quantity = o.optDouble("quantity", 1.0), unit = o.optString("unit", "pz"),
+        id = o.getString("id"), houseId = HOUSE_ID,
+        name = IngredientLineParser.capitalizeName(o.optString("name", "")),
+        quantity = o.optDouble("quantity", 1.0),
+        unit = Units.canonical(o.optString("unit", "pz")),
         packageSize = o.optDouble("packageSize", 1.0),
         category = o.optString("category", "Dispensa"),
         suggestedSpaceId = o.optString("suggestedSpaceId", ""),
@@ -627,6 +643,11 @@ object GuestStore {
         put("missingIngredients", r.missingIngredients.toJsonArray())
         put("steps", r.steps.toJsonArray()); put("favorite", r.favorite)
         put("dishType", r.dishType); put("manual", r.manual)
+        put("sourceUrl", r.sourceUrl); put("sourceName", r.sourceName)
+        put("sourceLanguage", r.sourceLanguage); put("imageUrl", r.imageUrl)
+        put("originalTitle", r.originalTitle); put("originalDescription", r.originalDescription)
+        put("originalIngredients", r.originalIngredients.toJsonArray())
+        put("originalSteps", r.originalSteps.toJsonArray())
         put("createdByUid", UID)
         put("memberUids", listOf(UID).toJsonArray())
     }
@@ -640,6 +661,14 @@ object GuestStore {
         favorite = o.optBoolean("favorite", false),
         dishType = o.optString("dishType", ""),
         manual = o.optBoolean("manual", false),
+        sourceUrl = o.optString("sourceUrl", ""),
+        sourceName = o.optString("sourceName", ""),
+        sourceLanguage = o.optString("sourceLanguage", ""),
+        imageUrl = o.optString("imageUrl", ""),
+        originalTitle = o.optString("originalTitle", ""),
+        originalDescription = o.optString("originalDescription", ""),
+        originalIngredients = o.optJSONArray("originalIngredients")?.stringList() ?: emptyList(),
+        originalSteps = o.optJSONArray("originalSteps")?.stringList() ?: emptyList(),
         createdByUid = UID, memberUids = listOf(UID)
     )
 

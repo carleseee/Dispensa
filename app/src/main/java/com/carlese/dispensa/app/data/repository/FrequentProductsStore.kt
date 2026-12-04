@@ -1,6 +1,8 @@
 package com.carlese.dispensa.app.data.repository
 
 import android.content.Context
+import com.carlese.dispensa.app.util.IngredientLineParser
+import com.carlese.dispensa.app.util.Units
 import org.json.JSONObject
 
 /**
@@ -21,7 +23,7 @@ object FrequentProductsStore {
 
     fun record(context: Context?, name: String, quantity: Double, unit: String, packageSize: Double) {
         val appContext = context?.applicationContext ?: return
-        val clean = name.trim().take(80)
+        val clean = IngredientLineParser.capitalizeName(name).take(80)
         if (clean.isBlank()) return
         val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val root = runCatching { JSONObject(prefs.getString(KEY, "{}") ?: "{}") }
@@ -31,7 +33,7 @@ object FrequentProductsStore {
         entry.put("name", clean)
         entry.put("count", entry.optInt("count", 0) + 1)
         entry.put("quantity", quantity.coerceIn(0.1, 10000.0))
-        entry.put("unit", unit.ifBlank { "pz" })
+        entry.put("unit", Units.canonical(unit))
         entry.put("packageSize", packageSize.coerceIn(0.1, 10000.0))
         root.put(key, entry)
         prefs.edit().putString(KEY, root.toString()).apply()
@@ -48,7 +50,7 @@ object FrequentProductsStore {
             items += FrequentProduct(
                 name = name,
                 quantity = entry.optDouble("quantity", 1.0),
-                unit = entry.optString("unit", "pz"),
+                unit = Units.canonical(entry.optString("unit", "pz")),
                 packageSize = entry.optDouble("packageSize", 1.0),
                 count = entry.optInt("count", 1)
             )
@@ -58,7 +60,7 @@ object FrequentProductsStore {
 
     fun remove(context: Context?, name: String) {
         val appContext = context?.applicationContext ?: return
-        val clean = name.trim().take(80)
+        val clean = IngredientLineParser.capitalizeName(name).take(80)
         if (clean.isBlank()) return
         val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val root = runCatching { JSONObject(prefs.getString(KEY, "{}") ?: "{}") }

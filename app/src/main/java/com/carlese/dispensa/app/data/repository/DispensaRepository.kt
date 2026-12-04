@@ -15,6 +15,8 @@ import com.carlese.dispensa.app.data.security.ContentCrypto
 import com.carlese.dispensa.app.data.security.HouseSecurity
 import com.carlese.dispensa.app.data.security.decryptContent
 import com.carlese.dispensa.app.data.security.decryptName
+import com.carlese.dispensa.app.util.IngredientLineParser
+import com.carlese.dispensa.app.util.Units
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -1195,12 +1197,12 @@ class DispensaRepository(
         val path = "houses/$houseId/items"
         return try {
             val uid = requireUserId()
-            val cleanName = item.name.trim().take(80)
+            val cleanName = IngredientLineParser.capitalizeName(item.name).take(80)
             require(cleanName.isNotEmpty()) { "Il nome del prodotto è obbligatorio." }
             val qty = item.quantity.coerceIn(0.1, 10000.0)
             val pkg = item.packageSize.coerceIn(0.1, 10000.0)
             val minQty = item.minQuantity.coerceIn(0.0, 10000.0)
-            val validUnit = item.unit.trim().ifBlank { "pz" }.take(16)
+            val validUnit = Units.canonical(item.unit).take(16)
             val validCat = item.category.trim().ifBlank { "Dispensa" }.take(40)
             val validMembers = (memberUids + uid).distinct().take(20)
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
@@ -1403,7 +1405,7 @@ class DispensaRepository(
         val path = "houses/$houseId/shoppingItems"
         return try {
             val uid = requireUserId()
-            val cleanName = name.trim().take(80)
+            val cleanName = IngredientLineParser.capitalizeName(name).take(80)
             require(cleanName.isNotEmpty()) { "Inserisci il nome del prodotto da comprare." }
             val validMembers = (memberUids + uid).distinct().take(20)
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
@@ -1422,7 +1424,7 @@ class DispensaRepository(
                     mapOf(
                         "name" to cleanName,
                         "quantity" to quantity.coerceIn(0.1, 10000.0),
-                        "unit" to unit.trim().ifBlank { "pz" }.take(16),
+                        "unit" to Units.canonical(unit).take(16),
                         "packageSize" to packageSize.coerceIn(0.1, 10000.0),
                         "category" to category.trim().ifBlank { "Dispensa" }.take(40),
                         "suggestedSpaceId" to suggestedSpaceId.take(128),
@@ -1467,7 +1469,7 @@ class DispensaRepository(
         val path = "houses/$houseId/shoppingItems/$itemId"
         return try {
             requireUserId()
-            val cleanName = name.trim().take(80)
+            val cleanName = IngredientLineParser.capitalizeName(name).take(80)
             require(cleanName.isNotEmpty()) { "Inserisci il nome del prodotto." }
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
             val docRef = db.collection("houses").document(houseId)
@@ -1479,7 +1481,7 @@ class DispensaRepository(
                 val fields = ContentCrypto.decrypt(key, payload, iv).toMutableMap()
                 fields["name"] = cleanName
                 fields["quantity"] = quantity.coerceIn(0.1, 10000.0)
-                fields["unit"] = unit.trim().ifBlank { "pz" }.take(16)
+                fields["unit"] = Units.canonical(unit).take(16)
                 fields["packageSize"] = packageSize.coerceIn(0.1, 10000.0)
                 fields["category"] = category.trim().ifBlank { "Dispensa" }.take(40)
                 fields["suggestedSpaceId"] = suggestedSpaceId.take(128)
@@ -1492,7 +1494,7 @@ class DispensaRepository(
                     mapOf(
                         "name" to cleanName,
                         "quantity" to quantity.coerceIn(0.1, 10000.0),
-                        "unit" to unit.trim().ifBlank { "pz" }.take(16),
+                        "unit" to Units.canonical(unit).take(16),
                         "category" to category.trim().ifBlank { "Dispensa" }.take(40),
                         "suggestedSpaceId" to suggestedSpaceId.take(128),
                         "updatedAt" to FieldValue.serverTimestamp()
@@ -1528,8 +1530,8 @@ class DispensaRepository(
             val batch = db.batch()
             var count = 0
             val col = db.collection("houses").document(houseId).collection("shoppingItems")
-            for (raw in ingredients) {
-                val cleanName = raw.trim().take(80)
+            for (parsed in com.carlese.dispensa.app.util.IngredientMatcher.mergeForShopping(ingredients)) {
+                val cleanName = parsed.name.take(80)
                 if (cleanName.isNotEmpty()) {
                     batch.set(
                         col.document(),
@@ -1544,8 +1546,8 @@ class DispensaRepository(
                             key,
                             mapOf(
                                 "name" to cleanName,
-                                "quantity" to 1.0,
-                                "unit" to "pz",
+                                "quantity" to parsed.quantity.coerceIn(0.1, 10000.0),
+                                "unit" to parsed.unit.take(16),
                                 "packageSize" to 1.0,
                                 "category" to if (sourceReason == "PLANNING") "Planning" else "Ricetta AI",
                                 "suggestedSpaceId" to defaultSpaceId.take(128),
@@ -1668,6 +1670,11 @@ class DispensaRepository(
                 if (shop.id.isBlank()) continue
                 val targetSpace = fallbackSpaceId.ifBlank { shop.suggestedSpaceId }
                 if (targetSpace.isBlank()) continue
+                val packaging = Units.pantryPackaging(
+                    shop.quantity,
+                    shop.packageSize,
+                    shop.unit
+                )
                 val newItemRef = houseRef.collection("items").document()
                 batch.set(
                     newItemRef,
@@ -1681,11 +1688,11 @@ class DispensaRepository(
                     ) + encryptedFields(
                         key,
                         mapOf(
-                            "name" to shop.name.take(80),
+                            "name" to IngredientLineParser.capitalizeName(shop.name).take(80),
                             "category" to shop.category.ifBlank { "Dispensa" }.take(40),
-                            "quantity" to shop.quantity.coerceIn(0.1, 10000.0),
-                            "unit" to shop.unit.ifBlank { "pz" }.take(16),
-                            "packageSize" to shop.packageSize.coerceIn(0.1, 10000.0),
+                            "quantity" to packaging.first.coerceIn(0.1, 10000.0),
+                            "unit" to Units.canonical(shop.unit).take(16),
+                            "packageSize" to packaging.second.coerceIn(0.1, 10000.0),
                             "minQuantity" to 0.0,
                             "expirationEpochDay" to defaultExpirationEpochDay
                         )
@@ -1744,7 +1751,15 @@ class DispensaRepository(
                         "missingIngredients" to recipe.missingIngredients.take(40),
                         "steps" to recipe.steps.take(40),
                         "dishType" to dishType.take(24),
-                        "manual" to if (manual) 1 else 0
+                        "manual" to if (manual) 1 else 0,
+                        "sourceUrl" to recipe.sourceUrl.take(2048),
+                        "sourceName" to recipe.sourceName.take(80),
+                        "sourceLanguage" to recipe.sourceLanguage.take(8),
+                        "imageUrl" to recipe.imageUrl.take(2048),
+                        "originalTitle" to recipe.originalTitle.take(120),
+                        "originalDescription" to recipe.originalDescription.take(400),
+                        "originalIngredients" to recipe.originalIngredients.take(40),
+                        "originalSteps" to recipe.originalSteps.take(60)
                     )
                 )
             ).await()
@@ -1792,7 +1807,15 @@ class DispensaRepository(
                     "missingIngredients" to missingIngredients.take(40),
                     "steps" to recipe.steps.take(40),
                     "dishType" to dishType.take(24),
-                    "manual" to if (recipe.manual) 1 else 0
+                    "manual" to if (recipe.manual) 1 else 0,
+                    "sourceUrl" to recipe.sourceUrl.take(2048),
+                    "sourceName" to recipe.sourceName.take(80),
+                    "sourceLanguage" to recipe.sourceLanguage.take(8),
+                    "imageUrl" to recipe.imageUrl.take(2048),
+                    "originalTitle" to recipe.originalTitle.take(120),
+                    "originalDescription" to recipe.originalDescription.take(400),
+                    "originalIngredients" to recipe.originalIngredients.take(40),
+                    "originalSteps" to recipe.originalSteps.take(60)
                 )
             )
             db.collection("houses").document(houseId).collection("recipes")

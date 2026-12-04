@@ -5,6 +5,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.carlese.dispensa.app.data.AppearanceRepository
 import com.carlese.dispensa.app.data.backup.RecoveryBackupManager
 import com.carlese.dispensa.app.data.backup.RecoverySyncOutcome
 import com.carlese.dispensa.app.data.model.ExpirationStatus
@@ -18,6 +19,9 @@ import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.data.model.UserProfile
 import com.carlese.dispensa.app.data.notifications.MemberNotifications
+import com.carlese.dispensa.app.data.recipeimport.ImportedRecipe
+import com.carlese.dispensa.app.data.recipeimport.RecipeImportException
+import com.carlese.dispensa.app.data.recipeimport.RecipeUrlImporter
 import com.carlese.dispensa.app.data.remote.OpenFoodFactsClient
 import com.carlese.dispensa.app.data.remote.ScannedProductLookup
 import com.carlese.dispensa.app.data.repository.DispensaRepository
@@ -64,6 +68,13 @@ sealed interface BarcodeLookupUiState {
     data class Ready(val lookup: ScannedProductLookup) : BarcodeLookupUiState
 }
 
+sealed interface RecipeImportUiState {
+    data object Idle : RecipeImportUiState
+    data class Loading(val url: String) : RecipeImportUiState
+    data class Ready(val recipe: ImportedRecipe) : RecipeImportUiState
+    data class Error(val message: String) : RecipeImportUiState
+}
+
 data class SmartShoppingSuggestion(
     val sourceItemId: String,
     val name: String,
@@ -77,6 +88,13 @@ data class SmartShoppingSuggestion(
 sealed interface PendingUndo {
     data class Pantry(val house: House, val item: PantryItem) : PendingUndo
     data class Shopping(val house: House, val item: ShoppingItem) : PendingUndo
+    data class Recipe(val house: House, val recipe: SavedRecipe) : PendingUndo
+    data class Space(
+        val house: House,
+        val space: StorageSpace,
+        val targetSpaceId: String?,
+        val itemIds: List<String>
+    ) : PendingUndo
 }
 
 data class PendingDeleteEvent(val id: Long, val pending: PendingUndo)
@@ -118,11 +136,75 @@ class DispensaViewModel(
     private val _feedbackMessage = MutableStateFlow<String?>(null)
     val feedbackMessage: StateFlow<String?> = _feedbackMessage.asStateFlow()
 
+    private val recipeUrlImporter = RecipeUrlImporter()
+    private val _recipeImportState = MutableStateFlow<RecipeImportUiState>(RecipeImportUiState.Idle)
+    val recipeImportState: StateFlow<RecipeImportUiState> = _recipeImportState.asStateFlow()
+
+    fun resetRecipeImport() {
+        _recipeImportState.value = RecipeImportUiState.Idle
+    }
+
+    fun importRecipeFromUrl(url: String) {
+        val cleanUrl = url.trim()
+        if (cleanUrl.isBlank()) {
+            _recipeImportState.value = RecipeImportUiState.Error("Inserisci un link.")
+            return
+        }
+        if (_recipeImportState.value is RecipeImportUiState.Loading) return
+        _recipeImportState.value = RecipeImportUiState.Loading(cleanUrl)
+        viewModelScope.launch {
+            try {
+                val language = appContext?.let {
+                    AppearanceRepository.getInstance(it).settings.value.language
+                } ?: com.carlese.dispensa.app.data.AppLanguage.IT
+                var imported = recipeUrlImporter.importRecipe(cleanUrl, language)
+                if (
+                    imported.sourceLanguage.isNotBlank() &&
+                    imported.sourceLanguage != language.code &&
+                    imported.ingredients.isNotEmpty()
+                ) {
+                    val translation = aiRepository.translateImportedRecipe(
+                        title = imported.title,
+                        description = imported.description,
+                        ingredients = imported.ingredients,
+                        steps = imported.steps,
+                        targetLanguage = language
+                    )
+                    if (translation != null) {
+                        imported = imported.copy(
+                            title = translation.title,
+                            description = translation.description,
+                            ingredients = translation.ingredients,
+                            steps = translation.steps,
+                            originalTitle = imported.title,
+                            originalDescription = imported.description,
+                            originalIngredients = imported.ingredients,
+                            originalSteps = imported.steps
+                        )
+                    }
+                }
+                _recipeImportState.value = RecipeImportUiState.Ready(imported)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RecipeImportException) {
+                _recipeImportState.value = RecipeImportUiState.Error(
+                    e.localizedMessage ?: "Impossibile leggere la ricetta."
+                )
+            } catch (e: Exception) {
+                _recipeImportState.value = RecipeImportUiState.Error(
+                    e.localizedMessage ?: "Impossibile importare la ricetta."
+                )
+            }
+        }
+    }
+
     private var deleteEventSequence = 0L
     private val _pendingUndo = MutableStateFlow<PendingDeleteEvent?>(null)
     val pendingUndo: StateFlow<PendingDeleteEvent?> = _pendingUndo.asStateFlow()
 
     private val _hiddenItemIds = MutableStateFlow<Set<String>>(emptySet())
+    private val _hiddenRecipeIds = MutableStateFlow<Set<String>>(emptySet())
+    private val _hiddenSpaceIds = MutableStateFlow<Set<String>>(emptySet())
 
     private fun msg(id: Int, vararg args: Any): String =
         appContext?.getString(id, *args).orEmpty()
@@ -163,6 +245,7 @@ class DispensaViewModel(
 
     private var lastSyncedKey: String? = null
     private var latestSavedRecipes: List<SavedRecipe> = emptyList()
+    private var latestItems: List<PantryItem> = emptyList()
     private var latestHouses: List<House> = emptyList()
     private val _activeHouse = MutableStateFlow<House?>(null)
     private val _homeNavigationEvent = MutableStateFlow(0)
@@ -224,20 +307,26 @@ class DispensaViewModel(
                 combine(
                     coreFlow,
                     repository.observePlannedMeals(hId, currentUserId),
-                    _hiddenItemIds
-                ) { core, plannedMeals, hiddenIds ->
-                    val visibleItems = core.items.filterNot { it.id in hiddenIds }
+                    _hiddenItemIds,
+                    _hiddenRecipeIds,
+                    _hiddenSpaceIds
+                ) { core, plannedMeals, hiddenIds, hiddenRecipeIds, hiddenSpaceIds ->
+                    val visibleSpaces = core.spaces.filterNot { it.id in hiddenSpaceIds }
+                    val visibleItems = core.items.filterNot {
+                        it.id in hiddenIds || it.spaceId in hiddenSpaceIds
+                    }
                     val visibleShopping = core.shoppingItems.filterNot { it.id in hiddenIds }
+                    val visibleRecipes = core.recipes.filterNot { it.id in hiddenRecipeIds }
                     val suggestions = computeSmartSuggestions(visibleItems, visibleShopping)
                     UiState.Success(
                         HouseDashboardData(
                             houses = houses,
                             activeHouse = activeHouse,
-                            spaces = core.spaces,
+                            spaces = visibleSpaces,
                             items = visibleItems,
                             shoppingItems = visibleShopping,
                             members = core.members,
-                            savedRecipes = core.recipes,
+                            savedRecipes = visibleRecipes,
                             plannedMeals = plannedMeals,
                             smartSuggestions = suggestions
                         )
@@ -335,6 +424,7 @@ class DispensaViewModel(
             dashboardState.collect { state ->
                 if (state !is UiState.Success) return@collect
                 latestSavedRecipes = state.data.savedRecipes
+                latestItems = state.data.items
                 latestHouses = state.data.houses
                 detectJoinedMembers(state.data)
                 val houses = state.data.houses
@@ -657,11 +747,13 @@ class DispensaViewModel(
     }
 
     fun deleteSpace(house: House, space: StorageSpace, targetSpaceId: String?) {
-        viewModelScope.launch {
-            repository.reassignSpaceAndDelete(house.id, space.id, targetSpaceId.orEmpty())
-                .onSuccess { _feedbackMessage.value = msg(R.string.msg_space_removed, space.name) }
-                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_space_remove) }
-        }
+        val itemIds = latestItems.filter { it.spaceId == space.id }.map { it.id }
+        _hiddenSpaceIds.update { it + space.id }
+        _hiddenItemIds.update { it + itemIds }
+        _pendingUndo.value = PendingDeleteEvent(
+            id = ++deleteEventSequence,
+            pending = PendingUndo.Space(house, space, targetSpaceId, itemIds)
+        )
     }
 
     // --- PANTRY ITEMS & BARCODE ACTIONS ---
@@ -825,7 +917,15 @@ class DispensaViewModel(
     }
 
     fun cancelPendingDelete(pending: PendingUndo) {
-        _hiddenItemIds.update { ids -> ids - pending.itemId() }
+        when (pending) {
+            is PendingUndo.Pantry -> _hiddenItemIds.update { it - pending.item.id }
+            is PendingUndo.Shopping -> _hiddenItemIds.update { it - pending.item.id }
+            is PendingUndo.Recipe -> _hiddenRecipeIds.update { it - pending.recipe.id }
+            is PendingUndo.Space -> {
+                _hiddenSpaceIds.update { it - pending.space.id }
+                _hiddenItemIds.update { it - pending.itemIds.toSet() }
+            }
+        }
     }
 
     fun commitPendingDelete(pending: PendingUndo) {
@@ -835,20 +935,30 @@ class DispensaViewModel(
                     repository.deletePantryItem(pending.house.id, pending.item.id)
                 is PendingUndo.Shopping ->
                     repository.deleteShoppingItem(pending.house.id, pending.item.id)
+                is PendingUndo.Recipe ->
+                    repository.deleteSavedRecipe(pending.house.id, pending.recipe.id)
+                is PendingUndo.Space ->
+                    repository.reassignSpaceAndDelete(
+                        pending.house.id,
+                        pending.space.id,
+                        pending.targetSpaceId.orEmpty()
+                    )
             }
             result.onFailure {
-                _hiddenItemIds.update { ids -> ids - pending.itemId() }
                 _feedbackMessage.value = deleteErrorMessage(it, R.string.msg_error_delete)
             }
-            // Once the delete is acknowledged the Firestore listener removes
-            // the item, so the local hidden flag is no longer needed.
-            _hiddenItemIds.update { ids -> ids - pending.itemId() }
+            // The local hidden flag is no longer needed after the repository
+            // acknowledged (or rejected) the deletion.
+            when (pending) {
+                is PendingUndo.Pantry -> _hiddenItemIds.update { it - pending.item.id }
+                is PendingUndo.Shopping -> _hiddenItemIds.update { it - pending.item.id }
+                is PendingUndo.Recipe -> _hiddenRecipeIds.update { it - pending.recipe.id }
+                is PendingUndo.Space -> {
+                    _hiddenSpaceIds.update { it - pending.space.id }
+                    _hiddenItemIds.update { it - pending.itemIds.toSet() }
+                }
+            }
         }
-    }
-
-    private fun PendingUndo.itemId(): String = when (this) {
-        is PendingUndo.Pantry -> item.id
-        is PendingUndo.Shopping -> item.id
     }
 
     fun removeCompletedShopping(house: House, items: List<ShoppingItem>) {
@@ -949,6 +1059,13 @@ class DispensaViewModel(
     ) {
         val normalizedTitle = recipe.title.trim().lowercase()
         if (latestSavedRecipes.any { it.title.trim().lowercase() == normalizedTitle }) {
+            _feedbackMessage.value = msg(R.string.msg_recipe_duplicate, recipe.title)
+            return
+        }
+        if (
+            recipe.sourceUrl.isNotBlank() &&
+            latestSavedRecipes.any { it.sourceUrl == recipe.sourceUrl }
+        ) {
             _feedbackMessage.value = msg(R.string.msg_recipe_duplicate, recipe.title)
             return
         }
@@ -1244,11 +1361,12 @@ class DispensaViewModel(
     )
 
     fun deleteSavedRecipe(house: House, recipeId: String) {
-        viewModelScope.launch {
-            repository.deleteSavedRecipe(house.id, recipeId)
-                .onSuccess { _feedbackMessage.value = msg(R.string.msg_recipe_removed) }
-                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_delete) }
-        }
+        val recipe = latestSavedRecipes.firstOrNull { it.id == recipeId } ?: return
+        _hiddenRecipeIds.update { it + recipeId }
+        _pendingUndo.value = PendingDeleteEvent(
+            id = ++deleteEventSequence,
+            pending = PendingUndo.Recipe(house, recipe)
+        )
     }
 
     private fun unwrapOrThrow(error: Throwable) {

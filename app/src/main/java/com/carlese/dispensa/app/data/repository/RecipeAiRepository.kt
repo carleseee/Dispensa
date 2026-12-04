@@ -10,6 +10,7 @@ import com.carlese.dispensa.app.data.model.ExpirationStatus
 import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
 import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.StorageSpace
+import com.carlese.dispensa.app.data.recipeimport.RecipeTranslation
 import com.google.firebase.Firebase
 import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
@@ -93,6 +94,154 @@ class RecipeAiRepository(
         cachedApiKeyUid = user.uid
         cachedApiKey = key
         return key
+    }
+
+    /**
+     * Translates imported recipe fields, preserving ingredient/step counts and units.
+     * Returns null when the user is offline, not signed in, or the AI response is unusable.
+     */
+    suspend fun translateImportedRecipe(
+        title: String,
+        description: String,
+        ingredients: List<String>,
+        steps: List<String>,
+        targetLanguage: AppLanguage
+    ): RecipeTranslation? {
+        if (ingredients.isEmpty()) return null
+        return try {
+            val apiKey = resolveProjectKey() ?: return null
+            val targetLanguageName = promptLanguageName(targetLanguage)
+            val payload = JSONObject().apply {
+                put("targetLanguage", targetLanguageName)
+                put("title", title)
+                put("description", description)
+                put("ingredients", JSONArray(ingredients))
+                put("steps", JSONArray(steps))
+            }
+            val raw = callGeminiTranslation(apiKey, payload, targetLanguageName) ?: return null
+            val json = JSONObject(raw)
+            val translatedTitle = json.optString("title").trim()
+            val translatedDescription = json.optString("description").trim()
+            val translatedIngredients = json.optJSONArray("ingredients")
+                ?.let { array -> (0 until array.length()).map { array.optString(it) } }
+                .orEmpty()
+            val translatedSteps = json.optJSONArray("steps")
+                ?.let { array -> (0 until array.length()).map { array.optString(it) } }
+                .orEmpty()
+            if (translatedTitle.isBlank()) return null
+            if (translatedIngredients.size != ingredients.size) return null
+            if (translatedSteps.size != steps.size) return null
+            RecipeTranslation(
+                title = translatedTitle,
+                description = translatedDescription,
+                ingredients = translatedIngredients,
+                steps = translatedSteps
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Recipe translation failed: ${e.message}", e)
+            null
+        }
+    }
+
+    private suspend fun callGeminiTranslation(
+        apiKey: String,
+        payload: JSONObject,
+        targetLanguageName: String
+    ): String? = withContext(Dispatchers.IO) {
+        val models = listOf("gemini-3.5-flash", "gemini-3.1-flash-lite")
+        for (model in models) {
+            val bodyJson = JSONObject().apply {
+                put(
+                    "systemInstruction",
+                    JSONObject().put(
+                        "parts",
+                        JSONArray().put(
+                            JSONObject().put(
+                                "text",
+                                "You are a professional culinary translator. Translate the recipe " +
+                                    "into $targetLanguageName. Keep exactly the same number and order " +
+                                    "of ingredients and steps. Never add or remove ingredients. Keep " +
+                                    "quantities, units, temperatures, times, brand names and proper " +
+                                    "names unchanged. Return only JSON."
+                            )
+                        )
+                    )
+                )
+                put(
+                    "contents",
+                    JSONArray().put(
+                        JSONObject().apply {
+                            put("role", "user")
+                            put(
+                                "parts",
+                                JSONArray().put(JSONObject().put("text", payload.toString()))
+                            )
+                        }
+                    )
+                )
+                put(
+                    "generationConfig",
+                    JSONObject().apply {
+                        put("temperature", 0.2)
+                        put("responseMimeType", "application/json")
+                        put("responseSchema", translationSchema())
+                    }
+                )
+            }
+            val encodedKey = java.net.URLEncoder.encode(apiKey, "UTF-8")
+            val requestBuilder = Request.Builder()
+                .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$encodedKey")
+                .post(bodyJson.toString().toRequestBody("application/json".toMediaType()))
+            androidPackage?.let { requestBuilder.header("X-Android-Package", it) }
+            androidCertSha1?.let { requestBuilder.header("X-Android-Cert", it) }
+            val request = requestBuilder.build()
+            httpClient.newCall(request).execute().use { response ->
+                val responseText = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    if (response.code == 404 || response.code == 429 || response.code == 503) continue
+                    return@withContext null
+                }
+                val text = runCatching {
+                    JSONObject(responseText)
+                        .optJSONArray("candidates")
+                        ?.optJSONObject(0)
+                        ?.optJSONObject("content")
+                        ?.optJSONArray("parts")
+                        ?.optJSONObject(0)
+                        ?.optString("text")
+                }.getOrNull()
+                if (!text.isNullOrBlank()) return@withContext text
+            }
+        }
+        null
+    }
+
+    private fun translationSchema(): JSONObject = JSONObject().apply {
+        put("type", "OBJECT")
+        put(
+            "properties",
+            JSONObject().apply {
+                put("title", schemaField("STRING", "Translated recipe title"))
+                put("description", schemaField("STRING", "Translated short description"))
+                put(
+                    "ingredients",
+                    JSONObject().apply {
+                        put("type", "ARRAY")
+                        put("items", JSONObject().put("type", "STRING"))
+                    }
+                )
+                put(
+                    "steps",
+                    JSONObject().apply {
+                        put("type", "ARRAY")
+                        put("items", JSONObject().put("type", "STRING"))
+                    }
+                )
+            }
+        )
+        put("required", JSONArray(listOf("title", "description", "ingredients", "steps")))
     }
 
     private fun appLanguage(): AppLanguage =

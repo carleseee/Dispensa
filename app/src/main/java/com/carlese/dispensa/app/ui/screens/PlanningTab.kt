@@ -1551,7 +1551,7 @@ private fun calculateMissing(
     shopping: List<ShoppingItem>
 ): List<String> {
     val pantryNames = IngredientMatcher.pantryNames(pantry)
-    val shoppingNames = shopping.map { IngredientMatcher.normalize(it.name) }
+    val shoppingNames = shopping.map { IngredientMatcher.canonicalName(it.name) }
         .filter { it.isNotBlank() }
     return meals.flatMap { meal ->
         meal.availableIngredients + meal.missingIngredients
