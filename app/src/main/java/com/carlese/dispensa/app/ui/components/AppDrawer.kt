@@ -189,13 +189,13 @@ fun DispensaDrawer(
                                 else Color.Transparent
                             )
                             .clickable { onSelectTab(destination) }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(13.dp),
                             color = accent.copy(alpha = if (active) 0.28f else 0.14f),
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(40.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -206,16 +206,16 @@ fun DispensaDrawer(
                                     },
                                     contentDescription = null,
                                     tint = accent,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(13.dp))
+                        Spacer(modifier = Modifier.width(14.dp))
                         Text(
                             text = stringResource(destination.labelRes),
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 18.sp,
-                                lineHeight = 22.sp,
+                                fontSize = 19.sp,
+                                lineHeight = 23.sp,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                 letterSpacing = (-0.35).sp
                             ),
