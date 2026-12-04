@@ -42,6 +42,9 @@ Version **1.2.0** adds recipe import from shared links: share a recipe page from
 - **Pantry-aware matching**: parsed ingredient names are compared against the pantry, avoiding false positives such as `sale` vs `salmone`.
 - **Quantities, units, and fractions**: extracts quantity/unit/name, merges duplicates, normalizes unit aliases, and shows kitchen fractions such as `1/4` and `1 1/2`.
 - **Language detection and translation** to the app language for signed-in users, while preserving the original recipe.
+- **Language and original text**: imported recipe cards show the source language and a translated badge, with a one-tap switch between the translation and the original in the detail sheet.
+- **Recipe-aware shopping**: recipe ingredients are labelled as recipes, and deleting a recipe asks whether to remove its associated shopping items.
+- **Clearer actions**: accent save/confirm buttons, brighter drawer sections, and simpler add flows.
 - **Undo deletion** for recipes and storage spaces.
 
 See [`CHANGELOG.md`](CHANGELOG.md) for the complete list.

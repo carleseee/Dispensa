@@ -16,12 +16,12 @@ Recipe import release: share a link from a browser or Cookidoo and turn it into 
 - **Quantities and units**: quantity/unit/name extraction, unit aliases, duplicate merging, metric conversions and kitchen fractions (`1/4`, `1/2`, `1 1/2`).
 - **Recipe actions**: long-press now opens the standard bottom-sheet menu, with neutral text, red delete and **Send to shopping list** for missing ingredients.
 - **Language and original text**: imported recipe cards show the source language and a **Translated** badge; a filled accent chip in the detail sheet switches between the translation and the original text.
-- **Form actions**: save and confirm buttons inside FAB sheets use the theme accent; the pantry add form uses **+ Aggiungi**.
-- **Section colours**: brighter drawer palette with yellow, fuchsia, blue, red and green tiles.
+- **Form actions**: save and confirm buttons inside FAB sheets use the theme accent; the pantry add form uses **+ Add**.
+- **Section colours**: brighter drawer palette with yellow, fuchsia, blue, red and green tiles, plus larger section rows.
 - **Spaces card**: removed the duplicate add action from the spaces box; the FAB remains the single entry point.
-- **Shopping list**: recipe-sourced chips now read **Ricette** instead of “Ricetta AI”.
-- **Recipe deletion**: asks whether to remove the shopping ingredients associated with the recipe.
-- **Import preview**: adjust dish type and difficulty before saving; the second action is **Salva e aggiungi alla lista della spesa**.
+- **Shopping list**: recipe-sourced chips now read **Recipes** instead of “AI recipe”.
+- **Recipe deletion**: choose **Cancel**, **Recipe only**, or **Recipe + Ingredients (List)**; associated shopping items are detected automatically.
+- **Import preview**: adjust dish type and difficulty before saving; the second action is **Save and add to shopping list**.
 - **Language detection and translation** to the app language for signed-in users, preserving the original text.
 - **Undo** deletion for recipes and storage spaces.
 - Version **1.2.0** (`versionCode 3`), same package and signature as 1.1.0.
