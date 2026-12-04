@@ -404,6 +404,9 @@
     <string name="recipe_servings_short">%1$d 份</string>
     <string name="recipe_preparation">做法</string>
     <string name="planning_day_label">日期</string>
+    <string name="planning_edit_meal">编辑餐食</string>
+    <string name="planning_meal_actions">餐食操作</string>
+    <string name="msg_meal_updated">餐食已更新。</string>
     <string name="recipe_available_count">%1$d 已有</string>
     <string name="recipe_missing_count">%1$d 待购买</string>
     <string name="difficulty_easy">简单</string>

@@ -1885,6 +1885,37 @@ class DispensaRepository(
         }
     }
 
+    suspend fun updatePlannedMealPosition(
+        houseId: String,
+        mealId: String,
+        dateEpochDay: Long,
+        mealType: String
+    ): Result<Unit> {
+        if (guestUid != null) {
+            GuestStore.updatePlannedMealPosition(mealId, dateEpochDay, mealType)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/plannedMeals/$mealId"
+        return try {
+            requireUserId()
+            val slot = mealType.takeIf { it in setOf("BREAKFAST", "LUNCH", "DINNER") } ?: "DINNER"
+            db.collection("houses").document(houseId).collection("plannedMeals").document(mealId)
+                .update(
+                    mapOf(
+                        "dateEpochDay" to dateEpochDay.coerceIn(0L, 100000L),
+                        "mealType" to slot,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun deletePlannedMeal(houseId: String, mealId: String): Result<Unit> {
         if (guestUid != null) {
             GuestStore.deletePlannedMeal(mealId)

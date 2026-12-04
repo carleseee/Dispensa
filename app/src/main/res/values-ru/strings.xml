@@ -404,6 +404,9 @@
     <string name="recipe_servings_short">%1$d порц.</string>
     <string name="recipe_preparation">Приготовление</string>
     <string name="planning_day_label">День</string>
+    <string name="planning_edit_meal">Изменить приём пищи</string>
+    <string name="planning_meal_actions">Действия с приёмом пищи</string>
+    <string name="msg_meal_updated">Приём пищи обновлён.</string>
     <string name="recipe_available_count">%1$d дома</string>
     <string name="recipe_missing_count">%1$d купить</string>
     <string name="difficulty_easy">Легко</string>

@@ -411,6 +411,9 @@
     <string name="recipe_servings_short">%1$d servings</string>
     <string name="recipe_preparation">Preparation</string>
     <string name="planning_day_label">Day</string>
+    <string name="planning_edit_meal">Edit meal</string>
+    <string name="planning_meal_actions">Meal actions</string>
+    <string name="msg_meal_updated">Meal updated.</string>
     <string name="recipe_available_count">%1$d at home</string>
     <string name="recipe_missing_count">%1$d to buy</string>
     <string name="difficulty_easy">Easy</string>

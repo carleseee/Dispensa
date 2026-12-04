@@ -404,6 +404,9 @@
     <string name="recipe_servings_short">%1$d porc.</string>
     <string name="recipe_preparation">Przygotowanie</string>
     <string name="planning_day_label">Dzień</string>
+    <string name="planning_edit_meal">Edytuj posiłek</string>
+    <string name="planning_meal_actions">Akcje posiłku</string>
+    <string name="msg_meal_updated">Posiłek zaktualizowany.</string>
     <string name="recipe_available_count">%1$d w domu</string>
     <string name="recipe_missing_count">%1$d do kupienia</string>
     <string name="difficulty_easy">Łatwe</string>

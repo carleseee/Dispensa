@@ -1408,6 +1408,16 @@ private fun MainTabContent(
                 onDeletePlannedMeal = { meal ->
                     if (activeHouse != null) viewModel.deletePlannedMeal(activeHouse, meal.id)
                 },
+                onUpdatePlannedMeal = { meal, dateEpochDay, mealType ->
+                    if (activeHouse != null) {
+                        viewModel.updatePlannedMealPosition(
+                            activeHouse,
+                            meal,
+                            dateEpochDay,
+                            mealType
+                        )
+                    }
+                },
                 onAddMissingToShopping = { missing ->
                     if (activeHouse != null) {
                         viewModel.addMissingIngredientsToShopping(

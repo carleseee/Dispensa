@@ -404,6 +404,9 @@
     <string name="recipe_servings_short">%1$d rac.</string>
     <string name="recipe_preparation">Preparación</string>
     <string name="planning_day_label">Día</string>
+    <string name="planning_edit_meal">Editar comida</string>
+    <string name="planning_meal_actions">Acciones de la comida</string>
+    <string name="msg_meal_updated">Comida actualizada.</string>
     <string name="recipe_available_count">%1$d en casa</string>
     <string name="recipe_missing_count">%1$d por comprar</string>
     <string name="difficulty_easy">Fácil</string>

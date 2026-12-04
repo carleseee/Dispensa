@@ -21,6 +21,7 @@ Recipe import release: share a link from a browser or Cookidoo and turn it into 
 - **Spaces card**: removed the duplicate add action from the spaces box; the FAB remains the single entry point.
 - **Shopping list**: recipe-sourced chips now read **Recipes** instead of “AI recipe”.
 - **Recipe deletion**: choose **Cancel**, **Recipe only**, or **Recipe + Ingredients (List)**; associated shopping items are detected automatically.
+- **Planning editing**: long-press or use the ⋮ menu on a planned meal to change its day and meal slot, or delete it.
 - **Import preview**: adjust dish type and difficulty before saving; the second action is **Save and add to shopping list**.
 - **Language detection and translation** to the app language for signed-in users, preserving the original text.
 - **Undo** deletion for recipes and storage spaces.

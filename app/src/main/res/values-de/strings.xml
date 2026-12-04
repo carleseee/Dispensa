@@ -404,6 +404,9 @@
     <string name="recipe_servings_short">%1$d Port.</string>
     <string name="recipe_preparation">Zubereitung</string>
     <string name="planning_day_label">Tag</string>
+    <string name="planning_edit_meal">Mahlzeit bearbeiten</string>
+    <string name="planning_meal_actions">Mahlzeit-Aktionen</string>
+    <string name="msg_meal_updated">Mahlzeit aktualisiert.</string>
     <string name="recipe_available_count">%1$d zu Hause</string>
     <string name="recipe_missing_count">%1$d zu kaufen</string>
     <string name="difficulty_easy">Einfach</string>

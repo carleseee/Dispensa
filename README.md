@@ -44,6 +44,7 @@ Version **1.2.0** adds recipe import from shared links: share a recipe page from
 - **Language detection and translation** to the app language for signed-in users, while preserving the original recipe.
 - **Language and original text**: imported recipe cards show the source language and a translated badge, with a one-tap switch between the translation and the original in the detail sheet.
 - **Recipe-aware shopping**: recipe ingredients are labelled as recipes, and deleting a recipe asks whether to remove its associated shopping items.
+- **Planning editing**: long-press or use the ⋮ menu to move a planned meal to another day or meal slot, or delete it.
 - **Clearer actions**: accent save/confirm buttons, brighter drawer sections, and simpler add flows.
 - **Undo deletion** for recipes and storage spaces.
 

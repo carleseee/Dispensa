@@ -412,6 +412,9 @@
     <string name="recipe_servings_short">%1$d porz.</string>
     <string name="recipe_preparation">Preparazione</string>
     <string name="planning_day_label">Giorno</string>
+    <string name="planning_edit_meal">Modifica pasto</string>
+    <string name="planning_meal_actions">Azioni pasto</string>
+    <string name="msg_meal_updated">Pasto aggiornato.</string>
     <string name="recipe_available_count">%1$d in casa</string>
     <string name="recipe_missing_count">%1$d da comprare</string>
     <string name="difficulty_easy">Facile</string>

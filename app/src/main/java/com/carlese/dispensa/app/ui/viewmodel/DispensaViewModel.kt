@@ -1285,6 +1285,26 @@ class DispensaViewModel(
         }
     }
 
+    fun updatePlannedMealPosition(
+        house: House,
+        meal: PlannedMeal,
+        dateEpochDay: Long,
+        mealType: String
+    ) {
+        viewModelScope.launch {
+            repository.updatePlannedMealPosition(
+                houseId = house.id,
+                mealId = meal.id,
+                dateEpochDay = dateEpochDay,
+                mealType = mealType
+            ).onSuccess {
+                _feedbackMessage.value = msg(R.string.msg_meal_updated)
+            }.onFailure {
+                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save)
+            }
+        }
+    }
+
     fun deletePlannedMeal(house: House, mealId: String) {
         viewModelScope.launch {
             repository.deletePlannedMeal(house.id, mealId)

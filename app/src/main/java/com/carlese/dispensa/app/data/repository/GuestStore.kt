@@ -495,6 +495,21 @@ object GuestStore {
         persist()
     }
 
+    fun updatePlannedMealPosition(mealId: String, dateEpochDay: Long, mealType: String) {
+        val slot = mealType.takeIf { it in setOf("BREAKFAST", "LUNCH", "DINNER") } ?: "DINNER"
+        _plannedMeals.value = _plannedMeals.value.map { meal ->
+            if (meal.id == mealId) {
+                meal.copy(
+                    dateEpochDay = dateEpochDay.coerceIn(0L, 100000L),
+                    mealType = slot
+                )
+            } else {
+                meal
+            }
+        }
+        persist()
+    }
+
     fun deletePlannedMeal(mealId: String) {
         _plannedMeals.value = _plannedMeals.value.filterNot { it.id == mealId }
         persist()

@@ -404,6 +404,9 @@
     <string name="recipe_servings_short">%1$d人分</string>
     <string name="recipe_preparation">作り方</string>
     <string name="planning_day_label">日</string>
+    <string name="planning_edit_meal">食事を編集</string>
+    <string name="planning_meal_actions">食事の操作</string>
+    <string name="msg_meal_updated">食事を更新しました。</string>
     <string name="recipe_available_count">%1$d 在庫</string>
     <string name="recipe_missing_count">%1$d 購入</string>
     <string name="difficulty_easy">簡単</string>

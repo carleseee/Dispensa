@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import com.carlese.dispensa.app.ui.components.dishTypeLabel
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FreeBreakfast
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.LunchDining
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
@@ -56,6 +58,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -69,6 +73,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -136,6 +141,7 @@ fun PlanningTab(
     onAddSavedRecipe: (SavedRecipe, GeneratedRecipeSuggestion, Long, String) -> Unit,
     onAddFreeMeal: (String, List<String>, List<String>, Long, String, String, Int, Int, String) -> Unit,
     onDeletePlannedMeal: (PlannedMeal) -> Unit,
+    onUpdatePlannedMeal: (PlannedMeal, Long, String) -> Unit,
     onAddMissingToShopping: (List<String>) -> Unit,
     onOpenChefAi: () -> Unit,
     addRequestToken: Int = 0,
@@ -146,6 +152,8 @@ fun PlanningTab(
     var monthView by rememberSaveable { mutableStateOf(false) }
     var pickerSlot by remember { mutableStateOf<MealSection?>(null) }
     var detailMeal by remember { mutableStateOf<PlannedMeal?>(null) }
+    var mealActionsTarget by remember { mutableStateOf<PlannedMeal?>(null) }
+    var editingMeal by remember { mutableStateOf<PlannedMeal?>(null) }
     LaunchedEffect(addRequestToken) {
         if (addRequestToken > 0) {
             pickerSlot = mealSections.firstOrNull { it.value == "LUNCH" } ?: mealSections.first()
@@ -419,7 +427,7 @@ fun PlanningTab(
                             meals = displayMeals.filter { it.mealType == section.value },
                             onAdd = { pickerSlot = section },
                             onOpen = { detailMeal = it },
-                            onDelete = onDeletePlannedMeal
+                            onActions = { mealActionsTarget = it }
                         )
                     }
                 }
@@ -522,6 +530,191 @@ fun PlanningTab(
                 )
             }
         )
+    }
+
+    mealActionsTarget?.let { meal ->
+        ContextActionsSheet(
+            title = meal.title,
+            subtitle = DateUtils.planningDayTitle(context, meal.dateEpochDay) +
+                " · " + mealTypeLabel(meal.mealType),
+            icon = Icons.Rounded.Restaurant,
+            actions = listOf(
+                ContextAction(
+                    icon = Icons.Rounded.Edit,
+                    label = stringResource(R.string.planning_edit_meal),
+                    onClick = { editingMeal = meal }
+                ),
+                ContextAction(
+                    icon = Icons.Rounded.DeleteOutline,
+                    label = stringResource(R.string.planning_remove),
+                    destructive = true,
+                    onClick = { onDeletePlannedMeal(meal) }
+                )
+            ),
+            onDismiss = { mealActionsTarget = null }
+        )
+    }
+
+    editingMeal?.let { meal ->
+        EditPlannedMealSheet(
+            meal = meal,
+            onDismiss = { editingMeal = null },
+            onConfirm = { dateEpochDay, mealType ->
+                onUpdatePlannedMeal(meal, dateEpochDay, mealType)
+                editingMeal = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun mealTypeLabel(value: String): String = when (value) {
+    "BREAKFAST" -> stringResource(R.string.meal_breakfast)
+    "LUNCH" -> stringResource(R.string.meal_lunch)
+    "DINNER" -> stringResource(R.string.meal_dinner)
+    else -> stringResource(R.string.planning_untitled_meal)
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun EditPlannedMealSheet(
+    meal: PlannedMeal,
+    onDismiss: () -> Unit,
+    onConfirm: (dateEpochDay: Long, mealType: String) -> Unit
+) {
+    val context = LocalContext.current
+    var selectedDay by remember(meal) { mutableStateOf(meal.dateEpochDay) }
+    var mealType by remember(meal) { mutableStateOf(meal.mealType) }
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    FormPopup(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.planning_edit_meal),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = meal.title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.planning_day_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Surface(
+                onClick = { showDatePicker = true },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = DateUtils.planningDayTitle(context, selectedDay),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.CalendarMonth,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.ai_meal_time),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                mealSections.forEach { section ->
+                    DispensaFilterChip(
+                        selected = mealType == section.value,
+                        onClick = { mealType = section.value },
+                        label = { Text(stringResource(section.labelRes)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = section.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Button(
+                onClick = { onConfirm(selectedDay, mealType) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Text(stringResource(R.string.product_save_changes))
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = DateUtils.epochDayToUtcMillis(selectedDay)
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let {
+                            selectedDay = DateUtils.utcMillisToEpochDay(it)
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.update_cancel))
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
     }
 }
 
@@ -780,7 +973,7 @@ private fun MealSectionBlock(
     meals: List<PlannedMeal>,
     onAdd: () -> Unit,
     onOpen: (PlannedMeal) -> Unit,
-    onDelete: (PlannedMeal) -> Unit
+    onActions: (PlannedMeal) -> Unit
 ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -845,7 +1038,7 @@ private fun MealSectionBlock(
                     PlannedMealRow(
                         meal = meal,
                         onClick = { onOpen(meal) },
-                        onDelete = { onDelete(meal) }
+                        onActions = { onActions(meal) }
                     )
                 }
             }
@@ -856,12 +1049,15 @@ private fun MealSectionBlock(
 private fun PlannedMealRow(
     meal: PlannedMeal,
     onClick: () -> Unit,
-    onDelete: () -> Unit
+    onActions: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onActions
+            )
             .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -902,10 +1098,10 @@ private fun PlannedMealRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+        IconButton(onClick = onActions, modifier = Modifier.size(34.dp)) {
             Icon(
-                imageVector = Icons.Rounded.DeleteOutline,
-                contentDescription = stringResource(R.string.planning_remove),
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = stringResource(R.string.planning_meal_actions),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(19.dp)
             )
