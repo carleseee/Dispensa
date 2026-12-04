@@ -79,7 +79,7 @@ class RecoveryBackupManager(
     }
 
     suspend fun restore(): RecoverySyncOutcome = mutex.withLock {
-        val uid = auth.currentUser?.uid
+        val uid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid
             ?: return@withLock RecoverySyncOutcome.Failed("Utente non autenticato.")
         when (val outcome = authorize()) {
             is DriveAuthOutcome.NeedsConsent -> RecoverySyncOutcome.NeedsConsent(outcome.pendingIntent)
@@ -105,7 +105,7 @@ class RecoveryBackupManager(
     }
 
     suspend fun backup(houses: List<House>): RecoverySyncOutcome = mutex.withLock {
-        val uid = auth.currentUser?.uid
+        val uid = auth.currentUser?.takeIf { !it.isAnonymous }?.uid
             ?: return@withLock RecoverySyncOutcome.Failed("Utente non autenticato.")
         if (houses.isEmpty()) return@withLock RecoverySyncOutcome.NoData
         when (val outcome = authorize()) {

@@ -34,7 +34,8 @@ class HouseSecurity(
 
     val deviceId: String get() = deviceKeys.deviceId
 
-    private fun currentUid(): String? = auth.currentUser?.uid ?: guestUid
+    private fun currentUid(): String? =
+        auth.currentUser?.takeIf { !it.isAnonymous }?.uid ?: guestUid
 
     fun newHouseKey(): ByteArray = ContentCrypto.newHouseKey()
 

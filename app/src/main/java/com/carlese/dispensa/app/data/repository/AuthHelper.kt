@@ -29,7 +29,9 @@ import kotlinx.coroutines.withContext
 
 fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     val listener = FirebaseAuth.AuthStateListener { auth ->
-        trySend(auth.currentUser)
+        // Guest mode is local-only: legacy anonymous sessions must never be
+        // treated as authenticated users or synced to Firebase.
+        trySend(auth.currentUser?.takeIf { !it.isAnonymous })
     }
     addAuthStateListener(listener)
     awaitClose { removeAuthStateListener(listener) }
@@ -61,7 +63,12 @@ fun attemptAutoSignIn(
         onAuthSuccess()
         return
     }
-    if (Firebase.auth.currentUser != null) {
+    val currentUser = Firebase.auth.currentUser
+    if (currentUser != null) {
+        if (currentUser.isAnonymous) {
+            // Convert any legacy anonymous session into a local-only guest session.
+            GuestSession.start(context)
+        }
         onAuthSuccess()
         return
     }

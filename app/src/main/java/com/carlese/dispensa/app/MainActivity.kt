@@ -266,7 +266,7 @@ fun DispensaRootApp(
     auth: FirebaseAuth = Firebase.auth
 ) {
     val currentUser by auth.authStateFlow()
-        .collectAsStateWithLifecycle(initialValue = auth.currentUser)
+        .collectAsStateWithLifecycle(initialValue = auth.currentUser?.takeIf { !it.isAnonymous })
     val guestActive by GuestSession.active.collectAsStateWithLifecycle()
 
     val user = currentUser

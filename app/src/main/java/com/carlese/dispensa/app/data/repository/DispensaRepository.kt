@@ -49,7 +49,8 @@ class DispensaRepository(
     private val guestUid: String? = null
 ) {
 
-    private fun currentUid(): String? = auth.currentUser?.uid ?: guestUid
+    private fun currentUid(): String? =
+        auth.currentUser?.takeIf { !it.isAnonymous }?.uid ?: guestUid
 
     private fun currentPhotoUrl(): String = auth.currentUser?.photoUrl?.toString().orEmpty()
 
