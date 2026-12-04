@@ -96,6 +96,7 @@ import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.PlannedMeal
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
+import com.carlese.dispensa.app.data.model.toSuggestion
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.LabeledField
@@ -133,7 +134,7 @@ fun PlanningTab(
     aiState: AiRecipesUiState,
     isGuest: Boolean = false,
     onAddGeneratedRecipe: (GeneratedRecipeSuggestion, Long, String) -> Unit,
-    onAddSavedRecipe: (SavedRecipe, Long, String) -> Unit,
+    onAddSavedRecipe: (SavedRecipe, GeneratedRecipeSuggestion, Long, String) -> Unit,
     onAddFreeMeal: (String, List<String>, List<String>, Long, String, String, Int, Int, String) -> Unit,
     onDeletePlannedMeal: (PlannedMeal) -> Unit,
     onAddMissingToShopping: (List<String>) -> Unit,
@@ -477,11 +478,12 @@ fun PlanningTab(
         AddMealPickerSheet(
             slotLabel = stringResource(slot.labelRes),
             savedRecipes = data.savedRecipes,
+            pantryItems = data.items,
             generatedRecipes = generatedRecipes,
             isGuest = isGuest,
             onDismiss = { pickerSlot = null },
-            onPickSaved = {
-                onAddSavedRecipe(it, selectedDay, slot.value)
+            onPickSaved = { recipe, corrected ->
+                onAddSavedRecipe(recipe, corrected, selectedDay, slot.value)
                 pickerSlot = null
             },
             onPickGenerated = {
@@ -822,7 +824,7 @@ private fun MealSectionBlock(
                     Icon(
                         imageVector = Icons.Rounded.Add,
                         contentDescription = stringResource(R.string.planning_add_to, stringResource(section.labelRes)),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = LocalDispensaAccent.current
                     )
                 }
             }
@@ -913,10 +915,11 @@ private fun PlannedMealRow(
 private fun AddMealPickerSheet(
     slotLabel: String,
     savedRecipes: List<SavedRecipe>,
+    pantryItems: List<PantryItem>,
     generatedRecipes: List<GeneratedRecipeSuggestion>,
     isGuest: Boolean,
     onDismiss: () -> Unit,
-    onPickSaved: (SavedRecipe) -> Unit,
+    onPickSaved: (SavedRecipe, GeneratedRecipeSuggestion) -> Unit,
     onPickGenerated: (GeneratedRecipeSuggestion) -> Unit,
     onAddFree: (String, List<String>, String, Int, Int, String) -> Unit,
     onOpenChefAi: () -> Unit
@@ -1000,6 +1003,7 @@ private fun AddMealPickerSheet(
                 }.sortedWith(compareByDescending<SavedRecipe> { it.favorite }.thenBy { it.title.lowercase() })
                 val shown = if (showAllSaved || savedSearch.isNotBlank()) matches else matches.take(6)
                 shown.forEach { recipe ->
+                    val corrected = IngredientMatcher.correctRecipe(recipe.toSuggestion(), pantryItems)
                     RecipePickerRow(
                         title = recipe.title,
                         subtitle = buildString {
@@ -1008,10 +1012,10 @@ private fun AddMealPickerSheet(
                                 append(" · ").append(dishTypeLabel(recipe.dishType))
                             }
                             append(" · ")
-                            append(stringResource(R.string.planning_to_buy, recipe.missingIngredients.size))
+                            append(stringResource(R.string.planning_to_buy, corrected.missingIngredients.size))
                         },
                         favorite = recipe.favorite,
-                        onClick = { onPickSaved(recipe) }
+                        onClick = { onPickSaved(recipe, corrected) }
                     )
                 }
                 if (matches.isEmpty() && savedSearch.isNotBlank()) {
@@ -1032,7 +1036,8 @@ private fun AddMealPickerSheet(
             if (generatedRecipes.isNotEmpty()) {
                 Text(stringResource(R.string.planning_ai_proposals), style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(6.dp))
-                generatedRecipes.forEach { recipe ->
+                generatedRecipes.forEach { rawRecipe ->
+                    val recipe = IngredientMatcher.correctRecipe(rawRecipe, pantryItems)
                     RecipePickerRow(
                         title = recipe.title,
                         subtitle = recipe.prepTimeMinutes.toString() + " min · " +
@@ -1120,6 +1125,10 @@ private fun AddMealPickerSheet(
                 Button(
                     onClick = { commitIngredient() },
                     enabled = ingredientDraft.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
+                    ),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
@@ -1288,6 +1297,10 @@ private fun AddMealPickerSheet(
                 enabled = freeTitle.isNotBlank() ||
                     freeIngredients.isNotEmpty() ||
                     ingredientDraft.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {

@@ -295,6 +295,7 @@
     <string name="ai_remove_favorite">お気に入りから削除</string>
     <string name="ai_save_favorite">お気に入りに保存</string>
     <string name="ai_send_planning">プランナーに送る</string>
+    <string name="recipe_send_to_shopping">買い物リストに送る</string>
     <string name="ai_delete_recipe">レシピを削除</string>
     <string name="ai_remove_proposal">提案を削除</string>
     <string name="ai_meal_time">時間帯</string>

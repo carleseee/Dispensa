@@ -507,6 +507,9 @@ fun AiChefTab(
                                                 onSendToPlanning = {
                                                     planningTarget = PlanningTarget(recipe, null)
                                                 },
+                                                onSendMissingToShopping = {
+                                                    onAddMissingToShopping(recipe.missingIngredients)
+                                                },
                                                 onDeleteGenerated = { onDeleteGeneratedRecipe(index) },
                                                 onDeleteSaved = null,
                                                 onEdit = null
@@ -716,6 +719,9 @@ fun AiChefTab(
                                             onSendToPlanning = {
                                                 planningTarget = PlanningTarget(mapped, saved.id)
                                             },
+                                            onSendMissingToShopping = {
+                                                onAddMissingToShopping(mapped.missingIngredients)
+                                            },
                                             onDeleteGenerated = null,
                                             onDeleteSaved = { onDeleteSavedRecipe(saved) },
                                             onEdit = { editingSavedRecipe = saved }
@@ -741,7 +747,8 @@ fun AiChefTab(
         }
     }
 
-    selectedRecipeForSheet?.let { (recipe, alreadySaved) ->
+    selectedRecipeForSheet?.let { (storedRecipe, alreadySaved) ->
+        val recipe = IngredientMatcher.correctRecipe(storedRecipe, data.items)
         RecipeDetailSheet(
             recipe = recipe,
             alreadySaved = alreadySaved,
@@ -757,12 +764,13 @@ fun AiChefTab(
     }
 
     planningTarget?.let { target ->
+        val recipe = IngredientMatcher.correctRecipe(target.recipe, data.items)
         SendToPlanningDialog(
-            recipeTitle = target.recipe.title,
+            recipeTitle = recipe.title,
             onDismiss = { planningTarget = null },
             onConfirm = { dateEpochDay, mealType ->
                 onSendToPlanning(
-                    target.recipe,
+                    recipe,
                     target.recipeId,
                     dateEpochDay,
                     mealType
@@ -921,11 +929,12 @@ private fun RecipeSummaryCard(
     onReplace: (() -> Unit)?,
     onToggleFavorite: () -> Unit,
     onSendToPlanning: () -> Unit,
+    onSendMissingToShopping: (() -> Unit)? = null,
     onDeleteGenerated: (() -> Unit)?,
     onDeleteSaved: (() -> Unit)?,
     onEdit: (() -> Unit)? = null
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
+    var actionsOpen by remember { mutableStateOf(false) }
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -935,7 +944,7 @@ private fun RecipeSummaryCard(
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onClick,
-                onLongClick = { menuExpanded = true }
+                onLongClick = { actionsOpen = true }
             )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -973,98 +982,15 @@ private fun RecipeSummaryCard(
                         )
                     }
                 } else {
-                    Box {
-                        IconButton(
-                            onClick = { menuExpanded = true },
-                            modifier = Modifier.testTag("recipe_actions")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(R.string.ai_recipe_actions),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
-                        ) {
-                            if (onReplace != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.ai_replace)) },
-                                    leadingIcon = {
-                                        Icon(Icons.Rounded.Refresh, contentDescription = null)
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onReplace()
-                                    }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (isFavorite) stringResource(R.string.ai_remove_favorite)
-                                        else stringResource(R.string.ai_save_favorite)
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = if (isFavorite) Icons.Rounded.StarBorder
-                                        else Icons.Rounded.Star,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onToggleFavorite()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.ai_send_planning)) },
-                                leadingIcon = {
-                                    Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onSendToPlanning()
-                                }
-                            )
-                            if (onEdit != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.recipe_edit)) },
-                                    leadingIcon = {
-                                        Icon(Icons.Rounded.Edit, contentDescription = null)
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onEdit()
-                                    }
-                                )
-                            }
-                            if (onDeleteSaved != null || onDeleteGenerated != null) {
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = if (onDeleteSaved != null) stringResource(R.string.ai_delete_recipe)
-                                            else stringResource(R.string.ai_remove_proposal),
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.DeleteOutline,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        if (onDeleteSaved != null) onDeleteSaved() else onDeleteGenerated?.invoke()
-                                    }
-                                )
-                            }
-                        }
+                    IconButton(
+                        onClick = { actionsOpen = true },
+                        modifier = Modifier.testTag("recipe_actions")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.ai_recipe_actions),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -1115,6 +1041,78 @@ private fun RecipeSummaryCard(
                 }
             }
         }
+    }
+
+    if (actionsOpen) {
+        ContextActionsSheet(
+            title = recipe.title,
+            subtitle = "${recipe.prepTimeMinutes} min · " +
+                stringResource(R.string.recipe_servings_short, recipe.servings),
+            icon = Icons.Rounded.Restaurant,
+            actions = buildList {
+                if (onReplace != null) {
+                    add(
+                        ContextAction(
+                            icon = Icons.Rounded.Refresh,
+                            label = stringResource(R.string.ai_replace),
+                            onClick = onReplace
+                        )
+                    )
+                }
+                add(
+                    ContextAction(
+                        icon = if (isFavorite) Icons.Rounded.StarBorder else Icons.Rounded.Star,
+                        label = stringResource(
+                            if (isFavorite) R.string.ai_remove_favorite
+                            else R.string.ai_save_favorite
+                        ),
+                        onClick = onToggleFavorite
+                    )
+                )
+                add(
+                    ContextAction(
+                        icon = Icons.Rounded.CalendarMonth,
+                        label = stringResource(R.string.ai_send_planning),
+                        onClick = onSendToPlanning
+                    )
+                )
+                if (onSendMissingToShopping != null && recipe.missingIngredients.isNotEmpty()) {
+                    add(
+                        ContextAction(
+                            icon = Icons.Rounded.AddShoppingCart,
+                            label = stringResource(R.string.recipe_send_to_shopping),
+                            onClick = onSendMissingToShopping
+                        )
+                    )
+                }
+                if (onEdit != null) {
+                    add(
+                        ContextAction(
+                            icon = Icons.Rounded.Edit,
+                            label = stringResource(R.string.recipe_edit),
+                            onClick = onEdit
+                        )
+                    )
+                }
+                if (onDeleteSaved != null || onDeleteGenerated != null) {
+                    add(
+                        ContextAction(
+                            icon = Icons.Rounded.DeleteOutline,
+                            label = stringResource(
+                                if (onDeleteSaved != null) R.string.ai_delete_recipe
+                                else R.string.ai_remove_proposal
+                            ),
+                            destructive = true,
+                            onClick = {
+                                if (onDeleteSaved != null) onDeleteSaved()
+                                else onDeleteGenerated?.invoke()
+                            }
+                        )
+                    )
+                }
+            },
+            onDismiss = { actionsOpen = false }
+        )
     }
 }
 
@@ -1230,6 +1228,10 @@ private fun SendToPlanningDialog(
             Spacer(modifier = Modifier.height(18.dp))
             Button(
                 onClick = { onConfirm(selectedDay, mealType) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1404,7 +1406,8 @@ private fun RecipeDetailSheet(
                 Button(
                     onClick = onSaveRecipe,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
                     ),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
@@ -1537,6 +1540,10 @@ private fun RecipeEditDialog(
                 Button(
                     onClick = { commitIngredient() },
                     enabled = ingredientDraft.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
+                    ),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier
@@ -1709,6 +1716,10 @@ private fun RecipeEditDialog(
                     )
                 },
                 enabled = title.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()

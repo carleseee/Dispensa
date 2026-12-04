@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,7 +48,13 @@ import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
 import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.recipeimport.ImportedRecipe
+import com.carlese.dispensa.app.ui.components.DishTypes
+import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import com.carlese.dispensa.app.ui.components.FormPopup
+import com.carlese.dispensa.app.ui.components.difficultyLabel
+import com.carlese.dispensa.app.ui.components.dishTypeLabel
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.ui.viewmodel.RecipeImportUiState
 import com.carlese.dispensa.app.util.IngredientMatcher
 
@@ -98,6 +107,10 @@ fun ImportRecipeSheet(
             Button(
                 onClick = { onAnalyze(url) },
                 enabled = url.isNotBlank() && state !is RecipeImportUiState.Loading,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -154,6 +167,7 @@ fun ImportRecipeSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ImportPreview(
     recipe: ImportedRecipe,
@@ -166,6 +180,8 @@ private fun ImportPreview(
     var stepsText by remember(recipe) { mutableStateOf(recipe.steps.joinToString("\n")) }
     var prepText by remember(recipe) { mutableStateOf(recipe.prepTimeMinutes.toString()) }
     var servingsText by remember(recipe) { mutableStateOf(recipe.servings.toString()) }
+    var difficulty by remember(recipe) { mutableStateOf(recipe.difficulty.ifBlank { "Facile" }) }
+    var dishType by remember(recipe) { mutableStateOf(recipe.dishType) }
     var showOriginal by remember(recipe) { mutableStateOf(false) }
 
     LaunchedEffect(showOriginal) {
@@ -273,6 +289,38 @@ private fun ImportPreview(
                 modifier = Modifier.weight(1f)
             )
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = stringResource(R.string.dish_type_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            DishTypes.forEach { type ->
+                DispensaFilterChip(
+                    selected = dishType == type,
+                    onClick = { dishType = if (dishType == type) "" else type },
+                    label = { Text(dishTypeLabel(type)) }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.recipe_difficulty_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Facile", "Media", "Difficile").forEach { option ->
+                DispensaFilterChip(
+                    selected = difficulty == option,
+                    onClick = { difficulty = option },
+                    label = { Text(difficultyLabel(option)) }
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = ingredientsText,
@@ -310,11 +358,11 @@ private fun ImportPreview(
                 description = recipe.description,
                 prepTimeMinutes = prepText.toIntOrNull()?.coerceIn(1, 600) ?: recipe.prepTimeMinutes,
                 servings = servingsText.toIntOrNull()?.coerceIn(1, 30) ?: recipe.servings,
-                difficulty = recipe.difficulty,
+                difficulty = difficulty,
                 availableIngredients = available,
                 missingIngredients = missing,
                 steps = steps,
-                dishType = recipe.dishType,
+                dishType = dishType,
                 sourceUrl = recipe.sourceUrl,
                 sourceName = recipe.sourceName,
                 sourceLanguage = recipe.sourceLanguage,
@@ -329,6 +377,10 @@ private fun ImportPreview(
         Button(
             onClick = { onSave(buildSuggestion(), false) },
             enabled = title.isNotBlank() && ingredientsText.isNotBlank(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = LocalDispensaAccent.current,
+                contentColor = LocalOnDispensaAccent.current
+            ),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         ) {

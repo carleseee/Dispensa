@@ -295,6 +295,7 @@
     <string name="ai_remove_favorite">Удалить из избранного</string>
     <string name="ai_save_favorite">Добавить в избранное</string>
     <string name="ai_send_planning">Отправить в планировщик</string>
+    <string name="recipe_send_to_shopping">Отправить в список покупок</string>
     <string name="ai_delete_recipe">Удалить рецепт</string>
     <string name="ai_remove_proposal">Удалить предложение</string>
     <string name="ai_meal_time">Время дня</string>

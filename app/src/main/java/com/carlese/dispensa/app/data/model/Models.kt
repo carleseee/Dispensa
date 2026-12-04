@@ -140,6 +140,26 @@ data class SavedRecipe(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+fun SavedRecipe.toSuggestion(): GeneratedRecipeSuggestion = GeneratedRecipeSuggestion(
+    title = title,
+    description = description,
+    prepTimeMinutes = prepTimeMinutes,
+    servings = servings,
+    difficulty = difficulty,
+    availableIngredients = availableIngredients,
+    missingIngredients = missingIngredients,
+    steps = steps,
+    dishType = dishType,
+    sourceUrl = sourceUrl,
+    sourceName = sourceName,
+    sourceLanguage = sourceLanguage,
+    imageUrl = imageUrl,
+    originalTitle = originalTitle,
+    originalDescription = originalDescription,
+    originalIngredients = originalIngredients,
+    originalSteps = originalSteps
+)
+
 @Keep
 @IgnoreExtraProperties
 data class PlannedMeal(

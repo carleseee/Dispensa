@@ -295,6 +295,7 @@
     <string name="ai_remove_favorite">从收藏中移除</string>
     <string name="ai_save_favorite">保存到收藏</string>
     <string name="ai_send_planning">发送到计划</string>
+    <string name="recipe_send_to_shopping">发送到购物清单</string>
     <string name="ai_delete_recipe">删除食谱</string>
     <string name="ai_remove_proposal">移除推荐</string>
     <string name="ai_meal_time">用餐时段</string>

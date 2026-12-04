@@ -302,6 +302,7 @@
     <string name="ai_remove_favorite">Remove from favourites</string>
     <string name="ai_save_favorite">Save to favourites</string>
     <string name="ai_send_planning">Send to Planning</string>
+    <string name="recipe_send_to_shopping">Send to shopping list</string>
     <string name="ai_delete_recipe">Delete recipe</string>
     <string name="ai_remove_proposal">Remove proposal</string>
     <string name="ai_meal_time">Time of day</string>

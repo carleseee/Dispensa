@@ -1381,9 +1381,15 @@ private fun MainTabContent(
                         )
                     }
                 },
-                onAddSavedRecipe = { recipe, dateEpochDay, mealType ->
+                onAddSavedRecipe = { recipe, corrected, dateEpochDay, mealType ->
                     if (activeHouse != null) {
-                        viewModel.addSavedRecipeToPlanning(activeHouse, recipe, dateEpochDay, mealType)
+                        viewModel.addRecipeToPlanning(
+                            activeHouse,
+                            corrected,
+                            recipe.id,
+                            dateEpochDay,
+                            mealType
+                        )
                     }
                 },
                 onAddFreeMeal = { title, availableIngredients, missingIngredients, dateEpochDay, mealType, dishType, prep, servings, difficulty ->

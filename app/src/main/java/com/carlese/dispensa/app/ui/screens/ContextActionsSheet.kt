@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
 
 data class ContextAction(
     val icon: ImageVector,
@@ -68,13 +69,13 @@ fun ContextActionsSheet(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                        .background(LocalDispensaAccent.current.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = LocalDispensaAccent.current
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -100,7 +101,7 @@ fun ContextActionsSheet(
                 val tint = if (action.destructive) {
                     MaterialTheme.colorScheme.error
                 } else {
-                    MaterialTheme.colorScheme.onSurface
+                    LocalDispensaAccent.current
                 }
                 Row(
                     modifier = Modifier

@@ -295,6 +295,7 @@
     <string name="ai_remove_favorite">Retirer des favoris</string>
     <string name="ai_save_favorite">Ajouter aux favoris</string>
     <string name="ai_send_planning">Envoyer au Planning</string>
+    <string name="recipe_send_to_shopping">Envoyer à la liste de courses</string>
     <string name="ai_delete_recipe">Supprimer la recette</string>
     <string name="ai_remove_proposal">Retirer la proposition</string>
     <string name="ai_meal_time">Moment de la journée</string>
