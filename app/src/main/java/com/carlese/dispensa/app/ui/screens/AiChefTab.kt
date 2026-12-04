@@ -48,11 +48,13 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -97,6 +99,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
+import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.RecipeCreateActionsSheet
@@ -736,14 +739,15 @@ fun AiChefTab(
         val recipe = IngredientMatcher.correctRecipe(storedRecipe, data.items)
         RecipeDetailSheet(
             recipe = recipe,
+            pantryItems = data.items,
             alreadySaved = alreadySaved,
             onDismiss = { selectedRecipeForSheet = null },
             onSaveRecipe = {
                 onSaveRecipe(recipe)
                 selectedRecipeForSheet = null
             },
-            onAddMissingToShopping = {
-                onAddMissingToShopping(recipe.missingIngredients)
+            onAddMissingToShopping = { missing ->
+                onAddMissingToShopping(missing)
             }
         )
     }
@@ -904,6 +908,7 @@ private data class PlanningTarget(
     val recipeId: String?
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecipeSummaryCard(
     recipe: GeneratedRecipeSuggestion,
@@ -979,15 +984,27 @@ private fun RecipeSummaryCard(
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 MetaBadge(icon = Icons.Rounded.Schedule, text = "${recipe.prepTimeMinutes} min")
                 MetaBadge(icon = Icons.Rounded.Group, text = stringResource(R.string.recipe_servings_short, recipe.servings))
                 MetaBadge(icon = Icons.Rounded.Restaurant, text = difficultyLabel(recipe.difficulty))
                 if (recipe.dishType.isNotBlank()) {
                     MetaBadge(icon = Icons.Rounded.DinnerDining, text = dishTypeLabel(recipe.dishType))
+                }
+                if (recipe.sourceLanguage.isNotBlank()) {
+                    MetaBadge(
+                        icon = Icons.Rounded.Language,
+                        text = recipe.sourceLanguage.uppercase()
+                    )
+                }
+                if (recipe.originalTitle.isNotBlank()) {
+                    MetaBadge(
+                        icon = Icons.Rounded.Translate,
+                        text = stringResource(R.string.recipe_translated_badge)
+                    )
                 }
             }
 
@@ -1222,17 +1239,36 @@ private fun SendToPlanningDialog(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun RecipeDetailSheet(
     recipe: GeneratedRecipeSuggestion,
+    pantryItems: List<PantryItem>,
     alreadySaved: Boolean,
     onDismiss: () -> Unit,
     onSaveRecipe: () -> Unit,
-    onAddMissingToShopping: () -> Unit
+    onAddMissingToShopping: (List<String>) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
+    var showOriginal by remember(recipe) { mutableStateOf(false) }
+    val hasOriginal = recipe.originalTitle.isNotBlank()
+    val displayTitle = if (showOriginal) recipe.originalTitle.ifBlank { recipe.title } else recipe.title
+    val displayDescription = if (showOriginal) {
+        recipe.originalDescription.ifBlank { recipe.description }
+    } else {
+        recipe.description
+    }
+    val (displayAvailable, displayMissing) = if (showOriginal && recipe.originalIngredients.isNotEmpty()) {
+        IngredientMatcher.classify(recipe.originalIngredients, pantryItems)
+    } else {
+        recipe.availableIngredients to recipe.missingIngredients
+    }
+    val displaySteps = if (showOriginal) {
+        recipe.originalSteps.ifEmpty { recipe.steps }
+    } else {
+        recipe.steps
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1253,7 +1289,7 @@ private fun RecipeDetailSheet(
                 verticalAlignment = Alignment.Top
             ) {
                 Text(
-                    text = recipe.title,
+                    text = displayTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f)
                 )
@@ -1276,19 +1312,44 @@ private fun RecipeDetailSheet(
                 }
             }
 
-            if (recipe.description.isNotBlank()) {
+            if (hasOriginal) {
+                TextButton(onClick = { showOriginal = !showOriginal }) {
+                    Icon(Icons.Rounded.Translate, contentDescription = null)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        stringResource(
+                            if (showOriginal) R.string.recipe_import_show_translation
+                            else R.string.recipe_import_show_original
+                        )
+                    )
+                }
+            }
+
+            if (displayDescription.isNotBlank()) {
                 Text(
-                    text = recipe.description,
+                    text = displayDescription,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(10.dp))
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 MetaBadge(Icons.Rounded.Schedule, "${recipe.prepTimeMinutes} min")
                 MetaBadge(Icons.Rounded.Group, stringResource(R.string.planning_servings, recipe.servings))
                 MetaBadge(Icons.Rounded.Restaurant, difficultyLabel(recipe.difficulty))
+                if (recipe.sourceLanguage.isNotBlank()) {
+                    MetaBadge(Icons.Rounded.Language, recipe.sourceLanguage.uppercase())
+                }
+                if (hasOriginal && !showOriginal) {
+                    MetaBadge(
+                        Icons.Rounded.Translate,
+                        stringResource(R.string.recipe_translated_badge)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -1298,7 +1359,7 @@ private fun RecipeDetailSheet(
                 color = FreshGreen
             )
             Spacer(modifier = Modifier.height(6.dp))
-            recipe.availableIngredients.forEach { ing ->
+            displayAvailable.forEach { ing ->
                 Row(
                     modifier = Modifier.padding(vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -1314,7 +1375,7 @@ private fun RecipeDetailSheet(
                 }
             }
 
-            if (recipe.missingIngredients.isNotEmpty()) {
+            if (displayMissing.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
                     text = stringResource(R.string.ai_ingredients_missing),
@@ -1322,7 +1383,7 @@ private fun RecipeDetailSheet(
                     color = MaterialTheme.colorScheme.secondary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                recipe.missingIngredients.forEach { ing ->
+                displayMissing.forEach { ing ->
                     Text(
                         text = "• $ing",
                         style = MaterialTheme.typography.bodyMedium,
@@ -1331,7 +1392,7 @@ private fun RecipeDetailSheet(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
-                    onClick = { onAddMissingToShopping(); onDismiss() },
+                    onClick = { onAddMissingToShopping(displayMissing); onDismiss() },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = LocalDispensaAccent.current,
                         contentColor = LocalOnDispensaAccent.current
@@ -1358,7 +1419,7 @@ private fun RecipeDetailSheet(
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(modifier = Modifier.height(8.dp))
-            recipe.steps.forEachIndexed { index, step ->
+            displaySteps.forEachIndexed { index, step ->
                 Row(
                     modifier = Modifier.padding(vertical = 5.dp),
                     verticalAlignment = Alignment.Top

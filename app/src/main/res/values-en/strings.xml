@@ -453,6 +453,7 @@
     <string name="recipe_import_open_source">Open source</string>
     <string name="recipe_import_show_original">Show original</string>
     <string name="recipe_import_show_translation">Show translation</string>
+    <string name="recipe_translated_badge">Translated</string>
     <string name="recipe_import_steps_missing">The method isn\'t available on the public page. Open Cookidoo or paste the steps.</string>
     <string name="recipe_import_ingredients">Ingredients (one per line)</string>
     <string name="recipe_import_steps">Steps (one per line)</string>

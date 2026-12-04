@@ -15,6 +15,7 @@ Recipe import release: share a link from a browser or Cookidoo and turn it into 
 - **Favourites removed**: generated recipes are saved directly to personal recipes, without a separate favourites list.
 - **Quantities and units**: quantity/unit/name extraction, unit aliases, duplicate merging, metric conversions and kitchen fractions (`1/4`, `1/2`, `1 1/2`).
 - **Recipe actions**: long-press now opens the standard bottom-sheet menu, with accent styling and **Send to shopping list** for missing ingredients.
+- **Language and original text**: imported recipe cards show the source language and a **Translated** badge; the detail sheet can switch between the translation and the original text.
 - **Import preview**: adjust dish type and difficulty before saving.
 - **Language detection and translation** to the app language for signed-in users, preserving the original text.
 - **Undo** deletion for recipes and storage spaces.

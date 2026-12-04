@@ -446,6 +446,7 @@
     <string name="recipe_import_open_source">ソースを開く</string>
     <string name="recipe_import_show_original">原文を表示</string>
     <string name="recipe_import_show_translation">翻訳を表示</string>
+    <string name="recipe_translated_badge">翻訳済み</string>
     <string name="recipe_import_steps_missing">公開ページでは手順を利用できません。Cookidoo を開くか、手順を貼り付けてください。</string>
     <string name="recipe_import_ingredients">材料（1行に1つ）</string>
     <string name="recipe_import_steps">手順（1行に1ステップ）</string>

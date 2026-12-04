@@ -446,6 +446,7 @@
     <string name="recipe_import_open_source">打开来源</string>
     <string name="recipe_import_show_original">显示原文</string>
     <string name="recipe_import_show_translation">显示翻译</string>
+    <string name="recipe_translated_badge">已翻译</string>
     <string name="recipe_import_steps_missing">公开页面不提供制作步骤。请打开 Cookidoo 或粘贴步骤。</string>
     <string name="recipe_import_ingredients">食材（每行一个）</string>
     <string name="recipe_import_steps">步骤（每行一步）</string>

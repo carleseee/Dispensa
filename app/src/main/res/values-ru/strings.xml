@@ -446,6 +446,7 @@
     <string name="recipe_import_open_source">Открыть источник</string>
     <string name="recipe_import_show_original">Показать оригинал</string>
     <string name="recipe_import_show_translation">Показать перевод</string>
+    <string name="recipe_translated_badge">Переведено</string>
     <string name="recipe_import_steps_missing">Способ приготовления недоступен на публичной странице. Откройте Cookidoo или вставьте шаги.</string>
     <string name="recipe_import_ingredients">Ингредиенты (по одному в строке)</string>
     <string name="recipe_import_steps">Приготовление (один шаг в строке)</string>

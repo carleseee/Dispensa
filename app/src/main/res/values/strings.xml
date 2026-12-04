@@ -454,6 +454,7 @@
     <string name="recipe_import_open_source">Apri fonte</string>
     <string name="recipe_import_show_original">Mostra originale</string>
     <string name="recipe_import_show_translation">Mostra traduzione</string>
+    <string name="recipe_translated_badge">Tradotta</string>
     <string name="recipe_import_steps_missing">Il procedimento non è disponibile nella pagina pubblica. Apri Cookidoo o incolla i passi.</string>
     <string name="recipe_import_ingredients">Ingredienti (uno per riga)</string>
     <string name="recipe_import_steps">Procedimento (un passo per riga)</string>

@@ -446,6 +446,7 @@
     <string name="recipe_import_open_source">Quelle öffnen</string>
     <string name="recipe_import_show_original">Original anzeigen</string>
     <string name="recipe_import_show_translation">Übersetzung anzeigen</string>
+    <string name="recipe_translated_badge">Übersetzt</string>
     <string name="recipe_import_steps_missing">Die Zubereitung ist auf der öffentlichen Seite nicht verfügbar. Öffne Cookidoo oder füge die Schritte ein.</string>
     <string name="recipe_import_ingredients">Zutaten (eine pro Zeile)</string>
     <string name="recipe_import_steps">Zubereitung (ein Schritt pro Zeile)</string>
