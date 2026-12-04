@@ -2,7 +2,6 @@ package com.carlese.dispensa.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -68,7 +67,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -1332,12 +1330,12 @@ private fun RecipeDetailSheet(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(
+                Button(
                     onClick = { onAddMissingToShopping(); onDismiss() },
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = LocalDispensaAccent.current
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
                     ),
-                    border = BorderStroke(1.dp, LocalDispensaAccent.current),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier

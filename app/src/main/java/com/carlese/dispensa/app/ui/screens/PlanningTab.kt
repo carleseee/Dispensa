@@ -1453,12 +1453,12 @@ private fun PlannedMealDetailSheet(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(
+                Button(
                     onClick = { onAddMissingToShopping(meal.missingIngredients); onDismiss() },
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = LocalDispensaAccent.current
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
                     ),
-                    border = BorderStroke(1.dp, LocalDispensaAccent.current),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier
