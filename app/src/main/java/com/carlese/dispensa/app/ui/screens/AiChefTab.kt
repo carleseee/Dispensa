@@ -103,6 +103,7 @@ import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
 import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.SavedRecipe
+import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.RecipeCreateActionsSheet
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
@@ -152,7 +153,7 @@ fun AiChefTab(
     onSendToPlanning: (GeneratedRecipeSuggestion, String?, Long, String) -> Unit,
     onAddMissingToShopping: (List<String>) -> Unit,
     onDeleteGeneratedRecipe: (Int) -> Unit,
-    onDeleteSavedRecipe: (SavedRecipe) -> Unit,
+    onDeleteSavedRecipe: (SavedRecipe, List<String>) -> Unit,
     onUpdateSavedRecipe: (SavedRecipe, String, List<String>, List<String>, Int, Int, String, String) -> Unit,
     onCreateRecipe: (String, List<String>, List<String>, Int, Int, String, String) -> Unit
 ) {
@@ -176,6 +177,7 @@ fun AiChefTab(
     var savedSectionExpanded by remember { mutableStateOf(true) }
     var aiSectionExpanded by remember { mutableStateOf(true) }
     var editingSavedRecipe by remember { mutableStateOf<SavedRecipe?>(null) }
+    var deletingSavedRecipe by remember { mutableStateOf<SavedRecipe?>(null) }
     var creatingRecipe by remember { mutableStateOf(false) }
     var showChefAi by remember { mutableStateOf(false) }
     var showRecipeActions by rememberSaveable { mutableStateOf(false) }
@@ -691,7 +693,7 @@ fun AiChefTab(
                                 val mapped = IngredientMatcher.correctRecipe(mappedRaw, data.items)
                                 key(saved.id) {
                                     SwipeActionRow(
-                                        onSwipeStartToEnd = { onDeleteSavedRecipe(saved) },
+                                        onSwipeStartToEnd = { deletingSavedRecipe = saved },
                                         onSwipeEndToStart = {
                                             planningTarget = PlanningTarget(mapped, saved.id)
                                         },
@@ -713,7 +715,7 @@ fun AiChefTab(
                                                 onAddMissingToShopping(mapped.missingIngredients)
                                             },
                                             onDeleteGenerated = null,
-                                            onDeleteSaved = { onDeleteSavedRecipe(saved) },
+                                            onDeleteSaved = { deletingSavedRecipe = saved },
                                             onEdit = { editingSavedRecipe = saved }
                                         )
                                     }
@@ -833,6 +835,90 @@ fun AiChefTab(
             }
         )
     }
+
+    deletingSavedRecipe?.let { recipe ->
+        val associated = associatedShoppingItems(recipe, data.shoppingItems)
+        DeleteSavedRecipeDialog(
+            recipeTitle = recipe.title,
+            associatedCount = associated.size,
+            onDismiss = { deletingSavedRecipe = null },
+            onDelete = { removeIngredients ->
+                onDeleteSavedRecipe(
+                    recipe,
+                    if (removeIngredients) associated.map { it.id } else emptyList()
+                )
+                deletingSavedRecipe = null
+            }
+        )
+    }
+}
+
+private fun associatedShoppingItems(
+    recipe: SavedRecipe,
+    shoppingItems: List<ShoppingItem>
+): List<ShoppingItem> {
+    val keys = (recipe.missingIngredients + recipe.originalIngredients)
+        .map { IngredientMatcher.canonicalName(it) }
+        .filter { it.isNotBlank() }
+        .toSet()
+    if (keys.isEmpty()) return emptyList()
+    return shoppingItems.filter { item ->
+        item.sourceReason == "AI_RECIPE" &&
+            IngredientMatcher.canonicalName(item.name) in keys
+    }
+}
+
+@Composable
+private fun DeleteSavedRecipeDialog(
+    recipeTitle: String,
+    associatedCount: Int,
+    onDismiss: () -> Unit,
+    onDelete: (removeIngredients: Boolean) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.recipe_delete_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(recipeTitle, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (associatedCount > 0) {
+                        stringResource(R.string.recipe_delete_message, associatedCount)
+                    } else {
+                        stringResource(R.string.recipe_delete_no_shopping)
+                    }
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onDelete(associatedCount > 0) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Text(
+                    stringResource(
+                        if (associatedCount > 0) R.string.recipe_delete_with_shopping
+                        else R.string.action_delete
+                    )
+                )
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.update_cancel))
+                }
+                if (associatedCount > 0) {
+                    TextButton(onClick = { onDelete(false) }) {
+                        Text(stringResource(R.string.recipe_delete_only))
+                    }
+                }
+            }
+        }
+    )
 }
 
 @Composable

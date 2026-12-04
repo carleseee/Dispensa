@@ -19,7 +19,9 @@ Recipe import release: share a link from a browser or Cookidoo and turn it into 
 - **Form actions**: save and confirm buttons inside FAB sheets use the theme accent; the pantry add form uses **+ Aggiungi**.
 - **Section colours**: brighter drawer palette with yellow, fuchsia, blue, red and green tiles.
 - **Spaces card**: removed the duplicate add action from the spaces box; the FAB remains the single entry point.
-- **Import preview**: adjust dish type and difficulty before saving.
+- **Shopping list**: recipe-sourced chips now read **Ricette** instead of “Ricetta AI”.
+- **Recipe deletion**: asks whether to remove the shopping ingredients associated with the recipe.
+- **Import preview**: adjust dish type and difficulty before saving; the second action is **Salva e aggiungi alla lista della spesa**.
 - **Language detection and translation** to the app language for signed-in users, preserving the original text.
 - **Undo** deletion for recipes and storage spaces.
 - Version **1.2.0** (`versionCode 3`), same package and signature as 1.1.0.

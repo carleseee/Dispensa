@@ -131,7 +131,7 @@
     <string name="shopping_remove_from_list">Rimuovi dalla lista</string>
     <string name="shopping_example_product">Es. Parmigiano</string>
     <string name="shopping_source_low_stock">Scorta bassa</string>
-    <string name="shopping_source_ai_recipe">Ricetta AI</string>
+    <string name="shopping_source_ai_recipe">Ricette</string>
     <string name="shopping_source_pantry">Da dispensa</string>
     <string name="shopping_mark_bought">Segna come acquistato</string>
     <string name="shopping_deselect">Deseleziona</string>
@@ -459,6 +459,11 @@
     <string name="recipe_import_ingredients">Ingredienti (uno per riga)</string>
     <string name="recipe_import_steps">Procedimento (un passo per riga)</string>
     <string name="recipe_import_save">Salva</string>
-    <string name="recipe_import_save_add_missing">Salva e aggiungi mancanti</string>
+    <string name="recipe_import_save_add_missing">Salva e aggiungi alla lista della spesa</string>
+    <string name="recipe_delete_title">Eliminare la ricetta?</string>
+    <string name="recipe_delete_message">Vuoi rimuovere anche i %1$d ingredienti associati dalla lista della spesa?</string>
+    <string name="recipe_delete_no_shopping">Nessun ingrediente associato nella lista della spesa.</string>
+    <string name="recipe_delete_with_shopping">Elimina anche gli ingredienti</string>
+    <string name="recipe_delete_only">Elimina solo ricetta</string>
     <string name="recipe_new">Nuova ricetta</string>
 </resources>

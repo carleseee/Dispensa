@@ -123,7 +123,7 @@
     <string name="shopping_remove_from_list">Von der Liste entfernen</string>
     <string name="shopping_example_product">Z. B. Parmesan</string>
     <string name="shopping_source_low_stock">Geringer Bestand</string>
-    <string name="shopping_source_ai_recipe">KI-Rezept</string>
+    <string name="shopping_source_ai_recipe">Rezepte</string>
     <string name="shopping_source_pantry">Aus der Speisekammer</string>
     <string name="shopping_mark_bought">Als gekauft markieren</string>
     <string name="shopping_deselect">Abwählen</string>
@@ -451,7 +451,12 @@
     <string name="recipe_import_ingredients">Zutaten (eine pro Zeile)</string>
     <string name="recipe_import_steps">Zubereitung (ein Schritt pro Zeile)</string>
     <string name="recipe_import_save">Speichern</string>
-    <string name="recipe_import_save_add_missing">Speichern und Fehlende hinzufügen</string>
+    <string name="recipe_import_save_add_missing">Speichern und zur Einkaufsliste hinzufügen</string>
+    <string name="recipe_delete_title">Rezept löschen?</string>
+    <string name="recipe_delete_message">Möchtest du auch die %1$d zugehörigen Zutaten von der Einkaufsliste entfernen?</string>
+    <string name="recipe_delete_no_shopping">Keine zugehörigen Zutaten in der Einkaufsliste.</string>
+    <string name="recipe_delete_with_shopping">Zutaten ebenfalls löschen</string>
+    <string name="recipe_delete_only">Nur Rezept löschen</string>
     <string name="recipe_new">Neues Rezept</string>
     <string name="drawer_sections">Bereiche</string>
     <string name="drawer_open_sections">Bereiche öffnen</string>

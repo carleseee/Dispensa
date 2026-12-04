@@ -123,7 +123,7 @@
     <string name="shopping_remove_from_list">Удалить из списка</string>
     <string name="shopping_example_product">Напр. Пармезан</string>
     <string name="shopping_source_low_stock">Мало на складе</string>
-    <string name="shopping_source_ai_recipe">AI-рецепт</string>
+    <string name="shopping_source_ai_recipe">Рецепты</string>
     <string name="shopping_source_pantry">Из кладовой</string>
     <string name="shopping_mark_bought">Отметить как купленное</string>
     <string name="shopping_deselect">Снять отметку</string>
@@ -451,7 +451,12 @@
     <string name="recipe_import_ingredients">Ингредиенты (по одному в строке)</string>
     <string name="recipe_import_steps">Приготовление (один шаг в строке)</string>
     <string name="recipe_import_save">Сохранить</string>
-    <string name="recipe_import_save_add_missing">Сохранить и добавить недостающие</string>
+    <string name="recipe_import_save_add_missing">Сохранить и добавить в список покупок</string>
+    <string name="recipe_delete_title">Удалить рецепт?</string>
+    <string name="recipe_delete_message">Удалить также %1$d связанных ингредиентов из списка покупок?</string>
+    <string name="recipe_delete_no_shopping">В списке покупок нет связанных ингредиентов.</string>
+    <string name="recipe_delete_with_shopping">Удалить и ингредиенты</string>
+    <string name="recipe_delete_only">Удалить только рецепт</string>
     <string name="recipe_new">Новый рецепт</string>
     <string name="drawer_sections">Разделы</string>
     <string name="drawer_open_sections">Открыть разделы</string>

@@ -1339,8 +1339,10 @@ private fun MainTabContent(
                         )
                     }
                 },
-                onDeleteSavedRecipe = { saved ->
-                    if (activeHouse != null) viewModel.deleteSavedRecipe(activeHouse, saved.id)
+                onDeleteSavedRecipe = { saved, shoppingItemIds ->
+                    if (activeHouse != null) {
+                        viewModel.deleteSavedRecipe(activeHouse, saved.id, shoppingItemIds)
+                    }
                 },
                 onUpdateSavedRecipe = { saved, title, available, missing, prep, servings, difficulty, dishType ->
                     if (activeHouse != null) {

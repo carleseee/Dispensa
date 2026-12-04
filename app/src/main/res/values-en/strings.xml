@@ -130,7 +130,7 @@
     <string name="shopping_remove_from_list">Remove from list</string>
     <string name="shopping_example_product">E.g. Parmesan</string>
     <string name="shopping_source_low_stock">Low stock</string>
-    <string name="shopping_source_ai_recipe">AI recipe</string>
+    <string name="shopping_source_ai_recipe">Recipes</string>
     <string name="shopping_source_pantry">From pantry</string>
     <string name="shopping_mark_bought">Mark as bought</string>
     <string name="shopping_deselect">Deselect</string>
@@ -458,6 +458,11 @@
     <string name="recipe_import_ingredients">Ingredients (one per line)</string>
     <string name="recipe_import_steps">Steps (one per line)</string>
     <string name="recipe_import_save">Save</string>
-    <string name="recipe_import_save_add_missing">Save and add missing</string>
+    <string name="recipe_import_save_add_missing">Save and add to shopping list</string>
+    <string name="recipe_delete_title">Delete recipe?</string>
+    <string name="recipe_delete_message">Do you also want to remove the %1$d associated shopping items?</string>
+    <string name="recipe_delete_no_shopping">No associated shopping items.</string>
+    <string name="recipe_delete_with_shopping">Delete ingredients too</string>
+    <string name="recipe_delete_only">Delete recipe only</string>
     <string name="recipe_new">New recipe</string>
 </resources>

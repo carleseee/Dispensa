@@ -123,7 +123,7 @@
     <string name="shopping_remove_from_list">Quitar de la lista</string>
     <string name="shopping_example_product">Ej. Parmesano</string>
     <string name="shopping_source_low_stock">Stock bajo</string>
-    <string name="shopping_source_ai_recipe">Receta AI</string>
+    <string name="shopping_source_ai_recipe">Recetas</string>
     <string name="shopping_source_pantry">De la despensa</string>
     <string name="shopping_mark_bought">Marcar como comprado</string>
     <string name="shopping_deselect">Deseleccionar</string>
@@ -451,7 +451,12 @@
     <string name="recipe_import_ingredients">Ingredientes (uno por línea)</string>
     <string name="recipe_import_steps">Procedimiento (un paso por línea)</string>
     <string name="recipe_import_save">Guardar</string>
-    <string name="recipe_import_save_add_missing">Guardar y añadir faltantes</string>
+    <string name="recipe_import_save_add_missing">Guardar y añadir a la lista de la compra</string>
+    <string name="recipe_delete_title">¿Eliminar la receta?</string>
+    <string name="recipe_delete_message">¿Quieres eliminar también los %1$d ingredientes asociados de la lista de la compra?</string>
+    <string name="recipe_delete_no_shopping">No hay ingredientes asociados en la lista de la compra.</string>
+    <string name="recipe_delete_with_shopping">Eliminar también los ingredientes</string>
+    <string name="recipe_delete_only">Eliminar solo la receta</string>
     <string name="recipe_new">Nueva receta</string>
     <string name="drawer_sections">Secciones</string>
     <string name="drawer_open_sections">Abrir secciones</string>

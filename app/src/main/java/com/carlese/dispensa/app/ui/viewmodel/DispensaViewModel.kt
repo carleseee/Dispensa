@@ -88,7 +88,11 @@ data class SmartShoppingSuggestion(
 sealed interface PendingUndo {
     data class Pantry(val house: House, val item: PantryItem) : PendingUndo
     data class Shopping(val house: House, val item: ShoppingItem) : PendingUndo
-    data class Recipe(val house: House, val recipe: SavedRecipe) : PendingUndo
+    data class Recipe(
+        val house: House,
+        val recipe: SavedRecipe,
+        val shoppingItemIds: List<String> = emptyList()
+    ) : PendingUndo
     data class Space(
         val house: House,
         val space: StorageSpace,
@@ -920,7 +924,10 @@ class DispensaViewModel(
         when (pending) {
             is PendingUndo.Pantry -> _hiddenItemIds.update { it - pending.item.id }
             is PendingUndo.Shopping -> _hiddenItemIds.update { it - pending.item.id }
-            is PendingUndo.Recipe -> _hiddenRecipeIds.update { it - pending.recipe.id }
+            is PendingUndo.Recipe -> {
+                _hiddenRecipeIds.update { it - pending.recipe.id }
+                _hiddenItemIds.update { it - pending.shoppingItemIds.toSet() }
+            }
             is PendingUndo.Space -> {
                 _hiddenSpaceIds.update { it - pending.space.id }
                 _hiddenItemIds.update { it - pending.itemIds.toSet() }
@@ -935,8 +942,20 @@ class DispensaViewModel(
                     repository.deletePantryItem(pending.house.id, pending.item.id)
                 is PendingUndo.Shopping ->
                     repository.deleteShoppingItem(pending.house.id, pending.item.id)
-                is PendingUndo.Recipe ->
-                    repository.deleteSavedRecipe(pending.house.id, pending.recipe.id)
+                is PendingUndo.Recipe -> {
+                    val recipeResult = repository.deleteSavedRecipe(
+                        pending.house.id,
+                        pending.recipe.id
+                    )
+                    if (recipeResult.isSuccess && pending.shoppingItemIds.isNotEmpty()) {
+                        repository.deleteShoppingItems(
+                            pending.house.id,
+                            pending.shoppingItemIds
+                        )
+                    } else {
+                        recipeResult
+                    }
+                }
                 is PendingUndo.Space ->
                     repository.reassignSpaceAndDelete(
                         pending.house.id,
@@ -952,7 +971,10 @@ class DispensaViewModel(
             when (pending) {
                 is PendingUndo.Pantry -> _hiddenItemIds.update { it - pending.item.id }
                 is PendingUndo.Shopping -> _hiddenItemIds.update { it - pending.item.id }
-                is PendingUndo.Recipe -> _hiddenRecipeIds.update { it - pending.recipe.id }
+                is PendingUndo.Recipe -> {
+                    _hiddenRecipeIds.update { it - pending.recipe.id }
+                    _hiddenItemIds.update { it - pending.shoppingItemIds.toSet() }
+                }
                 is PendingUndo.Space -> {
                     _hiddenSpaceIds.update { it - pending.space.id }
                     _hiddenItemIds.update { it - pending.itemIds.toSet() }
@@ -1338,12 +1360,19 @@ class DispensaViewModel(
         steps = recipe.steps
     )
 
-    fun deleteSavedRecipe(house: House, recipeId: String) {
+    fun deleteSavedRecipe(
+        house: House,
+        recipeId: String,
+        shoppingItemIds: List<String> = emptyList()
+    ) {
         val recipe = latestSavedRecipes.firstOrNull { it.id == recipeId } ?: return
         _hiddenRecipeIds.update { it + recipeId }
+        if (shoppingItemIds.isNotEmpty()) {
+            _hiddenItemIds.update { it + shoppingItemIds }
+        }
         _pendingUndo.value = PendingDeleteEvent(
             id = ++deleteEventSequence,
-            pending = PendingUndo.Recipe(house, recipe)
+            pending = PendingUndo.Recipe(house, recipe, shoppingItemIds)
         )
     }
 
