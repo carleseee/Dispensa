@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -66,6 +67,8 @@ import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
 import com.carlese.dispensa.app.ui.components.productEmojiFor
 import com.carlese.dispensa.app.ui.components.spaceDefaultName
 import com.carlese.dispensa.app.ui.components.spaceIconFor
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.util.ProductNameShortener
 import com.carlese.dispensa.app.util.Units
 import com.carlese.dispensa.app.util.DateUtils
@@ -712,6 +715,10 @@ fun ProductFormSheet(
                     onSave(newItem)
                 },
                 enabled = name.trim().isNotEmpty() && spaceId.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
                 shape = RoundedCornerShape(16.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 modifier = Modifier

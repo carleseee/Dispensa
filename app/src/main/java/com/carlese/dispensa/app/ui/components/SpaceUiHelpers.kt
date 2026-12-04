@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.WineBar
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +45,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.carlese.dispensa.app.R
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -296,6 +299,10 @@ fun AddSpaceDialog(
                     )
                 },
                 enabled = name.trim().isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()

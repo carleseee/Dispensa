@@ -858,7 +858,11 @@ fun HouseTab(
                         onCreateHouse(newHouseName.trim())
                         showCreateHouseDialog = false
                     },
-                    enabled = newHouseName.trim().isNotEmpty()
+                    enabled = newHouseName.trim().isNotEmpty(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
+                    )
                 ) {
                     Text(stringResource(R.string.action_create))
                 }
@@ -900,7 +904,11 @@ fun HouseTab(
                         onRenameHouse(activeHouse, updatedName.trim())
                         showRenameDialog = false
                     },
-                    enabled = updatedName.trim().isNotEmpty()
+                    enabled = updatedName.trim().isNotEmpty(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
+                    )
                 ) {
                     Text(stringResource(R.string.action_save))
                 }
@@ -1143,7 +1151,11 @@ fun HouseTab(
                             renamingMember = null
                         }
                     },
-                    enabled = newName.trim().isNotEmpty()
+                    enabled = newName.trim().isNotEmpty(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
+                    )
                 ) {
                     Text("Salva")
                 }

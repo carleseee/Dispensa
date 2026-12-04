@@ -378,6 +378,10 @@ fun PlanningTab(
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
                             onClick = { onAddMissingToShopping(missingForPeriod) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LocalDispensaAccent.current,
+                                contentColor = LocalOnDispensaAccent.current
+                            ),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {

@@ -26,7 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -387,9 +386,13 @@ private fun ImportPreview(
             Text(stringResource(R.string.recipe_import_save))
         }
         Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(
+        Button(
             onClick = { onSave(buildSuggestion(), true) },
             enabled = title.isNotBlank() && ingredientsText.isNotBlank(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = LocalDispensaAccent.current,
+                contentColor = LocalOnDispensaAccent.current
+            ),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         ) {

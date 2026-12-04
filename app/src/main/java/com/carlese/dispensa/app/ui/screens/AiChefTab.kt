@@ -56,6 +56,8 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -1313,16 +1315,30 @@ private fun RecipeDetailSheet(
             }
 
             if (hasOriginal) {
-                TextButton(onClick = { showOriginal = !showOriginal }) {
-                    Icon(Icons.Rounded.Translate, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        stringResource(
-                            if (showOriginal) R.string.recipe_import_show_translation
-                            else R.string.recipe_import_show_original
+                AssistChip(
+                    onClick = { showOriginal = !showOriginal },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (showOriginal) R.string.recipe_import_show_translation
+                                else R.string.recipe_import_show_original
+                            )
                         )
-                    )
-                }
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = LocalDispensaAccent.current,
+                        labelColor = LocalOnDispensaAccent.current,
+                        leadingIconContentColor = LocalOnDispensaAccent.current
+                    ),
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
             }
 
             if (displayDescription.isNotBlank()) {

@@ -99,6 +99,8 @@ import com.carlese.dispensa.app.ui.components.spaceIconFor
 import com.carlese.dispensa.app.ui.components.formatQty
 import com.carlese.dispensa.app.util.Units
 import com.carlese.dispensa.app.ui.theme.FreshGreen
+import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
+import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.ui.viewmodel.SmartShoppingSuggestion
 import com.carlese.dispensa.app.ui.components.TabHeaderCard
@@ -778,6 +780,10 @@ private fun ShoppingAddDialog(
                         )
                     },
                     enabled = name.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LocalDispensaAccent.current,
+                        contentColor = LocalOnDispensaAccent.current
+                    ),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -1218,6 +1224,10 @@ private fun ShoppingItemEditDialog(
                     )
                 },
                 enabled = name.trim().isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
