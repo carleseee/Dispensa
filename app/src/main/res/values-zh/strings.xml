@@ -452,11 +452,11 @@
     <string name="recipe_import_steps">步骤（每行一步）</string>
     <string name="recipe_import_save">保存</string>
     <string name="recipe_import_save_add_missing">保存并添加到购物清单</string>
-    <string name="recipe_delete_title">删除食谱？</string>
+    <string name="recipe_delete_title">要删除什么？</string>
     <string name="recipe_delete_message">是否同时从购物清单中删除 %1$d 个相关食材？</string>
     <string name="recipe_delete_no_shopping">购物清单中没有相关食材。</string>
-    <string name="recipe_delete_with_shopping">同时删除食材</string>
-    <string name="recipe_delete_only">仅删除食谱</string>
+    <string name="recipe_delete_with_shopping">食谱 + 食材（清单）</string>
+    <string name="recipe_delete_only">仅食谱</string>
     <string name="recipe_new">新食谱</string>
     <string name="drawer_sections">分区</string>
     <string name="drawer_open_sections">打开分区</string>

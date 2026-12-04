@@ -452,11 +452,11 @@
     <string name="recipe_import_steps">Приготовление (один шаг в строке)</string>
     <string name="recipe_import_save">Сохранить</string>
     <string name="recipe_import_save_add_missing">Сохранить и добавить в список покупок</string>
-    <string name="recipe_delete_title">Удалить рецепт?</string>
+    <string name="recipe_delete_title">Что удалить?</string>
     <string name="recipe_delete_message">Удалить также %1$d связанных ингредиентов из списка покупок?</string>
     <string name="recipe_delete_no_shopping">В списке покупок нет связанных ингредиентов.</string>
-    <string name="recipe_delete_with_shopping">Удалить и ингредиенты</string>
-    <string name="recipe_delete_only">Удалить только рецепт</string>
+    <string name="recipe_delete_with_shopping">Рецепт + ингредиенты (список)</string>
+    <string name="recipe_delete_only">Только рецепт</string>
     <string name="recipe_new">Новый рецепт</string>
     <string name="drawer_sections">Разделы</string>
     <string name="drawer_open_sections">Открыть разделы</string>

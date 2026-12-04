@@ -460,10 +460,10 @@
     <string name="recipe_import_steps">Procedimento (un passo per riga)</string>
     <string name="recipe_import_save">Salva</string>
     <string name="recipe_import_save_add_missing">Salva e aggiungi alla lista della spesa</string>
-    <string name="recipe_delete_title">Eliminare la ricetta?</string>
+    <string name="recipe_delete_title">Cosa vuoi eliminare?</string>
     <string name="recipe_delete_message">Vuoi rimuovere anche i %1$d ingredienti associati dalla lista della spesa?</string>
     <string name="recipe_delete_no_shopping">Nessun ingrediente associato nella lista della spesa.</string>
-    <string name="recipe_delete_with_shopping">Elimina anche gli ingredienti</string>
-    <string name="recipe_delete_only">Elimina solo ricetta</string>
+    <string name="recipe_delete_with_shopping">Ricetta + Ingredienti (Lista)</string>
+    <string name="recipe_delete_only">Solo ricetta</string>
     <string name="recipe_new">Nuova ricetta</string>
 </resources>

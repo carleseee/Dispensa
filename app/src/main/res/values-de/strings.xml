@@ -452,11 +452,11 @@
     <string name="recipe_import_steps">Zubereitung (ein Schritt pro Zeile)</string>
     <string name="recipe_import_save">Speichern</string>
     <string name="recipe_import_save_add_missing">Speichern und zur Einkaufsliste hinzufügen</string>
-    <string name="recipe_delete_title">Rezept löschen?</string>
+    <string name="recipe_delete_title">Was möchtest du löschen?</string>
     <string name="recipe_delete_message">Möchtest du auch die %1$d zugehörigen Zutaten von der Einkaufsliste entfernen?</string>
     <string name="recipe_delete_no_shopping">Keine zugehörigen Zutaten in der Einkaufsliste.</string>
-    <string name="recipe_delete_with_shopping">Zutaten ebenfalls löschen</string>
-    <string name="recipe_delete_only">Nur Rezept löschen</string>
+    <string name="recipe_delete_with_shopping">Rezept + Zutaten (Liste)</string>
+    <string name="recipe_delete_only">Nur Rezept</string>
     <string name="recipe_new">Neues Rezept</string>
     <string name="drawer_sections">Bereiche</string>
     <string name="drawer_open_sections">Bereiche öffnen</string>

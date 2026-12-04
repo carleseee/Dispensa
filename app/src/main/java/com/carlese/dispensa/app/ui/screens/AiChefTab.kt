@@ -97,6 +97,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.carlese.dispensa.app.R
@@ -879,42 +880,55 @@ private fun DeleteSavedRecipeDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.recipe_delete_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(recipeTitle, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    if (associatedCount > 0) {
-                        stringResource(R.string.recipe_delete_message, associatedCount)
-                    } else {
-                        stringResource(R.string.recipe_delete_no_shopping)
-                    }
-                )
-            }
+            Text(recipeTitle, style = MaterialTheme.typography.titleSmall)
         },
         confirmButton = {
-            Button(
-                onClick = { onDelete(associatedCount > 0) },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    stringResource(
-                        if (associatedCount > 0) R.string.recipe_delete_with_shopping
-                        else R.string.action_delete
+                TextButton(
+                    onClick = onDismiss,
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.update_cancel),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        style = MaterialTheme.typography.labelMedium
                     )
-                )
-            }
-        },
-        dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.update_cancel))
                 }
-                if (associatedCount > 0) {
-                    TextButton(onClick = { onDelete(false) }) {
-                        Text(stringResource(R.string.recipe_delete_only))
-                    }
+                TextButton(
+                    onClick = { onDelete(false) },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.recipe_delete_only),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+                TextButton(
+                    onClick = { onDelete(true) },
+                    enabled = associatedCount > 0,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    ),
+                    contentPadding = PaddingValues(horizontal = 2.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = stringResource(R.string.recipe_delete_with_shopping),
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
         }

@@ -452,11 +452,11 @@
     <string name="recipe_import_steps">手順（1行に1ステップ）</string>
     <string name="recipe_import_save">保存</string>
     <string name="recipe_import_save_add_missing">保存して買い物リストに追加</string>
-    <string name="recipe_delete_title">レシピを削除しますか？</string>
+    <string name="recipe_delete_title">何を削除しますか？</string>
     <string name="recipe_delete_message">関連する買い物リストの食材 %1$d 件も削除しますか？</string>
     <string name="recipe_delete_no_shopping">買い物リストに関連する食材はありません。</string>
-    <string name="recipe_delete_with_shopping">食材も削除</string>
-    <string name="recipe_delete_only">レシピのみ削除</string>
+    <string name="recipe_delete_with_shopping">レシピ + 食材（リスト）</string>
+    <string name="recipe_delete_only">レシピのみ</string>
     <string name="recipe_new">新しいレシピ</string>
     <string name="drawer_sections">セクション</string>
     <string name="drawer_open_sections">セクションを開く</string>

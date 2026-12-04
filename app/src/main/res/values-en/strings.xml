@@ -459,10 +459,10 @@
     <string name="recipe_import_steps">Steps (one per line)</string>
     <string name="recipe_import_save">Save</string>
     <string name="recipe_import_save_add_missing">Save and add to shopping list</string>
-    <string name="recipe_delete_title">Delete recipe?</string>
+    <string name="recipe_delete_title">What do you want to delete?</string>
     <string name="recipe_delete_message">Do you also want to remove the %1$d associated shopping items?</string>
     <string name="recipe_delete_no_shopping">No associated shopping items.</string>
-    <string name="recipe_delete_with_shopping">Delete ingredients too</string>
-    <string name="recipe_delete_only">Delete recipe only</string>
+    <string name="recipe_delete_with_shopping">Recipe + Ingredients (List)</string>
+    <string name="recipe_delete_only">Recipe only</string>
     <string name="recipe_new">New recipe</string>
 </resources>

@@ -452,11 +452,11 @@
     <string name="recipe_import_steps">Przygotowanie (jeden krok w wierszu)</string>
     <string name="recipe_import_save">Zapisz</string>
     <string name="recipe_import_save_add_missing">Zapisz i dodaj do listy zakupów</string>
-    <string name="recipe_delete_title">Usunąć przepis?</string>
+    <string name="recipe_delete_title">Co chcesz usunąć?</string>
     <string name="recipe_delete_message">Czy usunąć również %1$d powiązanych składników z listy zakupów?</string>
     <string name="recipe_delete_no_shopping">Brak powiązanych składników na liście zakupów.</string>
-    <string name="recipe_delete_with_shopping">Usuń także składniki</string>
-    <string name="recipe_delete_only">Usuń tylko przepis</string>
+    <string name="recipe_delete_with_shopping">Przepis + składniki (lista)</string>
+    <string name="recipe_delete_only">Tylko przepis</string>
     <string name="recipe_new">Nowy przepis</string>
     <string name="drawer_sections">Sekcje</string>
     <string name="drawer_open_sections">Otwórz sekcje</string>
