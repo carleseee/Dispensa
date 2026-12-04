@@ -155,7 +155,7 @@
     <string name="product_notes_label">备注（可选）</string>
     <string name="product_notes_placeholder">例如：已开封、上层货架...</string>
     <string name="product_save_changes">保存更改</string>
-    <string name="product_add_to_house">添加到家庭</string>
+    <string name="product_add_to_house">+ 添加</string>
     <string name="space_new_title">家庭中的新空间</string>
     <string name="space_edit_title">编辑空间</string>
     <string name="space_create">创建空间</string>

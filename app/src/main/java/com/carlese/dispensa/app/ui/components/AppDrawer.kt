@@ -58,11 +58,11 @@ import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 val LocalOpenAppDrawer = staticCompositionLocalOf<() -> Unit> { {} }
 
 private val drawerSectionColors = mapOf(
-    DispensaTabDestination.DISPENSA to Color(0xFFE0A03C),
-    DispensaTabDestination.SHOPPING to Color(0xFF36B26B),
-    DispensaTabDestination.PLANNING to Color(0xFF4C8DFF),
-    DispensaTabDestination.AI_CHEF to Color(0xFF9B6BFF),
-    DispensaTabDestination.HOUSE to Color(0xFF14A89A)
+    DispensaTabDestination.DISPENSA to Color(0xFFE0A100),
+    DispensaTabDestination.SHOPPING to Color(0xFF16A34A),
+    DispensaTabDestination.PLANNING to Color(0xFF2563EB),
+    DispensaTabDestination.AI_CHEF to Color(0xFFDC2626),
+    DispensaTabDestination.HOUSE to Color(0xFF0D9488)
 )
 
 /**
@@ -194,7 +194,7 @@ fun DispensaDrawer(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = accent.copy(alpha = if (active) 0.22f else 0.10f),
+                            color = accent.copy(alpha = if (active) 0.28f else 0.14f),
                             modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -205,7 +205,7 @@ fun DispensaDrawer(
                                         destination.unselectedIcon
                                     },
                                     contentDescription = null,
-                                    tint = if (active) accent else accent.copy(alpha = 0.80f),
+                                    tint = accent,
                                     modifier = Modifier.size(19.dp)
                                 )
                             }

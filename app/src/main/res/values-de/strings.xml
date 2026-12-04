@@ -155,7 +155,7 @@
     <string name="product_notes_label">Notizen (optional)</string>
     <string name="product_notes_placeholder">Z. B. Bereits geöffnet, oberes Regal...</string>
     <string name="product_save_changes">Änderungen speichern</string>
-    <string name="product_add_to_house">Zum Haus hinzufügen</string>
+    <string name="product_add_to_house">+ Hinzufügen</string>
     <string name="space_new_title">Neuer Raum im Haus</string>
     <string name="space_edit_title">Raum bearbeiten</string>
     <string name="space_create">Raum erstellen</string>

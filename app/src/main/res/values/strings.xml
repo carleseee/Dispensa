@@ -163,7 +163,7 @@
     <string name="product_notes_label">Note (opzionale)</string>
     <string name="product_notes_placeholder">Es. Già aperto, scaffale alto...</string>
     <string name="product_save_changes">Salva Modifiche</string>
-    <string name="product_add_to_house">Aggiungi in Casa</string>
+    <string name="product_add_to_house">+ Aggiungi</string>
     <string name="space_new_title">Nuovo Spazio in Casa</string>
     <string name="space_edit_title">Modifica Spazio</string>
     <string name="space_create">Crea Spazio</string>

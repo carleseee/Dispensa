@@ -122,7 +122,6 @@ fun HouseTab(
     onJoinHouse: (String) -> Unit,
     onRenameMember: (HouseMember, String) -> Unit,
     onRemoveMember: (HouseMember) -> Unit,
-    onAddSpaceClick: () -> Unit,
     onUpdateSpace: (StorageSpace, String, String, String) -> Unit,
     onDeleteSpace: (StorageSpace, String?) -> Unit,
     onSpacesReordered: (List<StorageSpace>) -> Unit,
@@ -667,11 +666,6 @@ fun HouseTab(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                        TextButton(onClick = onAddSpaceClick) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.action_add))
                         }
                     }
 

@@ -155,7 +155,7 @@
     <string name="product_notes_label">Notes (facultatif)</string>
     <string name="product_notes_placeholder">Ex. Déjà ouvert, étagère haute...</string>
     <string name="product_save_changes">Enregistrer les modifications</string>
-    <string name="product_add_to_house">Ajouter au foyer</string>
+    <string name="product_add_to_house">+ Ajouter</string>
     <string name="space_new_title">Nouvel espace dans le foyer</string>
     <string name="space_edit_title">Modifier l\'espace</string>
     <string name="space_create">Créer l\'espace</string>

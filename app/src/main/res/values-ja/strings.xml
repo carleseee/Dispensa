@@ -155,7 +155,7 @@
     <string name="product_notes_label">メモ（任意）</string>
     <string name="product_notes_placeholder">例：開封済み、上段...</string>
     <string name="product_save_changes">変更を保存</string>
-    <string name="product_add_to_house">ハウスに追加</string>
+    <string name="product_add_to_house">+ 追加</string>
     <string name="space_new_title">ハウスに新しいスペース</string>
     <string name="space_edit_title">スペースを編集</string>
     <string name="space_create">スペースを作成</string>

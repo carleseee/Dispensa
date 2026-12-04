@@ -162,7 +162,7 @@
     <string name="product_notes_label">Notes (optional)</string>
     <string name="product_notes_placeholder">E.g. Already open, top shelf...</string>
     <string name="product_save_changes">Save changes</string>
-    <string name="product_add_to_house">Add to house</string>
+    <string name="product_add_to_house">+ Add</string>
     <string name="space_new_title">New space in house</string>
     <string name="space_edit_title">Edit space</string>
     <string name="space_create">Create space</string>

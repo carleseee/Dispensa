@@ -1438,7 +1438,6 @@ private fun MainTabContent(
                 onRemoveMember = { member ->
                     if (activeHouse != null) viewModel.removeMember(activeHouse, member)
                 },
-                onAddSpaceClick = onAddSpaceClick,
                 onUpdateSpace = { space, name, description, iconKey ->
                     if (activeHouse != null) {
                         viewModel.updateSpace(activeHouse, space, name, description, iconKey)

@@ -155,7 +155,7 @@
     <string name="product_notes_label">Заметки (необязательно)</string>
     <string name="product_notes_placeholder">Напр. Уже открыто, верхняя полка...</string>
     <string name="product_save_changes">Сохранить изменения</string>
-    <string name="product_add_to_house">Добавить в дом</string>
+    <string name="product_add_to_house">+ Добавить</string>
     <string name="space_new_title">Новое место в доме</string>
     <string name="space_edit_title">Изменить место</string>
     <string name="space_create">Создать место</string>

@@ -155,7 +155,7 @@
     <string name="product_notes_label">Notatki (opcjonalnie)</string>
     <string name="product_notes_placeholder">Np. Już otwarte, górna półka...</string>
     <string name="product_save_changes">Zapisz zmiany</string>
-    <string name="product_add_to_house">Dodaj do domu</string>
+    <string name="product_add_to_house">+ Dodaj</string>
     <string name="space_new_title">Nowa przestrzeń w domu</string>
     <string name="space_edit_title">Edytuj przestrzeń</string>
     <string name="space_create">Utwórz przestrzeń</string>
