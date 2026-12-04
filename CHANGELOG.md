@@ -17,7 +17,7 @@ Recipe import release: share a link from a browser or Cookidoo and turn it into 
 - **Recipe actions**: long-press now opens the standard bottom-sheet menu, with neutral text, red delete and **Send to shopping list** for missing ingredients.
 - **Language and original text**: imported recipe cards show the source language and a **Translated** badge; a filled accent chip in the detail sheet switches between the translation and the original text.
 - **Form actions**: save and confirm buttons inside FAB sheets use the theme accent; the pantry add form uses **+ Aggiungi**.
-- **Section colours**: brighter drawer palette with yellow, green, blue, red and teal tiles.
+- **Section colours**: brighter drawer palette with yellow, fuchsia, blue, red and green tiles.
 - **Spaces card**: removed the duplicate add action from the spaces box; the FAB remains the single entry point.
 - **Import preview**: adjust dish type and difficulty before saving.
 - **Language detection and translation** to the app language for signed-in users, preserving the original text.
