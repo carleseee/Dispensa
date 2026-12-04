@@ -292,8 +292,6 @@
     <string name="ai_recipe_book">Личные рецепты (%1$d)</string>
     <string name="ai_recipe_actions">Действия с рецептом</string>
     <string name="ai_replace">Заменить другим</string>
-    <string name="ai_remove_favorite">Удалить из избранного</string>
-    <string name="ai_save_favorite">Добавить в избранное</string>
     <string name="ai_send_planning">Отправить в планировщик</string>
     <string name="recipe_send_to_shopping">Отправить в список покупок</string>
     <string name="ai_delete_recipe">Удалить рецепт</string>
@@ -343,7 +341,6 @@
     <string name="msg_ingredients_added">%1$d ингредиентов добавлено в список покупок!</string>
     <string name="msg_error_add_ingredients">Ошибка добавления ингредиентов.</string>
     <string name="msg_error_save">Ошибка сохранения.</string>
-    <string name="msg_error_favorites">Ошибка обновления избранного.</string>
     <string name="msg_recipe_planned">\"%1$s\" добавлена в планировщик.</string>
     <string name="msg_error_add_planning">Ошибка добавления в планировщик.</string>
     <string name="msg_dish_planned">\"%1$s\" добавлено в планировщик.</string>
@@ -354,10 +351,7 @@
     <string name="msg_error_replace_recipe">Не удалось заменить рецепт.</string>
     <string name="msg_recipe_removed">Рецепт удалён.</string>
     <string name="msg_error_house_init">Ошибка инициализации дома.</string>
-    <string name="msg_recipe_saved_favorite">Рецепт \"%1$s\" сохранён в избранное!</string>
     <string name="msg_recipe_saved">Рецепт \"%1$s\" сохранён!</string>
-    <string name="msg_added_favorite">\"%1$s\" добавлена в избранное.</string>
-    <string name="msg_removed_favorite">\"%1$s\" удалена из избранного.</string>
     <string name="scanner_camera_access">Доступ к камере</string>
     <string name="scanner_permission_hint">Чтобы сканировать штрихкоды, разрешите доступ к камере или введите код или продукт вручную ниже.</string>
     <string name="scanner_align_hint">Наведите камеру на штрихкод продукта для автоматического распознавания.</string>
@@ -408,7 +402,6 @@
     <string name="shopping_frequent">Часто добавляемые</string>
     <string name="shopping_frequent_hint">Долгое нажатие — удалить</string>
     <string name="recipe_servings_short">%1$d порц.</string>
-    <string name="recipe_favorite_badge">Избранное</string>
     <string name="recipe_preparation">Приготовление</string>
     <string name="planning_day_label">День</string>
     <string name="recipe_available_count">%1$d дома</string>

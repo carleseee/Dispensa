@@ -160,6 +160,37 @@ class IngredientMatcherTest {
     }
 
     @Test
+    fun matchesGenericPantryNamesWithVarietyDescriptors() {
+        val pantry = listOf(
+            PantryItem(name = "Radicchio", expirationEpochDay = -1L),
+            PantryItem(name = "Ricotta", expirationEpochDay = -1L)
+        )
+        val (available, missing) = IngredientMatcher.classify(
+            listOf(
+                "Radicchio lungo 500 g",
+                "150 g di ricotta vaccina"
+            ),
+            pantry
+        )
+        assertEquals(
+            listOf("Radicchio lungo 500 g", "150 g di ricotta vaccina"),
+            available
+        )
+        assertEquals(emptyList<String>(), missing)
+    }
+
+    @Test
+    fun doesNotMatchDifferentProductsWithAnExtraWord() {
+        val pantry = listOf(PantryItem(name = "Pasta", expirationEpochDay = -1L))
+        val (available, missing) = IngredientMatcher.classify(
+            listOf("Pasta sfoglia"),
+            pantry
+        )
+        assertEquals(emptyList<String>(), available)
+        assertEquals(listOf("Pasta sfoglia"), missing)
+    }
+
+    @Test
     fun matchesSaleAliasesFromEnglishAndItalianRecipes() {
         val pantry = listOf(PantryItem(name = "Sale", expirationEpochDay = -1L))
         val (available, missing) = IngredientMatcher.classify(

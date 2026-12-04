@@ -299,8 +299,6 @@
     <string name="ai_recipe_book">Personal recipes (%1$d)</string>
     <string name="ai_recipe_actions">Recipe actions</string>
     <string name="ai_replace">Replace with another</string>
-    <string name="ai_remove_favorite">Remove from favourites</string>
-    <string name="ai_save_favorite">Save to favourites</string>
     <string name="ai_send_planning">Send to Planning</string>
     <string name="recipe_send_to_shopping">Send to shopping list</string>
     <string name="ai_delete_recipe">Delete recipe</string>
@@ -350,7 +348,6 @@
     <string name="msg_ingredients_added">%1$d ingredients added to the shopping list!</string>
     <string name="msg_error_add_ingredients">Error adding ingredients.</string>
     <string name="msg_error_save">Save error.</string>
-    <string name="msg_error_favorites">Error updating favourites.</string>
     <string name="msg_recipe_planned">\"%1$s\" added to Planning.</string>
     <string name="msg_error_add_planning">Error adding to Planning.</string>
     <string name="msg_dish_planned">\"%1$s\" added to Planning.</string>
@@ -361,10 +358,7 @@
     <string name="msg_error_replace_recipe">Unable to replace the recipe.</string>
     <string name="msg_recipe_removed">Recipe removed.</string>
     <string name="msg_error_house_init">House initialization error.</string>
-    <string name="msg_recipe_saved_favorite">Recipe \"%1$s\" saved to favourites!</string>
     <string name="msg_recipe_saved">Recipe \"%1$s\" saved!</string>
-    <string name="msg_added_favorite">\"%1$s\" added to favourites.</string>
-    <string name="msg_removed_favorite">\"%1$s\" removed from favourites.</string>
     <string name="scanner_camera_access">Camera access</string>
     <string name="scanner_permission_hint">To scan barcodes, allow camera access, or enter the code or product manually below.</string>
     <string name="scanner_align_hint">Point the camera at the product barcode to recognize it automatically.</string>
@@ -415,7 +409,6 @@
     <string name="shopping_frequent">Frequently added</string>
     <string name="shopping_frequent_hint">Long press to remove</string>
     <string name="recipe_servings_short">%1$d servings</string>
-    <string name="recipe_favorite_badge">Favourite</string>
     <string name="recipe_preparation">Preparation</string>
     <string name="planning_day_label">Day</string>
     <string name="recipe_available_count">%1$d at home</string>

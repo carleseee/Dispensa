@@ -52,7 +52,6 @@ import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ShoppingCart
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -1000,7 +999,7 @@ private fun AddMealPickerSheet(
                     savedSearch.isBlank() ||
                         recipe.title.contains(savedSearch, ignoreCase = true) ||
                         recipe.description.contains(savedSearch, ignoreCase = true)
-                }.sortedWith(compareByDescending<SavedRecipe> { it.favorite }.thenBy { it.title.lowercase() })
+                }.sortedBy { it.title.lowercase() }
                 val shown = if (showAllSaved || savedSearch.isNotBlank()) matches else matches.take(6)
                 shown.forEach { recipe ->
                     val corrected = IngredientMatcher.correctRecipe(recipe.toSuggestion(), pantryItems)
@@ -1014,7 +1013,6 @@ private fun AddMealPickerSheet(
                             append(" · ")
                             append(stringResource(R.string.planning_to_buy, corrected.missingIngredients.size))
                         },
-                        favorite = recipe.favorite,
                         onClick = { onPickSaved(recipe, corrected) }
                     )
                 }
@@ -1042,7 +1040,6 @@ private fun AddMealPickerSheet(
                         title = recipe.title,
                         subtitle = recipe.prepTimeMinutes.toString() + " min · " +
                             stringResource(R.string.planning_to_buy, recipe.missingIngredients.size),
-                        favorite = false,
                         onClick = { onPickGenerated(recipe) }
                     )
                 }
@@ -1323,7 +1320,6 @@ private fun AddMealPickerSheet(
 private fun RecipePickerRow(
     title: String,
     subtitle: String,
-    favorite: Boolean,
     onClick: () -> Unit
 ) {
     Row(
@@ -1358,14 +1354,6 @@ private fun RecipePickerRow(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (favorite) {
-            Icon(
-                imageVector = Icons.Rounded.Star,
-                contentDescription = stringResource(R.string.recipe_favorite_badge),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -1467,6 +1455,10 @@ private fun PlannedMealDetailSheet(
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
                     onClick = { onAddMissingToShopping(meal.missingIngredients); onDismiss() },
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = LocalDispensaAccent.current
+                    ),
+                    border = BorderStroke(1.dp, LocalDispensaAccent.current),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier

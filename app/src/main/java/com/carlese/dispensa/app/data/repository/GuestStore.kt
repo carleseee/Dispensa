@@ -406,7 +406,6 @@ object GuestStore {
 
     fun saveRecipe(
         recipe: com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion,
-        favorite: Boolean = false,
         dishType: String = "",
         manual: Boolean = false
     ) {
@@ -421,7 +420,6 @@ object GuestStore {
             availableIngredients = recipe.availableIngredients.take(40),
             missingIngredients = recipe.missingIngredients.take(40),
             steps = recipe.steps.take(60),
-            favorite = favorite,
             dishType = dishType.take(24),
             manual = manual,
             sourceUrl = recipe.sourceUrl.take(2048),
@@ -459,13 +457,6 @@ object GuestStore {
                 difficulty = difficulty.trim().ifBlank { "Facile" }.take(30),
                 dishType = dishType.take(24)
             ) else recipe
-        }
-        persist()
-    }
-
-    fun setRecipeFavorite(recipeId: String, favorite: Boolean) {
-        _recipes.value = _recipes.value.map { recipe ->
-            if (recipe.id == recipeId) recipe.copy(favorite = favorite) else recipe
         }
         persist()
     }
@@ -641,7 +632,7 @@ object GuestStore {
         put("servings", r.servings); put("difficulty", r.difficulty)
         put("availableIngredients", r.availableIngredients.toJsonArray())
         put("missingIngredients", r.missingIngredients.toJsonArray())
-        put("steps", r.steps.toJsonArray()); put("favorite", r.favorite)
+        put("steps", r.steps.toJsonArray())
         put("dishType", r.dishType); put("manual", r.manual)
         put("sourceUrl", r.sourceUrl); put("sourceName", r.sourceName)
         put("sourceLanguage", r.sourceLanguage); put("imageUrl", r.imageUrl)
@@ -658,7 +649,6 @@ object GuestStore {
         availableIngredients = o.optJSONArray("availableIngredients")?.stringList() ?: emptyList(),
         missingIngredients = o.optJSONArray("missingIngredients")?.stringList() ?: emptyList(),
         steps = o.optJSONArray("steps")?.stringList() ?: emptyList(),
-        favorite = o.optBoolean("favorite", false),
         dishType = o.optString("dishType", ""),
         manual = o.optBoolean("manual", false),
         sourceUrl = o.optString("sourceUrl", ""),

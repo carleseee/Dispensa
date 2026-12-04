@@ -1315,13 +1315,8 @@ private fun MainTabContent(
                     )
                 },
                 replacingRecipeIndex = replacingRecipeIndex,
-                onSaveRecipe = { recipe, favorite ->
-                    if (activeHouse != null) viewModel.saveAiRecipe(activeHouse, recipe, favorite)
-                },
-                onToggleSavedFavorite = { saved, favorite ->
-                    if (activeHouse != null) {
-                        viewModel.setSavedRecipeFavorite(activeHouse, saved, favorite)
-                    }
+                onSaveRecipe = { recipe ->
+                    if (activeHouse != null) viewModel.saveAiRecipe(activeHouse, recipe)
                 },
                 onSendToPlanning = { recipe, recipeId, dateEpochDay, mealType ->
                     if (activeHouse != null) {

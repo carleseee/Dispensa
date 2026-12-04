@@ -300,8 +300,6 @@
     <string name="ai_recipe_book">Ricette personali (%1$d)</string>
     <string name="ai_recipe_actions">Azioni ricetta</string>
     <string name="ai_replace">Sostituisci con un\'altra</string>
-    <string name="ai_remove_favorite">Rimuovi dai preferiti</string>
-    <string name="ai_save_favorite">Salva nei preferiti</string>
     <string name="ai_send_planning">Invia al Planning</string>
     <string name="recipe_send_to_shopping">Invia a Lista della spesa</string>
     <string name="ai_delete_recipe">Elimina ricetta</string>
@@ -351,7 +349,6 @@
     <string name="msg_ingredients_added">%1$d ingredienti aggiunti alla lista della spesa!</string>
     <string name="msg_error_add_ingredients">Errore aggiunta ingredienti.</string>
     <string name="msg_error_save">Errore salvataggio.</string>
-    <string name="msg_error_favorites">Errore aggiornamento preferiti.</string>
     <string name="msg_recipe_planned">\"%1$s\" aggiunta al Planning.</string>
     <string name="msg_error_add_planning">Errore aggiunta al Planning.</string>
     <string name="msg_dish_planned">\"%1$s\" aggiunto al Planning.</string>
@@ -362,10 +359,7 @@
     <string name="msg_error_replace_recipe">Impossibile sostituire la ricetta.</string>
     <string name="msg_recipe_removed">Ricetta rimossa.</string>
     <string name="msg_error_house_init">Errore inizializzazione casa.</string>
-    <string name="msg_recipe_saved_favorite">Ricetta \"%1$s\" salvata nei preferiti!</string>
     <string name="msg_recipe_saved">Ricetta \"%1$s\" salvata!</string>
-    <string name="msg_added_favorite">\"%1$s\" aggiunta ai preferiti.</string>
-    <string name="msg_removed_favorite">\"%1$s\" rimossa dai preferiti.</string>
     <string name="scanner_camera_access">Accesso alla Fotocamera</string>
     <string name="scanner_permission_hint">Per scansionare i codici a barre consenti l\'accesso alla fotocamera, oppure inserisci il codice o il prodotto manualmente qui sotto.</string>
     <string name="scanner_align_hint">Inquadra il codice a barre sul prodotto per riconoscerlo automaticamente.</string>
@@ -416,7 +410,6 @@
     <string name="shopping_frequent">Aggiunti spesso</string>
     <string name="shopping_frequent_hint">Tieni premuto per rimuovere</string>
     <string name="recipe_servings_short">%1$d porz.</string>
-    <string name="recipe_favorite_badge">Preferita</string>
     <string name="recipe_preparation">Preparazione</string>
     <string name="planning_day_label">Giorno</string>
     <string name="recipe_available_count">%1$d in casa</string>

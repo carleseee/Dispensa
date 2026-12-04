@@ -10,8 +10,9 @@ Recipe import release: share a link from a browser or Cookidoo and turn it into 
 - **Recipe import sheet** with editable title, ingredients, steps, time, servings, language and source.
 - Reads schema.org JSON-LD from recipe pages, including top-level JSON arrays and Cookidoo pages.
 - Fallback for sites that block direct requests; clear manual-entry path when a page is unavailable.
-- **Pantry-aware ingredients**: matches the parsed ingredient name against the pantry and avoids false matches such as "sale" vs "salmone".
+- **Pantry-aware ingredients**: matches the parsed ingredient name against the pantry and avoids false matches such as "sale" vs "salmone"; generic pantry names also cover variants such as "radicchio" vs "radicchio lungo".
 - **Live pantry checks**: availability is recalculated when you open a recipe and when you pick it for Planning.
+- **Favourites removed**: generated recipes are saved directly to personal recipes, without a separate favourites list.
 - **Quantities and units**: quantity/unit/name extraction, unit aliases, duplicate merging, metric conversions and kitchen fractions (`1/4`, `1/2`, `1 1/2`).
 - **Recipe actions**: long-press now opens the standard bottom-sheet menu, with accent styling and **Send to shopping list** for missing ingredients.
 - **Import preview**: adjust dish type and difficulty before saving.

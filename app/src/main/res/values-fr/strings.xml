@@ -292,8 +292,6 @@
     <string name="ai_recipe_book">Recettes personnelles (%1$d)</string>
     <string name="ai_recipe_actions">Actions de la recette</string>
     <string name="ai_replace">Remplacer par une autre</string>
-    <string name="ai_remove_favorite">Retirer des favoris</string>
-    <string name="ai_save_favorite">Ajouter aux favoris</string>
     <string name="ai_send_planning">Envoyer au Planning</string>
     <string name="recipe_send_to_shopping">Envoyer à la liste de courses</string>
     <string name="ai_delete_recipe">Supprimer la recette</string>
@@ -343,7 +341,6 @@
     <string name="msg_ingredients_added">%1$d ingrédients ajoutés à la liste de courses !</string>
     <string name="msg_error_add_ingredients">Erreur lors de l\'ajout d\'ingrédients.</string>
     <string name="msg_error_save">Erreur d\'enregistrement.</string>
-    <string name="msg_error_favorites">Erreur lors de la mise à jour des favoris.</string>
     <string name="msg_recipe_planned">\"%1$s\" ajoutée au Planning.</string>
     <string name="msg_error_add_planning">Erreur lors de l\'ajout au Planning.</string>
     <string name="msg_dish_planned">\"%1$s\" ajouté au Planning.</string>
@@ -354,10 +351,7 @@
     <string name="msg_error_replace_recipe">Impossible de remplacer la recette.</string>
     <string name="msg_recipe_removed">Recette supprimée.</string>
     <string name="msg_error_house_init">Erreur d\'initialisation du foyer.</string>
-    <string name="msg_recipe_saved_favorite">Recette \"%1$s\" enregistrée dans les favoris !</string>
     <string name="msg_recipe_saved">Recette \"%1$s\" enregistrée !</string>
-    <string name="msg_added_favorite">\"%1$s\" ajoutée aux favoris.</string>
-    <string name="msg_removed_favorite">\"%1$s\" retirée des favoris.</string>
     <string name="scanner_camera_access">Accès à la caméra</string>
     <string name="scanner_permission_hint">Pour scanner les codes-barres, autorisez l\'accès à la caméra ou saisissez le code ou le produit manuellement ci-dessous.</string>
     <string name="scanner_align_hint">Pointez la caméra vers le code-barres du produit pour le reconnaître automatiquement.</string>
@@ -408,7 +402,6 @@
     <string name="shopping_frequent">Ajoutés souvent</string>
     <string name="shopping_frequent_hint">Appui long pour supprimer</string>
     <string name="recipe_servings_short">%1$d pers.</string>
-    <string name="recipe_favorite_badge">Favorite</string>
     <string name="recipe_preparation">Préparation</string>
     <string name="planning_day_label">Jour</string>
     <string name="recipe_available_count">%1$d à la maison</string>

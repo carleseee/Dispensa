@@ -1054,8 +1054,7 @@ class DispensaViewModel(
 
     fun saveAiRecipe(
         house: House,
-        recipe: GeneratedRecipeSuggestion,
-        favorite: Boolean = false
+        recipe: GeneratedRecipeSuggestion
     ) {
         val normalizedTitle = recipe.title.trim().lowercase()
         if (latestSavedRecipes.any { it.title.trim().lowercase() == normalizedTitle }) {
@@ -1074,16 +1073,11 @@ class DispensaViewModel(
                 house.id,
                 house.memberUids,
                 recipe,
-                favorite,
                 dishType = recipe.dishType,
                 manual = false
             )
                 .onSuccess {
-                    _feedbackMessage.value = if (favorite) {
-                        msg(R.string.msg_recipe_saved_favorite, recipe.title)
-                    } else {
-                        msg(R.string.msg_recipe_saved, recipe.title)
-                    }
+                    _feedbackMessage.value = msg(R.string.msg_recipe_saved, recipe.title)
                 }
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save) }
         }
@@ -1120,7 +1114,6 @@ class DispensaViewModel(
                     steps = emptyList(),
                     dishType = dishType
                 ),
-                favorite = false,
                 dishType = dishType,
                 manual = true
             ).onSuccess {
@@ -1151,20 +1144,6 @@ class DispensaViewModel(
             }.onFailure {
                 _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save)
             }
-        }
-    }
-
-    fun setSavedRecipeFavorite(house: House, recipe: SavedRecipe, favorite: Boolean) {
-        viewModelScope.launch {
-            repository.setRecipeFavorite(house.id, recipe.id, favorite)
-                .onSuccess {
-                    _feedbackMessage.value = if (favorite) {
-                        msg(R.string.msg_added_favorite, recipe.title)
-                    } else {
-                        msg(R.string.msg_removed_favorite, recipe.title)
-                    }
-                }
-                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_favorites) }
         }
     }
 
@@ -1276,7 +1255,6 @@ class DispensaViewModel(
                             steps = emptyList(),
                             dishType = dishType
                         ),
-                        favorite = false,
                         dishType = dishType,
                         manual = true
                     )

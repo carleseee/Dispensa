@@ -2,6 +2,7 @@ package com.carlese.dispensa.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -53,16 +54,12 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -148,8 +145,7 @@ fun AiChefTab(
     onGenerateRecipes: (mealFilter: String, antiWasteOnly: Boolean, preference: String) -> Unit,
     onReplaceRecipe: (index: Int, mealFilter: String, antiWasteOnly: Boolean, preference: String) -> Unit,
     replacingRecipeIndex: Int? = null,
-    onSaveRecipe: (GeneratedRecipeSuggestion, favorite: Boolean) -> Unit,
-    onToggleSavedFavorite: (SavedRecipe, Boolean) -> Unit,
+    onSaveRecipe: (GeneratedRecipeSuggestion) -> Unit,
     onSendToPlanning: (GeneratedRecipeSuggestion, String?, Long, String) -> Unit,
     onAddMissingToShopping: (List<String>) -> Unit,
     onDeleteGeneratedRecipe: (Int) -> Unit,
@@ -491,8 +487,6 @@ fun AiChefTab(
                                         ) {
                                             RecipeSummaryCard(
                                                 recipe = recipe,
-                                                isSaved = false,
-                                                isFavorite = false,
                                                 isReplacing = replacingRecipeIndex == index,
                                                 onClick = { selectedRecipeForSheet = recipe to false },
                                                 onReplace = {
@@ -503,7 +497,7 @@ fun AiChefTab(
                                                         customPreference
                                                     )
                                                 },
-                                                onToggleFavorite = { onSaveRecipe(recipe, true) },
+                                                onSave = { onSaveRecipe(recipe) },
                                                 onSendToPlanning = {
                                                     planningTarget = PlanningTarget(recipe, null)
                                                 },
@@ -651,9 +645,7 @@ fun AiChefTab(
                             (savedSearch.isBlank() ||
                                 recipe.title.contains(savedSearch, ignoreCase = true) ||
                                 recipe.description.contains(savedSearch, ignoreCase = true))
-                    }.sortedWith(
-                        compareByDescending<SavedRecipe> { it.favorite }.thenBy { it.title.lowercase() }
-                    )
+                    }.sortedBy { it.title.lowercase() }
                     val visible = if (savedExpanded || savedSearch.isNotBlank() || savedDishFilter != "ALL") {
                         filtered
                     } else {
@@ -708,14 +700,9 @@ fun AiChefTab(
                                     ) {
                                         RecipeSummaryCard(
                                             recipe = mapped,
-                                            isSaved = true,
-                                            isFavorite = saved.favorite,
                                             isReplacing = false,
                                             onClick = { selectedRecipeForSheet = mapped to true },
                                             onReplace = null,
-                                            onToggleFavorite = {
-                                                onToggleSavedFavorite(saved, !saved.favorite)
-                                            },
                                             onSendToPlanning = {
                                                 planningTarget = PlanningTarget(mapped, saved.id)
                                             },
@@ -754,7 +741,7 @@ fun AiChefTab(
             alreadySaved = alreadySaved,
             onDismiss = { selectedRecipeForSheet = null },
             onSaveRecipe = {
-                onSaveRecipe(recipe, false)
+                onSaveRecipe(recipe)
                 selectedRecipeForSheet = null
             },
             onAddMissingToShopping = {
@@ -833,7 +820,7 @@ fun AiChefTab(
             },
             onAnalyze = onAnalyzeImport,
             onSave = { suggestion, addMissing ->
-                onSaveRecipe(suggestion, false)
+                onSaveRecipe(suggestion)
                 if (addMissing) {
                     onAddMissingToShopping(suggestion.missingIngredients)
                 }
@@ -922,12 +909,10 @@ private data class PlanningTarget(
 @Composable
 private fun RecipeSummaryCard(
     recipe: GeneratedRecipeSuggestion,
-    isSaved: Boolean,
-    isFavorite: Boolean,
     isReplacing: Boolean,
     onClick: () -> Unit,
     onReplace: (() -> Unit)?,
-    onToggleFavorite: () -> Unit,
+    onSave: (() -> Unit)? = null,
     onSendToPlanning: () -> Unit,
     onSendMissingToShopping: (() -> Unit)? = null,
     onDeleteGenerated: (() -> Unit)?,
@@ -1006,9 +991,6 @@ private fun RecipeSummaryCard(
                 if (recipe.dishType.isNotBlank()) {
                     MetaBadge(icon = Icons.Rounded.DinnerDining, text = dishTypeLabel(recipe.dishType))
                 }
-                if (isFavorite) {
-                    MetaBadge(icon = Icons.Rounded.Star, text = stringResource(R.string.recipe_favorite_badge))
-                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -1059,16 +1041,15 @@ private fun RecipeSummaryCard(
                         )
                     )
                 }
-                add(
-                    ContextAction(
-                        icon = if (isFavorite) Icons.Rounded.StarBorder else Icons.Rounded.Star,
-                        label = stringResource(
-                            if (isFavorite) R.string.ai_remove_favorite
-                            else R.string.ai_save_favorite
-                        ),
-                        onClick = onToggleFavorite
+                if (onSave != null) {
+                    add(
+                        ContextAction(
+                            icon = Icons.Rounded.BookmarkAdd,
+                            label = stringResource(R.string.ai_save_recipe),
+                            onClick = onSave
+                        )
                     )
-                )
+                }
                 add(
                     ContextAction(
                         icon = Icons.Rounded.CalendarMonth,
@@ -1353,6 +1334,10 @@ private fun RecipeDetailSheet(
                 Spacer(modifier = Modifier.height(10.dp))
                 OutlinedButton(
                     onClick = { onAddMissingToShopping(); onDismiss() },
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = LocalDispensaAccent.current
+                    ),
+                    border = BorderStroke(1.dp, LocalDispensaAccent.current),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier

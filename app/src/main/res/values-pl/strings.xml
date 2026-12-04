@@ -292,8 +292,6 @@
     <string name="ai_recipe_book">Własne przepisy (%1$d)</string>
     <string name="ai_recipe_actions">Akcje przepisu</string>
     <string name="ai_replace">Zastąp innym</string>
-    <string name="ai_remove_favorite">Usuń z ulubionych</string>
-    <string name="ai_save_favorite">Zapisz w ulubionych</string>
     <string name="ai_send_planning">Wyślij do planera</string>
     <string name="recipe_send_to_shopping">Wyślij do listy zakupów</string>
     <string name="ai_delete_recipe">Usuń przepis</string>
@@ -343,7 +341,6 @@
     <string name="msg_ingredients_added">Dodano %1$d składników do listy zakupów!</string>
     <string name="msg_error_add_ingredients">Błąd dodawania składników.</string>
     <string name="msg_error_save">Błąd zapisu.</string>
-    <string name="msg_error_favorites">Błąd aktualizacji ulubionych.</string>
     <string name="msg_recipe_planned">\"%1$s\" dodano do planera.</string>
     <string name="msg_error_add_planning">Błąd dodawania do planera.</string>
     <string name="msg_dish_planned">\"%1$s\" dodano do planera.</string>
@@ -354,10 +351,7 @@
     <string name="msg_error_replace_recipe">Nie można zastąpić przepisu.</string>
     <string name="msg_recipe_removed">Usunięto przepis.</string>
     <string name="msg_error_house_init">Błąd inicjalizacji domu.</string>
-    <string name="msg_recipe_saved_favorite">Przepis \"%1$s\" zapisano w ulubionych!</string>
     <string name="msg_recipe_saved">Zapisano przepis \"%1$s\"!</string>
-    <string name="msg_added_favorite">\"%1$s\" dodano do ulubionych.</string>
-    <string name="msg_removed_favorite">\"%1$s\" usunięto z ulubionych.</string>
     <string name="scanner_camera_access">Dostęp do kamery</string>
     <string name="scanner_permission_hint">Aby skanować kody kreskowe, zezwól na dostęp do kamery lub wpisz kod albo produkt ręcznie poniżej.</string>
     <string name="scanner_align_hint">Skieruj kamerę na kod kreskowy produktu, aby rozpoznać go automatycznie.</string>
@@ -408,7 +402,6 @@
     <string name="shopping_frequent">Często dodawane</string>
     <string name="shopping_frequent_hint">Przytrzymaj, aby usunąć</string>
     <string name="recipe_servings_short">%1$d porc.</string>
-    <string name="recipe_favorite_badge">Ulubione</string>
     <string name="recipe_preparation">Przygotowanie</string>
     <string name="planning_day_label">Dzień</string>
     <string name="recipe_available_count">%1$d w domu</string>

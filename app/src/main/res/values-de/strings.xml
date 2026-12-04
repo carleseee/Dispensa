@@ -292,8 +292,6 @@
     <string name="ai_recipe_book">Eigene Rezepte (%1$d)</string>
     <string name="ai_recipe_actions">Rezeptaktionen</string>
     <string name="ai_replace">Durch ein anderes ersetzen</string>
-    <string name="ai_remove_favorite">Aus Favoriten entfernen</string>
-    <string name="ai_save_favorite">Zu Favoriten hinzufügen</string>
     <string name="ai_send_planning">An den Planer senden</string>
     <string name="recipe_send_to_shopping">Zur Einkaufsliste senden</string>
     <string name="ai_delete_recipe">Rezept löschen</string>
@@ -343,7 +341,6 @@
     <string name="msg_ingredients_added">%1$d Zutaten zur Einkaufsliste hinzugefügt!</string>
     <string name="msg_error_add_ingredients">Fehler beim Hinzufügen von Zutaten.</string>
     <string name="msg_error_save">Speicherfehler.</string>
-    <string name="msg_error_favorites">Fehler beim Aktualisieren der Favoriten.</string>
     <string name="msg_recipe_planned">\"%1$s\" zum Planer hinzugefügt.</string>
     <string name="msg_error_add_planning">Fehler beim Hinzufügen zum Planer.</string>
     <string name="msg_dish_planned">\"%1$s\" zum Planer hinzugefügt.</string>
@@ -354,10 +351,7 @@
     <string name="msg_error_replace_recipe">Rezept konnte nicht ersetzt werden.</string>
     <string name="msg_recipe_removed">Rezept entfernt.</string>
     <string name="msg_error_house_init">Fehler bei der Hausinitialisierung.</string>
-    <string name="msg_recipe_saved_favorite">Rezept \"%1$s\" zu Favoriten hinzugefügt!</string>
     <string name="msg_recipe_saved">Rezept \"%1$s\" gespeichert!</string>
-    <string name="msg_added_favorite">\"%1$s\" zu Favoriten hinzugefügt.</string>
-    <string name="msg_removed_favorite">\"%1$s\" aus Favoriten entfernt.</string>
     <string name="scanner_camera_access">Kamerazugriff</string>
     <string name="scanner_permission_hint">Um Barcodes zu scannen, erlaube den Kamerazugriff oder gib den Code bzw. das Produkt unten manuell ein.</string>
     <string name="scanner_align_hint">Richte die Kamera auf den Produkt-Barcode, um ihn automatisch zu erkennen.</string>
@@ -408,7 +402,6 @@
     <string name="shopping_frequent">Häufig hinzugefügt</string>
     <string name="shopping_frequent_hint">Lange drücken zum Entfernen</string>
     <string name="recipe_servings_short">%1$d Port.</string>
-    <string name="recipe_favorite_badge">Favorit</string>
     <string name="recipe_preparation">Zubereitung</string>
     <string name="planning_day_label">Tag</string>
     <string name="recipe_available_count">%1$d zu Hause</string>

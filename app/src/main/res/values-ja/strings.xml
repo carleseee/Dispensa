@@ -292,8 +292,6 @@
     <string name="ai_recipe_book">マイレシピ（%1$d）</string>
     <string name="ai_recipe_actions">レシピの操作</string>
     <string name="ai_replace">別のレシピに置き換え</string>
-    <string name="ai_remove_favorite">お気に入りから削除</string>
-    <string name="ai_save_favorite">お気に入りに保存</string>
     <string name="ai_send_planning">プランナーに送る</string>
     <string name="recipe_send_to_shopping">買い物リストに送る</string>
     <string name="ai_delete_recipe">レシピを削除</string>
@@ -343,7 +341,6 @@
     <string name="msg_ingredients_added">%1$d個の食材を買い物リストに追加しました！</string>
     <string name="msg_error_add_ingredients">食材の追加エラー。</string>
     <string name="msg_error_save">保存エラー。</string>
-    <string name="msg_error_favorites">お気に入りの更新エラー。</string>
     <string name="msg_recipe_planned">「%1$s」をプランナーに追加しました。</string>
     <string name="msg_error_add_planning">プランナーへの追加エラー。</string>
     <string name="msg_dish_planned">「%1$s」をプランナーに追加しました。</string>
@@ -354,10 +351,7 @@
     <string name="msg_error_replace_recipe">レシピを置き換えられません。</string>
     <string name="msg_recipe_removed">レシピを削除しました。</string>
     <string name="msg_error_house_init">ハウスの初期化エラー。</string>
-    <string name="msg_recipe_saved_favorite">レシピ「%1$s」をお気に入りに保存しました！</string>
     <string name="msg_recipe_saved">レシピ「%1$s」を保存しました！</string>
-    <string name="msg_added_favorite">「%1$s」をお気に入りに追加しました。</string>
-    <string name="msg_removed_favorite">「%1$s」をお気に入りから削除しました。</string>
     <string name="scanner_camera_access">カメラへのアクセス</string>
     <string name="scanner_permission_hint">バーコードをスキャンするにはカメラへのアクセスを許可するか、下にコードまたは商品を手動で入力してください。</string>
     <string name="scanner_align_hint">商品のバーコードにカメラを向けると自動で認識します。</string>
@@ -408,7 +402,6 @@
     <string name="shopping_frequent">よく追加する商品</string>
     <string name="shopping_frequent_hint">長押しで削除</string>
     <string name="recipe_servings_short">%1$d人分</string>
-    <string name="recipe_favorite_badge">お気に入り</string>
     <string name="recipe_preparation">作り方</string>
     <string name="planning_day_label">日</string>
     <string name="recipe_available_count">%1$d 在庫</string>

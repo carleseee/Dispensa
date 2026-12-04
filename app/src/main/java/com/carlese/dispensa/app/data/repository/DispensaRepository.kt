@@ -1717,12 +1717,11 @@ class DispensaRepository(
         houseId: String,
         memberUids: List<String>,
         recipe: GeneratedRecipeSuggestion,
-        favorite: Boolean = false,
         dishType: String = "",
         manual: Boolean = false
     ): Result<Unit> {
         if (guestUid != null) {
-            GuestStore.saveRecipe(recipe, favorite, dishType, manual)
+            GuestStore.saveRecipe(recipe, dishType, manual)
             return Result.success(Unit)
         }
         val path = "houses/$houseId/recipes"
@@ -1734,7 +1733,6 @@ class DispensaRepository(
             docRef.set(
                 mapOf(
                     "houseId" to houseId,
-                    "favorite" to favorite,
                     "createdByUid" to uid,
                     "memberUids" to validMembers,
                     "createdAt" to FieldValue.serverTimestamp(),
@@ -1824,34 +1822,6 @@ class DispensaRepository(
                     mapOf(
                         "encPayload" to encrypted.payload,
                         "encIv" to encrypted.iv,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.UPDATE, path)
-            Result.failure(e)
-        }
-    }
-
-    suspend fun setRecipeFavorite(
-        houseId: String,
-        recipeId: String,
-        favorite: Boolean
-    ): Result<Unit> {
-        if (guestUid != null) {
-            GuestStore.setRecipeFavorite(recipeId, favorite)
-            return Result.success(Unit)
-        }
-        val path = "houses/$houseId/recipes/$recipeId"
-        return try {
-            requireUserId()
-            db.collection("houses").document(houseId).collection("recipes").document(recipeId)
-                .update(
-                    mapOf(
-                        "favorite" to favorite,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()

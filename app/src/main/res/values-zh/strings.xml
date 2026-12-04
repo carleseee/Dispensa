@@ -292,8 +292,6 @@
     <string name="ai_recipe_book">个人食谱（%1$d）</string>
     <string name="ai_recipe_actions">食谱操作</string>
     <string name="ai_replace">替换为其他食谱</string>
-    <string name="ai_remove_favorite">从收藏中移除</string>
-    <string name="ai_save_favorite">保存到收藏</string>
     <string name="ai_send_planning">发送到计划</string>
     <string name="recipe_send_to_shopping">发送到购物清单</string>
     <string name="ai_delete_recipe">删除食谱</string>
@@ -343,7 +341,6 @@
     <string name="msg_ingredients_added">已将 %1$d 种食材添加到购物清单！</string>
     <string name="msg_error_add_ingredients">添加食材出错。</string>
     <string name="msg_error_save">保存出错。</string>
-    <string name="msg_error_favorites">更新收藏出错。</string>
     <string name="msg_recipe_planned">“%1$s”已添加到计划。</string>
     <string name="msg_error_add_planning">添加到计划出错。</string>
     <string name="msg_dish_planned">“%1$s”已添加到计划。</string>
@@ -354,10 +351,7 @@
     <string name="msg_error_replace_recipe">无法替换食谱。</string>
     <string name="msg_recipe_removed">食谱已删除。</string>
     <string name="msg_error_house_init">家庭初始化出错。</string>
-    <string name="msg_recipe_saved_favorite">食谱“%1$s”已保存到收藏！</string>
     <string name="msg_recipe_saved">食谱“%1$s”已保存！</string>
-    <string name="msg_added_favorite">“%1$s”已添加到收藏。</string>
-    <string name="msg_removed_favorite">“%1$s”已从收藏中移除。</string>
     <string name="scanner_camera_access">相机访问权限</string>
     <string name="scanner_permission_hint">要扫描条形码，请允许相机访问，或在下方手动输入代码或商品。</string>
     <string name="scanner_align_hint">将相机对准商品条形码即可自动识别。</string>
@@ -408,7 +402,6 @@
     <string name="shopping_frequent">经常添加</string>
     <string name="shopping_frequent_hint">长按删除</string>
     <string name="recipe_servings_short">%1$d 份</string>
-    <string name="recipe_favorite_badge">收藏</string>
     <string name="recipe_preparation">做法</string>
     <string name="planning_day_label">日期</string>
     <string name="recipe_available_count">%1$d 已有</string>

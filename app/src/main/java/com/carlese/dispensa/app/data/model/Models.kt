@@ -123,7 +123,6 @@ data class SavedRecipe(
     val availableIngredients: List<String> = emptyList(),
     val missingIngredients: List<String> = emptyList(),
     val steps: List<String> = emptyList(),
-    val favorite: Boolean = false,
     val dishType: String = "",
     val manual: Boolean = false,
     val sourceUrl: String = "",
