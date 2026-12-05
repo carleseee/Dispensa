@@ -12,7 +12,7 @@
 
 **Dispensa** is an open-source Android app for managing your pantry, expiry dates, shopping list, meal planning, and family recipes. It is built with Jetpack Compose and Material 3, syncs data with Cloud Firestore, and uses Firebase AI (Gemini) to suggest recipes from the ingredients you already have at home.
 
-Version **1.2.0** adds recipe import from shared links: share a recipe page from your browser or Cookidoo, review the parsed ingredients and steps, and save it to your recipe book. It keeps the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
+Version **1.3.0** adds **multiple shopping lists** with list chips, per-list progress, item moves, a dedicated list manager, and drag-to-reorder. It builds on the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
 
 ---
 
@@ -31,7 +31,23 @@ Version **1.2.0** adds recipe import from shared links: share a recipe page from
   <img src="docs/screenshots/house.png" width="220" alt="Home" />
 </p>
 
-> Screenshots are taken from the app in guest mode and show the 1.2.0 layout.
+> Screenshots are taken from the app in guest mode.
+
+---
+
+## What's new in 1.3.0
+
+- **Multiple shopping lists**: create, rename, and delete lists; the last list stays protected.
+- **List chips**: switch lists with one tap, with the progress card and visible items scoped to the active list.
+- **List manager**: a dedicated clipboard button next to **Add product**.
+- **Item moves**: move a single item, or decide where the items of a deleted list should go.
+- **Recipe ingredients**: choose the destination list every time you add missing ingredients from a recipe.
+- **Drag to reorder**: hold a chip and drag it horizontally; the order is saved per house and survives restarts.
+- **New icon**: a custom clipboard with a checklist replaces the folder, with the Gemini icon aligned to the same size.
+- **Default list**: “Spesa” remains the fallback for existing items and is persisted on first rename or reorder.
+- **Firestore rules**: new `shoppingLists` rules, `listId` validation, and a fix for the default-list rename permission error.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the complete list.
 
 ---
 
@@ -156,7 +172,7 @@ Build outputs:
 
 - `app/build/outputs/apk/debug/app-debug.apk`
 - `app/build/outputs/apk/release/app-release.apk`
-- `app/release/Dispensa-1.2.0.apk` (copy produced by `exportRelease`)
+- `app/release/Dispensa-1.3.0.apk` (copy produced by `exportRelease`)
 
 > The release build uses the keystore configured in `D:/Android/Keystore/Dispensa/keystore.properties` or the `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables.
 
@@ -223,7 +239,7 @@ Build the signed APK locally:
 ./gradlew assembleRelease
 ```
 
-The APK is copied to `app/release/Dispensa-1.2.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.2.0` or `v1.2.0`) still runs the integrity workflow with the run name:
+The APK is copied to `app/release/Dispensa-1.3.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.3.0` or `v1.3.0`) still runs the integrity workflow with the run name:
 
 ```text
 release: Dispensa <version>

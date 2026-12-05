@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.3.0 - 2026-12-05
+
+Multiple shopping lists release: organize the shopping into named lists, switch them from chips, and reorder the chips with a long press.
+
+### Highlights
+
+- **Multiple shopping lists**: create, rename and delete lists from the list manager; the last remaining list is protected.
+- **List chips** at the top of Shopping: switch list with one tap. The progress card and the visible items are scoped to the active list, while the drawer badge still counts every unchecked item.
+- **Dedicated list button**: a clipboard FAB next to **Add product** opens the list manager.
+- **Moving and deleting**: deleting a non-empty list asks whether to move its items to another list or delete them; a single item can be moved from its context menu.
+- **Recipe ingredients**: when adding missing ingredients from a recipe, the app always asks which list to use.
+- **Long-press reorder**: hold a chip and drag it horizontally; the new order is persisted per house and survives restarts.
+- **New list icon**: a custom clipboard with a checklist replaces the folder across the FAB, chips, list sheet and pickers; the Gemini icon is aligned to the same optical size.
+- **Default list**: “Spesa” remains the fallback for items without a list id. It is persisted on the first rename or reorder.
+- **Firestore rules**: added `shoppingLists` and `listId` validation, and fixed the `PERMISSION_DENIED` error when renaming the default list by allowing an existence check on a non-existent list id.
+- **Localization**: all new strings are available in the nine supported languages.
+- Version **1.3.0** (`versionCode 4`), same package and signature as 1.2.0.
+
+### Shopping lists
+
+- New `ShoppingList` model and `listId` on shopping items; documents without a list id are treated as the default list.
+- The last list cannot be deleted; deleting a non-empty list offers to move its items or delete them.
+- List names are limited to 40 characters; shopping items keep their existing encrypted format.
+- New list order and list assignment are saved in Guest mode and synchronized through Firestore for signed-in users.
+- The list manager shows the number of items in each list, the selected list, and rename/delete actions.
+- Moving a list item or adding recipe ingredients opens a **Select list** picker with the list icon.
+- Long-press reorder includes a subtle hint under the chips and keeps the dragged chip above the others.
+- Added the `shoppingLists` Firestore rules, `listId` validation and the read rule for non-existent list ids.
+
 ## 1.2.0 - 2026-12-04
 
 Recipe import release: share a link from a browser or Cookidoo and turn it into a saved recipe.
