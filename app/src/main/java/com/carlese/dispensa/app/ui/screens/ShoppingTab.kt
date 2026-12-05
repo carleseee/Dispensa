@@ -1,5 +1,6 @@
 package com.carlese.dispensa.app.ui.screens
 
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import com.carlese.dispensa.app.ui.icons.ShoppingListIcon
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
@@ -70,25 +73,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.ShoppingItem
+import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
+import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import com.carlese.dispensa.app.ui.components.FabPopup
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.LabeledField
@@ -107,34 +119,90 @@ import com.carlese.dispensa.app.ui.components.TabHeaderCard
 import com.carlese.dispensa.app.ui.components.TabHeaderIcon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShoppingTab(
     data: HouseDashboardData,
-    onAddManualShoppingItem: (String, Double, String, Double, String) -> Unit,
-    onAcceptSuggestion: (SmartShoppingSuggestion) -> Unit,
+    selectedListId: String,
+    onSelectList: (String) -> Unit,
+    onAddManualShoppingItem: (String, Double, String, Double, String, String) -> Unit,
+    onAcceptSuggestion: (SmartShoppingSuggestion, String) -> Unit,
     onToggleChecked: (ShoppingItem) -> Unit,
     onDeleteShoppingItem: (ShoppingItem) -> Unit,
     onUpdateShoppingItem: (ShoppingItem) -> Unit,
     onMoveToPantry: (List<ShoppingItem>, String) -> Unit,
     onRemoveCompleted: (List<ShoppingItem>) -> Unit,
+    onMoveShoppingItems: (List<ShoppingItem>, String) -> Unit,
+    onCreateList: (String, Int) -> Unit,
+    onRenameList: (ShoppingList, String) -> Unit,
+    onReorderLists: (List<ShoppingList>) -> Unit,
+    onDeleteList: (ShoppingList, ShoppingList?, List<ShoppingItem>, Boolean) -> Unit,
     addRequestToken: Int = 0,
-    onAddRequestConsumed: () -> Unit = {}
+    onAddRequestConsumed: () -> Unit = {},
+    listsRequestToken: Int = 0,
+    onListsRequestConsumed: () -> Unit = {}
 ) {
+    val activeListId = selectedListId.takeIf { it.isNotBlank() } ?: "default"
     var showAddDialog by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<ShoppingItem?>(null) }
+    var showListsSheet by remember { mutableStateOf(false) }
+    var nameDialogList by remember { mutableStateOf<ShoppingList?>(null) }
+    var showNameDialog by remember { mutableStateOf(false) }
+    var listNameDraft by remember { mutableStateOf("") }
+    var deletingList by remember { mutableStateOf<ShoppingList?>(null) }
+    var movingItem by remember { mutableStateOf<ShoppingItem?>(null) }
     LaunchedEffect(addRequestToken) {
         if (addRequestToken > 0) {
             showAddDialog = true
             onAddRequestConsumed()
         }
     }
+    LaunchedEffect(listsRequestToken) {
+        if (listsRequestToken > 0) {
+            showListsSheet = true
+            onListsRequestConsumed()
+        }
+    }
     var shoppingActionsTarget by remember { mutableStateOf<ShoppingItem?>(null) }
     var pantrySelection by remember { mutableStateOf<List<ShoppingItem>?>(null) }
-    val activeItems = data.shoppingItems.filter { !it.checked }
-    val doneItems = data.shoppingItems.filter { it.checked }
-    val totalItems = data.shoppingItems.size
+    var draggingListId by remember { mutableStateOf<String?>(null) }
+    var dragOffsetX by remember { mutableStateOf(0f) }
+    var dragPreviewOrder by remember { mutableStateOf<List<ShoppingList>?>(null) }
+    var pendingOrderIds by remember { mutableStateOf<List<String>?>(null) }
+    val chipWidths = remember { mutableStateMapOf<String, Int>() }
+    val chipSpacingPx = with(LocalDensity.current) { 8.dp.toPx() }
+    val listChipsScrollState = rememberScrollState()
+    val listHaptics = LocalHapticFeedback.current
+    val displayedLists = dragPreviewOrder ?: data.shoppingLists
+    // The pointer-input block outlives recompositions: read the latest list
+    // through a State instead of capturing this parameter by value.
+    val latestLists by rememberUpdatedState(data.shoppingLists)
+
+    // Keep the dragged order visible until Firestore emits the saved one.
+    LaunchedEffect(data.shoppingLists, pendingOrderIds) {
+        val pending = pendingOrderIds ?: return@LaunchedEffect
+        if (data.shoppingLists.map { it.id } == pending) {
+            dragPreviewOrder = null
+            pendingOrderIds = null
+        }
+    }
+    LaunchedEffect(pendingOrderIds) {
+        if (pendingOrderIds == null) return@LaunchedEffect
+        delay(2500)
+        if (pendingOrderIds != null) {
+            dragPreviewOrder = null
+            pendingOrderIds = null
+        }
+    }
+    val listItems = data.shoppingItems.filter {
+        it.listId.ifBlank { "default" } == activeListId
+    }
+    val activeItems = listItems.filter { !it.checked }
+    val doneItems = listItems.filter { it.checked }
+    val totalItems = listItems.size
     val completedItems = doneItems.size
     val completionRatio = if (totalItems == 0) 0f else completedItems.toFloat() / totalItems
     val allDone = totalItems > 0 && completedItems == totalItems
@@ -151,6 +219,133 @@ fun ShoppingTab(
                 subtitle = stringResource(R.string.shopping_shared_with, data.activeHouse?.name ?: stringResource(R.string.house_your_house)),
                 icon = { TabHeaderIcon(Icons.Rounded.ShoppingCart) }
             )
+        }
+
+        item(key = "shopping_lists") {
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(
+                            state = listChipsScrollState,
+                            enabled = draggingListId == null
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    displayedLists.forEach { list ->
+                        key(list.id) {
+                            val isDragging = draggingListId == list.id
+                            Box(
+                                modifier = Modifier
+                                    .offset {
+                                        IntOffset(
+                                            if (isDragging) dragOffsetX.roundToInt() else 0,
+                                            0
+                                        )
+                                    }
+                                    .zIndex(if (isDragging) 100f else 0f)
+                            ) {
+                            DispensaFilterChip(
+                                selected = list.id == activeListId,
+                                onClick = { onSelectList(list.id) },
+                                label = { Text(list.name) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = ShoppingListIcon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                modifier = Modifier
+                                    .onSizeChanged { chipWidths[list.id] = it.width }
+                                    .pointerInput(list.id) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = {
+                                                draggingListId = list.id
+                                                dragOffsetX = 0f
+                                                pendingOrderIds = null
+                                                dragPreviewOrder = latestLists
+                                                listHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                dragOffsetX += dragAmount.x
+                                                val current = dragPreviewOrder ?: latestLists
+                                                val from = current.indexOfFirst { it.id == list.id }
+                                                if (from >= 0 &&
+                                                    current.all { (chipWidths[it.id] ?: 0) > 0 }
+                                                ) {
+                                                    fun widthOf(item: ShoppingList): Float =
+                                                        (chipWidths[item.id] ?: 0).toFloat()
+
+                                                    fun leftOf(index: Int, items: List<ShoppingList>): Float {
+                                                        var x = 0f
+                                                        for (i in 0 until index) {
+                                                            x += widthOf(items[i]) + chipSpacingPx
+                                                        }
+                                                        return x
+                                                    }
+
+                                                    fun centerOf(index: Int, items: List<ShoppingList>): Float =
+                                                        leftOf(index, items) + widthOf(items[index]) / 2f
+
+                                                    val fingerX = centerOf(from, current) + dragOffsetX
+                                                    var target = from
+                                                    while (target < current.lastIndex &&
+                                                        fingerX > centerOf(target + 1, current)
+                                                    ) {
+                                                        target++
+                                                    }
+                                                    while (target > 0 &&
+                                                        fingerX < centerOf(target - 1, current)
+                                                    ) {
+                                                        target--
+                                                    }
+                                                    if (target != from) {
+                                                        val reordered = current.toMutableList().apply {
+                                                            add(target, removeAt(from))
+                                                        }
+                                                        dragPreviewOrder = reordered
+                                                        dragOffsetX = fingerX - centerOf(target, reordered)
+                                                    }
+                                                }
+                                            },
+                                            onDragEnd = {
+                                                val finalOrder = dragPreviewOrder
+                                                if (finalOrder != null &&
+                                                    finalOrder.map { it.id } != latestLists.map { it.id }
+                                                ) {
+                                                    pendingOrderIds = finalOrder.map { it.id }
+                                                    onReorderLists(finalOrder)
+                                                } else {
+                                                    dragPreviewOrder = null
+                                                    pendingOrderIds = null
+                                                }
+                                                draggingListId = null
+                                                dragOffsetX = 0f
+                                            },
+                                            onDragCancel = {
+                                                draggingListId = null
+                                                dragOffsetX = 0f
+                                                dragPreviewOrder = null
+                                                pendingOrderIds = null
+                                            }
+                                        )
+                                    }
+                            )
+                            }
+                        }
+                    }
+                }
+                if (data.shoppingLists.size > 1) {
+                    Text(
+                        text = stringResource(R.string.shopping_lists_reorder_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+                    )
+                }
+            }
         }
 
         if (totalItems > 0) {
@@ -224,7 +419,7 @@ fun ShoppingTab(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -246,7 +441,7 @@ fun ShoppingTab(
                         ) {
                             data.smartSuggestions.forEach { suggestion ->
                                 SuggestionChip(
-                                    onClick = { onAcceptSuggestion(suggestion) },
+                                    onClick = { onAcceptSuggestion(suggestion, activeListId) },
                                     label = {
                                         Text("+ ${suggestion.name} (${suggestion.reasonLabel})")
                                     }
@@ -426,7 +621,7 @@ fun ShoppingTab(
             spaces = data.spaces,
             onDismiss = { showAddDialog = false },
             onConfirm = { name, quantity, unit, packageSize, spaceId ->
-                onAddManualShoppingItem(name, quantity, unit, packageSize, spaceId)
+                onAddManualShoppingItem(name, quantity, unit, packageSize, spaceId, activeListId)
                 showAddDialog = false
             }
         )
@@ -455,6 +650,14 @@ fun ShoppingTab(
                         label = stringResource(R.string.action_edit_product)
                     ) { editingItem = item }
                 )
+                if (data.shoppingLists.size > 1) {
+                    add(
+                        ContextAction(
+                            icon = ShoppingListIcon,
+                            label = stringResource(R.string.shopping_move_to_list)
+                        ) { movingItem = item }
+                    )
+                }
                 if (item.checked) {
                     add(
                         ContextAction(
@@ -486,6 +689,355 @@ fun ShoppingTab(
             }
         )
     }
+
+    movingItem?.let { item ->
+        ShoppingListPickerDialog(
+            lists = data.shoppingLists.filter { it.id != activeListId },
+            onDismiss = { movingItem = null },
+            onSelect = { target ->
+                onMoveShoppingItems(listOf(item), target.id)
+                movingItem = null
+            }
+        )
+    }
+
+    if (showListsSheet) {
+        ShoppingListsSheet(
+            lists = data.shoppingLists,
+            selectedListId = activeListId,
+            items = data.shoppingItems,
+            onSelect = {
+                onSelectList(it)
+                showListsSheet = false
+            },
+            onDismiss = { showListsSheet = false },
+            onCreate = {
+                nameDialogList = null
+                listNameDraft = ""
+                showNameDialog = true
+            },
+            onEdit = { list ->
+                nameDialogList = list
+                listNameDraft = list.name
+                showNameDialog = true
+            },
+            onDelete = { deletingList = it }
+        )
+    }
+
+    if (showNameDialog) {
+        ShoppingListNameDialog(
+            title = if (nameDialogList == null) {
+                stringResource(R.string.shopping_new_list)
+            } else {
+                stringResource(R.string.shopping_rename_list)
+            },
+            initialName = listNameDraft,
+            onDismiss = { showNameDialog = false },
+            onConfirm = { name ->
+                if (nameDialogList == null) {
+                    onCreateList(
+                        name,
+                        (data.shoppingLists.maxOfOrNull { it.sortOrder } ?: -1) + 1
+                    )
+                } else {
+                    onRenameList(nameDialogList!!, name)
+                }
+                showNameDialog = false
+            }
+        )
+    }
+
+    deletingList?.let { list ->
+        val listItems = data.shoppingItems.filter {
+            it.listId.ifBlank { "default" } == list.id
+        }
+        ShoppingListDeleteDialog(
+            list = list,
+            otherLists = data.shoppingLists.filter { it.id != list.id },
+            itemCount = listItems.size,
+            canDelete = data.shoppingLists.size > 1,
+            onDismiss = { deletingList = null },
+            onDelete = { moveTo, deleteItems ->
+                onDeleteList(list, moveTo, listItems, deleteItems)
+                deletingList = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun ShoppingListPickerDialog(
+    lists: List<ShoppingList>,
+    onDismiss: () -> Unit,
+    onSelect: (ShoppingList) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.shopping_select_list)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                lists.forEach { list ->
+                    Surface(
+                        onClick = { onSelect(list) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = ShoppingListIcon,
+                                contentDescription = null,
+                                tint = LocalDispensaAccent.current
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(list.name, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.update_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun ShoppingListsSheet(
+    lists: List<ShoppingList>,
+    selectedListId: String,
+    items: List<ShoppingItem>,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onCreate: () -> Unit,
+    onEdit: (ShoppingList) -> Unit,
+    onDelete: (ShoppingList) -> Unit
+) {
+    FormPopup(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.shopping_lists_title),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            lists.forEach { list ->
+                val count = items.count { it.listId.ifBlank { "default" } == list.id }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { onSelect(list.id) }
+                        .background(
+                            if (list.id == selectedListId) {
+                                LocalDispensaAccent.current.copy(alpha = 0.12f)
+                            } else {
+                                Color.Transparent
+                            }
+                        )
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = ShoppingListIcon,
+                        contentDescription = null,
+                        tint = if (list.id == selectedListId) LocalDispensaAccent.current else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(list.name, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            text = count.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (list.id == selectedListId) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = LocalDispensaAccent.current,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    IconButton(onClick = { onEdit(list) }) {
+                        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.recipe_edit))
+                    }
+                    IconButton(onClick = { onDelete(list) }) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = stringResource(R.string.action_delete),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onCreate,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                ),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.shopping_new_list))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShoppingListNameDialog(
+    title: String,
+    initialName: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(40) },
+                label = { Text(stringResource(R.string.shopping_list_name)) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(name) },
+                enabled = name.trim().isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LocalDispensaAccent.current,
+                    contentColor = LocalOnDispensaAccent.current
+                )
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.update_cancel))
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShoppingListDeleteDialog(
+    list: ShoppingList,
+    otherLists: List<ShoppingList>,
+    itemCount: Int,
+    canDelete: Boolean,
+    onDismiss: () -> Unit,
+    onDelete: (moveTo: ShoppingList?, deleteItems: Boolean) -> Unit
+) {
+    var moveTarget by remember(list.id) { mutableStateOf<ShoppingList?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.shopping_delete_list)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(list.name, style = MaterialTheme.typography.titleSmall)
+                if (!canDelete) {
+                    Text(stringResource(R.string.shopping_last_list))
+                } else if (itemCount > 0) {
+                    Text(stringResource(R.string.shopping_delete_list_message))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        otherLists.forEach { target ->
+                            DispensaFilterChip(
+                                selected = moveTarget?.id == target.id,
+                                onClick = { moveTarget = target },
+                                label = { Text(target.name) }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            when {
+                !canDelete -> {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.update_close))
+                    }
+                }
+                itemCount == 0 -> {
+                    Button(
+                        onClick = { onDelete(null, false) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        )
+                    ) {
+                        Text(stringResource(R.string.action_delete))
+                    }
+                }
+                else -> {
+                    Button(
+                        onClick = { moveTarget?.let { onDelete(it, false) } },
+                        enabled = moveTarget != null,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LocalDispensaAccent.current,
+                            contentColor = LocalOnDispensaAccent.current
+                        )
+                    ) {
+                        Text(stringResource(R.string.shopping_move_and_delete))
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.update_cancel))
+                }
+                if (canDelete && itemCount > 0) {
+                    TextButton(onClick = { onDelete(null, true) }) {
+                        Text(
+                            text = stringResource(R.string.shopping_delete_items),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

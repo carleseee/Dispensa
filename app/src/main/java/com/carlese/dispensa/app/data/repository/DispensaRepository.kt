@@ -9,6 +9,7 @@ import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.PlannedMeal
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
+import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.data.model.UserProfile
 import com.carlese.dispensa.app.data.security.ContentCrypto
@@ -24,6 +25,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -928,6 +930,25 @@ class DispensaRepository(
         )
     }
 
+    fun observeShoppingLists(houseId: String, userId: String): Flow<List<ShoppingList>> =
+        if (guestUid != null) GuestStore.shoppingLists else flow {
+            val uid = requireUserId()
+            check(uid == userId && houseId.isNotBlank())
+            emitAll(
+                db.collection("houses").document(houseId).collection("shoppingLists")
+                    .whereArrayContains("memberUids", uid)
+                    .snapshots()
+                    .map { snap ->
+                        snap.documents.mapNotNull { doc ->
+                            doc.toObject(
+                                ShoppingList::class.java,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                            )?.copy(name = doc.getString("name")?.take(40).orEmpty().ifBlank { "Spesa" })
+                        }.sortedWith(compareBy<ShoppingList> { it.sortOrder }.thenBy { it.name.lowercase() })
+                    }
+            )
+        }
+
     fun observeSavedRecipes(houseId: String, userId: String): Flow<List<SavedRecipe>> =
         if (guestUid != null) GuestStore.recipes else flow {
         val uid = requireUserId()
@@ -1387,6 +1408,195 @@ class DispensaRepository(
 
     // --- SMART SHOPPING LIST CRUD ---
 
+    suspend fun createShoppingList(
+        houseId: String,
+        memberUids: List<String>,
+        name: String,
+        id: String? = null,
+        sortOrder: Int = 0
+    ): Result<Unit> {
+        val clean = name.trim().take(40).ifBlank { "Spesa" }
+        if (guestUid != null) {
+            GuestStore.createShoppingList(clean, id, sortOrder)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/shoppingLists"
+        return try {
+            val uid = requireUserId()
+            val validMembers = (memberUids + uid).distinct().take(20)
+            val docRef = id?.takeIf { it.isNotBlank() }
+                ?.let { db.collection("houses").document(houseId).collection("shoppingLists").document(it) }
+                ?: db.collection("houses").document(houseId).collection("shoppingLists").document()
+            docRef.set(
+                mapOf(
+                    "houseId" to houseId,
+                    "name" to clean,
+                    "sortOrder" to sortOrder.coerceIn(0, 100),
+                    "memberUids" to validMembers,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun renameShoppingList(
+        houseId: String,
+        listId: String,
+        name: String,
+        sortOrder: Int = 0
+    ): Result<Unit> {
+        val clean = name.trim().take(40).ifBlank { "Spesa" }
+        if (guestUid != null) {
+            GuestStore.renameShoppingList(listId, clean)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/shoppingLists/$listId"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("houses").document(houseId)
+                .collection("shoppingLists").document(listId)
+            if (docRef.get().await().exists()) {
+                docRef.update(
+                    mapOf("name" to clean, "updatedAt" to FieldValue.serverTimestamp())
+                ).await()
+            } else {
+                val house = db.collection("houses").document(houseId).get().await()
+                val members = house.get("memberUids") as? List<*> ?: listOf(uid)
+                docRef.set(
+                    mapOf(
+                        "houseId" to houseId,
+                        "name" to clean,
+                        "sortOrder" to sortOrder.coerceIn(0, 100),
+                        "memberUids" to (members.filterIsInstance<String>() + uid).distinct().take(20),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    /** Persists the chip order for the shopping lists. */
+    suspend fun reorderShoppingLists(houseId: String, ordered: List<ShoppingList>): Result<Unit> {
+        if (ordered.size < 2) return Result.success(Unit)
+        if (guestUid != null) {
+            GuestStore.reorderShoppingLists(ordered)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/shoppingLists"
+        return try {
+            requireUserId()
+            val limited = ordered.take(100)
+            val createDefault = limited.any { it.id == "default" && it.createdAt == null } &&
+                !db.collection("houses").document(houseId).collection("shoppingLists")
+                    .document("default").get().await().exists()
+            val houseMembers = if (createDefault) {
+                val house = db.collection("houses").document(houseId).get().await()
+                (house.get("memberUids") as? List<*>).orEmpty().filterIsInstance<String>()
+            } else {
+                emptyList()
+            }
+            val batch = db.batch()
+            limited.forEachIndexed { index, list ->
+                val sortOrder = index.coerceIn(0, 100)
+                val docRef = db.collection("houses").document(houseId)
+                    .collection("shoppingLists").document(list.id)
+                if (createDefault && list.id == "default" && list.createdAt == null) {
+                    val members = (houseMembers + list.memberUids).distinct().take(20)
+                    batch.set(
+                        docRef,
+                        mapOf(
+                            "houseId" to houseId,
+                            "name" to list.name.trim().take(40).ifBlank { "Spesa" },
+                            "sortOrder" to sortOrder,
+                            "memberUids" to members,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                } else {
+                    batch.update(
+                        docRef,
+                        mapOf(
+                            "sortOrder" to sortOrder,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteShoppingList(houseId: String, listId: String): Result<Unit> {
+        if (guestUid != null) {
+            GuestStore.deleteShoppingList(listId)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/shoppingLists/$listId"
+        return try {
+            requireUserId()
+            db.collection("houses").document(houseId).collection("shoppingLists")
+                .document(listId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun moveShoppingItems(
+        houseId: String,
+        itemIds: Set<String>,
+        targetListId: String
+    ): Result<Unit> {
+        if (itemIds.isEmpty()) return Result.success(Unit)
+        if (guestUid != null) {
+            GuestStore.moveShoppingItems(itemIds, targetListId)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/shoppingItems"
+        return try {
+            requireUserId()
+            val batch = db.batch()
+            val collection = db.collection("houses").document(houseId).collection("shoppingItems")
+            itemIds.take(400).forEach { id ->
+                batch.update(
+                    collection.document(id),
+                    mapOf("listId" to targetListId.take(128), "updatedAt" to FieldValue.serverTimestamp())
+                )
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun addShoppingItem(
         houseId: String,
         memberUids: List<String>,
@@ -1396,10 +1606,14 @@ class DispensaRepository(
         packageSize: Double = 1.0,
         category: String = "Dispensa",
         suggestedSpaceId: String = "",
-        sourceReason: String = "MANUAL"
+        sourceReason: String = "MANUAL",
+        listId: String = "default"
     ): Result<Unit> {
         if (guestUid != null) {
-            GuestStore.addShopping(name, quantity, unit, packageSize, category, suggestedSpaceId, sourceReason)
+            GuestStore.addShopping(
+                name, quantity, unit, packageSize, category,
+                suggestedSpaceId, sourceReason, listId
+            )
             return Result.success(Unit)
         }
         val path = "houses/$houseId/shoppingItems"
@@ -1415,6 +1629,7 @@ class DispensaRepository(
                 mapOf(
                     "houseId" to houseId,
                     "checked" to false,
+                    "listId" to listId.take(128).ifBlank { "default" },
                     "addedByUid" to uid,
                     "memberUids" to validMembers,
                     "createdAt" to FieldValue.serverTimestamp(),
@@ -1515,11 +1730,12 @@ class DispensaRepository(
         memberUids: List<String>,
         ingredients: List<String>,
         defaultSpaceId: String,
-        sourceReason: String = "AI_RECIPE"
+        sourceReason: String = "AI_RECIPE",
+        listId: String = "default"
     ): Result<Int> {
         if (guestUid != null) {
             return Result.success(
-                GuestStore.addIngredients(ingredients, defaultSpaceId, sourceReason)
+                GuestStore.addIngredients(ingredients, defaultSpaceId, sourceReason, listId)
             )
         }
         val path = "houses/$houseId/shoppingItems"
@@ -1551,7 +1767,8 @@ class DispensaRepository(
                                 "packageSize" to 1.0,
                                 "category" to if (sourceReason == "PLANNING") "Planning" else "Ricetta AI",
                                 "suggestedSpaceId" to defaultSpaceId.take(128),
-                                "sourceReason" to sourceReason.take(60)
+                                "sourceReason" to sourceReason.take(60),
+                                "listId" to listId.take(128).ifBlank { "default" }
                             )
                         )
                     )

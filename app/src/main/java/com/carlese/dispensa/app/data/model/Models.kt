@@ -93,6 +93,18 @@ data class PantryItem(
 
 @Keep
 @IgnoreExtraProperties
+data class ShoppingList(
+    @DocumentId val id: String = "",
+    val houseId: String = "",
+    val name: String = "",
+    val sortOrder: Int = 0,
+    val memberUids: List<String> = emptyList(),
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
 data class ShoppingItem(
     @DocumentId val id: String = "",
     val houseId: String = "",
@@ -104,6 +116,7 @@ data class ShoppingItem(
     val suggestedSpaceId: String = "",
     val checked: Boolean = false,
     val sourceReason: String = "MANUAL",
+    val listId: String = "default",
     val addedByUid: String = "",
     val memberUids: List<String> = emptyList(),
     @ServerTimestamp val createdAt: Timestamp? = null,

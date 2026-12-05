@@ -7,6 +7,7 @@ import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.PlannedMeal
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
+import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.data.model.UserProfile
 import com.carlese.dispensa.app.util.IngredientLineParser
@@ -52,6 +53,9 @@ object GuestStore {
 
     private val _shopping = MutableStateFlow<List<ShoppingItem>>(emptyList())
     val shopping: StateFlow<List<ShoppingItem>> = _shopping.asStateFlow()
+
+    private val _shoppingLists = MutableStateFlow<List<ShoppingList>>(emptyList())
+    val shoppingLists: StateFlow<List<ShoppingList>> = _shoppingLists.asStateFlow()
 
     private val _recipes = MutableStateFlow<List<SavedRecipe>>(emptyList())
     val recipes: StateFlow<List<SavedRecipe>> = _recipes.asStateFlow()
@@ -155,6 +159,15 @@ object GuestStore {
         )
         _items.value = emptyList()
         _shopping.value = emptyList()
+        _shoppingLists.value = listOf(
+            ShoppingList(
+                id = "default",
+                houseId = houseId,
+                name = context.getString(R.string.shopping_default_list),
+                sortOrder = 0,
+                memberUids = listOf(uid)
+            )
+        )
         _recipes.value = emptyList()
         _plannedMeals.value = emptyList()
         persist()
@@ -288,7 +301,8 @@ object GuestStore {
         packageSize: Double,
         category: String,
         suggestedSpaceId: String,
-        sourceReason: String
+        sourceReason: String,
+        listId: String = "default"
     ) {
         val item = ShoppingItem(
             id = UUID.randomUUID().toString(),
@@ -301,6 +315,7 @@ object GuestStore {
             suggestedSpaceId = suggestedSpaceId.take(128),
             checked = false,
             sourceReason = sourceReason.take(60),
+            listId = listId.take(128).ifBlank { "default" },
             addedByUid = UID,
             memberUids = listOf(UID)
         )
@@ -311,7 +326,8 @@ object GuestStore {
     fun addIngredients(
         ingredients: List<String>,
         defaultSpaceId: String,
-        sourceReason: String = "AI_RECIPE"
+        sourceReason: String = "AI_RECIPE",
+        listId: String = "default"
     ): Int {
         var count = 0
         val newItems = IngredientMatcher.mergeForShopping(ingredients).mapNotNull { parsed ->
@@ -328,6 +344,7 @@ object GuestStore {
                 suggestedSpaceId = defaultSpaceId,
                 checked = false,
                 sourceReason = sourceReason.take(60),
+                listId = listId.take(128).ifBlank { "default" },
                 addedByUid = UID,
                 memberUids = listOf(UID)
             )
@@ -335,6 +352,76 @@ object GuestStore {
         _shopping.value = _shopping.value + newItems
         persist()
         return count
+    }
+
+    fun createShoppingList(name: String, id: String? = null, sortOrder: Int? = null) {
+        val clean = name.trim().take(40).ifBlank { "Spesa" }
+        val listId = id?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+        val list = ShoppingList(
+            id = listId,
+            houseId = HOUSE_ID,
+            name = clean,
+            sortOrder = (sortOrder ?: ((_shoppingLists.value.maxOfOrNull { it.sortOrder } ?: -1) + 1))
+                .coerceIn(0, 100),
+            memberUids = listOf(UID)
+        )
+        _shoppingLists.value = _shoppingLists.value.filterNot { it.id == listId } + list
+        persist()
+    }
+
+    fun renameShoppingList(listId: String, name: String) {
+        val clean = name.trim().take(40).ifBlank { "Spesa" }
+        val existing = _shoppingLists.value.firstOrNull { it.id == listId }
+        _shoppingLists.value = if (existing == null) {
+            _shoppingLists.value + ShoppingList(
+                id = listId,
+                houseId = HOUSE_ID,
+                name = clean,
+                sortOrder = (_shoppingLists.value.maxOfOrNull { it.sortOrder } ?: -1) + 1,
+                memberUids = listOf(UID)
+            )
+        } else {
+            _shoppingLists.value.map { if (it.id == listId) it.copy(name = clean) else it }
+        }
+        persist()
+    }
+
+    fun reorderShoppingLists(ordered: List<ShoppingList>) {
+        if (ordered.isEmpty()) return
+        val existingById = _shoppingLists.value.associateBy { it.id }
+        val orderedIds = ordered.map { it.id }.toSet()
+        val reordered = ordered.mapIndexed { index, list ->
+            val existing = existingById[list.id]
+            if (existing != null) {
+                existing.copy(sortOrder = index)
+            } else {
+                // The default list can be virtual until the first edit.
+                ShoppingList(
+                    id = list.id,
+                    houseId = HOUSE_ID,
+                    name = list.name.trim().take(40).ifBlank { "Spesa" },
+                    sortOrder = index,
+                    memberUids = listOf(UID)
+                )
+            }
+        }
+        val remaining = _shoppingLists.value.filterNot { it.id in orderedIds }
+        _shoppingLists.value = reordered + remaining
+        persist()
+    }
+
+    fun deleteShoppingList(listId: String) {
+        _shoppingLists.value = _shoppingLists.value.filterNot { it.id == listId }
+        persist()
+    }
+
+    fun moveShoppingItems(itemIds: Set<String>, targetListId: String) {
+        if (itemIds.isEmpty()) return
+        val target = targetListId.take(128).ifBlank { "default" }
+        _shopping.value = _shopping.value.map { item ->
+            if (item.id in itemIds) item.copy(listId = target) else item
+        }
+        persist()
     }
 
     fun updateShopping(item: ShoppingItem) {
@@ -527,6 +614,7 @@ object GuestStore {
         root.put("spaces", JSONArray().apply { _spaces.value.forEach { put(spaceToJson(it)) } })
         root.put("items", JSONArray().apply { _items.value.forEach { put(itemToJson(it)) } })
         root.put("shopping", JSONArray().apply { _shopping.value.forEach { put(shoppingToJson(it)) } })
+        root.put("shoppingLists", JSONArray().apply { _shoppingLists.value.forEach { put(shoppingListToJson(it)) } })
         root.put("recipes", JSONArray().apply { _recipes.value.forEach { put(recipeToJson(it)) } })
         root.put("plannedMeals", JSONArray().apply { _plannedMeals.value.forEach { put(plannedMealToJson(it)) } })
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -543,6 +631,7 @@ object GuestStore {
             _spaces.value = root.getJSONArray("spaces").mapObjects(::spaceFromJson)
             _items.value = root.getJSONArray("items").mapObjects(::itemFromJson)
             _shopping.value = root.getJSONArray("shopping").mapObjects(::shoppingFromJson)
+            _shoppingLists.value = root.optJSONArray("shoppingLists")?.mapObjects(::shoppingListFromJson) ?: emptyList()
             _recipes.value = root.getJSONArray("recipes").mapObjects(::recipeFromJson)
             _plannedMeals.value = root.optJSONArray("plannedMeals")?.mapObjects(::plannedMealFromJson) ?: emptyList()
             _houses.value.isNotEmpty()
@@ -620,12 +709,24 @@ object GuestStore {
         memberUids = listOf(UID)
     )
 
+    private fun shoppingListToJson(l: ShoppingList) = JSONObject().apply {
+        put("id", l.id); put("houseId", HOUSE_ID); put("name", l.name)
+        put("sortOrder", l.sortOrder); put("memberUids", listOf(UID).toJsonArray())
+    }
+    private fun shoppingListFromJson(o: JSONObject) = ShoppingList(
+        id = o.optString("id", "default"),
+        houseId = HOUSE_ID,
+        name = o.optString("name", "Spesa"),
+        sortOrder = o.optInt("sortOrder", 0),
+        memberUids = o.optJSONArray("memberUids")?.stringList() ?: listOf(UID)
+    )
+
     private fun shoppingToJson(s: ShoppingItem) = JSONObject().apply {
         put("packageSize", s.packageSize);
         put("id", s.id); put("houseId", HOUSE_ID); put("name", s.name)
         put("quantity", s.quantity); put("unit", s.unit); put("category", s.category)
         put("suggestedSpaceId", s.suggestedSpaceId); put("checked", s.checked)
-        put("sourceReason", s.sourceReason); put("addedByUid", UID)
+        put("sourceReason", s.sourceReason); put("listId", s.listId); put("addedByUid", UID)
         put("memberUids", listOf(UID).toJsonArray())
     }
     private fun shoppingFromJson(o: JSONObject) = ShoppingItem(
@@ -638,6 +739,7 @@ object GuestStore {
         suggestedSpaceId = o.optString("suggestedSpaceId", ""),
         checked = o.optBoolean("checked", false),
         sourceReason = o.optString("sourceReason", "MANUAL"),
+        listId = o.optString("listId", "default").ifBlank { "default" },
         addedByUid = UID, memberUids = listOf(UID)
     )
 

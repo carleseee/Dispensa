@@ -147,6 +147,7 @@ service cloud.firestore {
              data.checked is bool &&
              data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128 &&
              isValidMemberList(data.memberUids) &&
+             (!('listId' in data) || (data.listId is string && data.listId.size() >= 1 && data.listId.size() <= 128)) &&
              (isEncryptedContent(data) || (
                data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
                data.quantity is number && data.quantity > 0 && data.quantity <= 10000 &&
@@ -155,6 +156,14 @@ service cloud.firestore {
                data.suggestedSpaceId is string && data.suggestedSpaceId.size() <= 128 &&
                data.sourceReason is string && data.sourceReason.size() <= 60
              ));
+    }
+
+    function isValidShoppingList(data) {
+      return isValidId(data.houseId) &&
+             (isEncryptedContent(data) ||
+              (data.name is string && data.name.size() >= 1 && data.name.size() <= 40)) &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100 &&
+             isValidMemberList(data.memberUids);
     }
 
     function isValidSavedRecipe(data) {
@@ -492,7 +501,7 @@ service cloud.firestore {
                          request.auth.uid in incoming().memberUids &&
                          request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
                          incoming().keys().hasAll(['houseId', 'checked', 'addedByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['houseId', 'name', 'quantity', 'unit', 'category', 'suggestedSpaceId', 'checked', 'sourceReason', 'addedByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['houseId', 'name', 'quantity', 'unit', 'category', 'suggestedSpaceId', 'checked', 'sourceReason', 'listId', 'addedByUid', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
                          incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
                          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
 
@@ -506,7 +515,7 @@ service cloud.firestore {
                          incoming().createdAt == existing().createdAt &&
                          incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
                            (incoming().memberUids == existing().memberUids &&
-                            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'quantity', 'unit', 'category', 'suggestedSpaceId', 'checked', 'sourceReason', 'encPayload', 'encIv', 'encVersion', 'updatedAt'])) ||
+                            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'quantity', 'unit', 'category', 'suggestedSpaceId', 'checked', 'sourceReason', 'listId', 'encPayload', 'encIv', 'encVersion', 'updatedAt'])) ||
                            (incoming().memberUids == get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
                             incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']))
                          );
@@ -515,6 +524,42 @@ service cloud.firestore {
                           !exists(/databases/$(database)/documents/houses/$(houseId)/shoppingItems/$(shoppingItemId)) ||
                           request.auth.uid in existing().memberUids ||
                           request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids
+                        );
+      }
+
+      // --- 3d2. SHOPPING LISTS ---
+      match /shoppingLists/{shoppingListId} {
+        allow get: if isSignedIn() && isValidId(houseId) && isValidId(shoppingListId) && (
+                          !exists(/databases/$(database)/documents/houses/$(houseId)/shoppingLists/$(shoppingListId)) ||
+                          request.auth.uid in resource.data.memberUids
+                        );
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(shoppingListId) &&
+                         isValidShoppingList(incoming()) &&
+                         incoming().houseId == houseId &&
+                         request.auth.uid in incoming().memberUids &&
+                         request.auth.uid in get(/databases/$(database)/documents/houses/$(houseId)).data.memberUids &&
+                         incoming().keys().hasAll(['houseId', 'name', 'sortOrder', 'memberUids', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['houseId', 'name', 'sortOrder', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(houseId) &&
+                         isValidId(shoppingListId) &&
+                         isValidShoppingList(incoming()) &&
+                         request.auth.uid in existing().memberUids &&
+                         incoming().houseId == existing().houseId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sortOrder', 'memberUids', 'encPayload', 'encIv', 'encVersion', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(houseId) && isValidId(shoppingListId) && (
+                          !exists(/databases/$(database)/documents/houses/$(houseId)/shoppingLists/$(shoppingListId)) ||
+                          request.auth.uid in existing().memberUids
                         );
       }
 

@@ -16,6 +16,7 @@ import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.PlannedMeal
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
+import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.data.model.StorageSpace
 import com.carlese.dispensa.app.data.model.UserProfile
 import com.carlese.dispensa.app.data.notifications.MemberNotifications
@@ -109,6 +110,7 @@ data class HouseDashboardData(
     val spaces: List<StorageSpace>,
     val items: List<PantryItem>,
     val shoppingItems: List<ShoppingItem>,
+    val shoppingLists: List<ShoppingList> = emptyList(),
     val members: List<HouseMember>,
     val savedRecipes: List<SavedRecipe>,
     val plannedMeals: List<PlannedMeal> = emptyList(),
@@ -308,13 +310,18 @@ class DispensaViewModel(
                 ) { spaces, items, shopping, members, recipes ->
                     HouseCoreData(spaces, items, shopping, members, recipes)
                 }
+                val extrasFlow = combine(
+                    repository.observePlannedMeals(hId, currentUserId),
+                    repository.observeShoppingLists(hId, currentUserId)
+                ) { plannedMeals, shoppingLists -> plannedMeals to shoppingLists }
                 combine(
                     coreFlow,
-                    repository.observePlannedMeals(hId, currentUserId),
+                    extrasFlow,
                     _hiddenItemIds,
                     _hiddenRecipeIds,
                     _hiddenSpaceIds
-                ) { core, plannedMeals, hiddenIds, hiddenRecipeIds, hiddenSpaceIds ->
+                ) { core, extras, hiddenIds, hiddenRecipeIds, hiddenSpaceIds ->
+                    val (plannedMeals, remoteLists) = extras
                     val visibleSpaces = core.spaces.filterNot { it.id in hiddenSpaceIds }
                     val visibleItems = core.items.filterNot {
                         it.id in hiddenIds || it.spaceId in hiddenSpaceIds
@@ -322,6 +329,25 @@ class DispensaViewModel(
                     val visibleShopping = core.shoppingItems.filterNot { it.id in hiddenIds }
                     val visibleRecipes = core.recipes.filterNot { it.id in hiddenRecipeIds }
                     val suggestions = computeSmartSuggestions(visibleItems, visibleShopping)
+                    val lists = buildList {
+                        addAll(remoteLists)
+                        val hasDefaultItems = visibleShopping.any {
+                            it.listId.ifBlank { "default" } == "default"
+                        }
+                        if (remoteLists.none { it.id == "default" } && (hasDefaultItems || remoteLists.isEmpty())) {
+                            add(
+                                ShoppingList(
+                                    id = "default",
+                                    houseId = hId,
+                                    name = msg(R.string.shopping_default_list),
+                                    sortOrder = (remoteLists.maxOfOrNull { it.sortOrder } ?: -1) + 1,
+                                    memberUids = activeHouse.memberUids
+                                )
+                            )
+                        }
+                    }.sortedWith(
+                        compareBy<ShoppingList> { it.sortOrder }.thenBy { it.name.lowercase() }
+                    )
                     UiState.Success(
                         HouseDashboardData(
                             houses = houses,
@@ -329,6 +355,7 @@ class DispensaViewModel(
                             spaces = visibleSpaces,
                             items = visibleItems,
                             shoppingItems = visibleShopping,
+                            shoppingLists = lists,
                             members = core.members,
                             savedRecipes = visibleRecipes,
                             plannedMeals = plannedMeals,
@@ -832,7 +859,12 @@ class DispensaViewModel(
         }
     }
 
-    fun moveItemToShoppingList(house: House, item: PantryItem, removeFromPantry: Boolean) {
+    fun moveItemToShoppingList(
+        house: House,
+        item: PantryItem,
+        removeFromPantry: Boolean,
+        listId: String = "default"
+    ) {
         viewModelScope.launch {
             repository.addShoppingItem(
                 houseId = house.id,
@@ -842,7 +874,8 @@ class DispensaViewModel(
                 unit = item.unit,
                 category = item.category,
                 suggestedSpaceId = item.spaceId,
-                sourceReason = "RESTOCK"
+                sourceReason = "RESTOCK",
+                listId = listId
             ).onSuccess {
                 if (removeFromPantry) {
                     repository.deletePantryItem(house.id, item.id)
@@ -864,7 +897,8 @@ class DispensaViewModel(
         packageSize: Double = 1.0,
         category: String = "Dispensa",
         suggestedSpaceId: String = "",
-        sourceReason: String = "MANUAL"
+        sourceReason: String = "MANUAL",
+        listId: String = "default"
     ) {
         viewModelScope.launch {
             repository.addShoppingItem(
@@ -876,13 +910,74 @@ class DispensaViewModel(
                 packageSize = packageSize,
                 category = category,
                 suggestedSpaceId = suggestedSpaceId,
-                sourceReason = sourceReason
+                sourceReason = sourceReason,
+                listId = listId
             ).onSuccess {
                 FrequentProductsStore.record(appContext, name, quantity, unit, packageSize)
                 _feedbackMessage.value = msg(R.string.msg_shopping_item_added, name)
             }.onFailure {
                 _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_add_shopping)
             }
+        }
+    }
+
+    fun createShoppingList(house: House, name: String, sortOrder: Int) {
+        viewModelScope.launch {
+            repository.createShoppingList(house.id, house.memberUids, name, sortOrder = sortOrder)
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save) }
+        }
+    }
+
+    fun renameShoppingList(house: House, list: ShoppingList, name: String) {
+        viewModelScope.launch {
+            repository.renameShoppingList(house.id, list.id, name, list.sortOrder)
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save) }
+        }
+    }
+
+    fun reorderShoppingLists(house: House, ordered: List<ShoppingList>) {
+        if (ordered.size < 2) return
+        viewModelScope.launch {
+            repository.reorderShoppingLists(house.id, ordered)
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save) }
+        }
+    }
+
+    fun deleteShoppingList(
+        house: House,
+        list: ShoppingList,
+        moveTo: ShoppingList?,
+        items: List<ShoppingItem>,
+        deleteItems: Boolean
+    ) {
+        viewModelScope.launch {
+            val itemIds = items.map { it.id }.toSet()
+            if (moveTo != null && itemIds.isNotEmpty()) {
+                val moved = repository.moveShoppingItems(house.id, itemIds, moveTo.id)
+                if (moved.isFailure) {
+                    _feedbackMessage.value = moved.exceptionOrNull()?.localizedMessage
+                        ?: msg(R.string.msg_error_move)
+                    return@launch
+                }
+            } else if (deleteItems && itemIds.isNotEmpty()) {
+                val deleted = repository.deleteShoppingItems(house.id, itemIds.toList())
+                if (deleted.isFailure) {
+                    _feedbackMessage.value = deleted.exceptionOrNull()?.localizedMessage
+                        ?: msg(R.string.msg_error_delete)
+                    return@launch
+                }
+            }
+            repository.deleteShoppingList(house.id, list.id)
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_delete) }
+        }
+    }
+
+    fun moveShoppingItems(house: House, items: List<ShoppingItem>, targetListId: String) {
+        if (items.isEmpty()) return
+        viewModelScope.launch {
+            repository.moveShoppingItems(house.id, items.map { it.id }.toSet(), targetListId)
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_shopping_item_updated, items.first().name) }
+                .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_move) }
         }
     }
 
@@ -1057,7 +1152,8 @@ class DispensaViewModel(
         house: House,
         ingredients: List<String>,
         defaultSpaceId: String,
-        sourceReason: String = "AI_RECIPE"
+        sourceReason: String = "AI_RECIPE",
+        listId: String = "default"
     ) {
         viewModelScope.launch {
             repository.addIngredientsToShoppingList(
@@ -1065,7 +1161,8 @@ class DispensaViewModel(
                 memberUids = house.memberUids,
                 ingredients = ingredients,
                 defaultSpaceId = defaultSpaceId,
-                sourceReason = sourceReason
+                sourceReason = sourceReason,
+                listId = listId
             ).onSuccess { count ->
                 _feedbackMessage.value = if (count == 1) msg(R.string.msg_ingredient_added_singular) else msg(R.string.msg_ingredients_added, count)
             }.onFailure {

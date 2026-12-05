@@ -58,6 +58,7 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
+import com.carlese.dispensa.app.ui.icons.ShoppingListIcon
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.Restaurant
@@ -126,6 +127,7 @@ import com.carlese.dispensa.app.data.ExpiryAlertWorker
 import com.carlese.dispensa.app.data.backup.RecoveryBackupManager
 import com.carlese.dispensa.app.data.firebase.configureAppCheck
 import com.carlese.dispensa.app.data.model.PantryItem
+import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.data.remote.ScannedProductLookup
 import com.carlese.dispensa.app.data.repository.DispensaRepository
 import com.carlese.dispensa.app.data.repository.GuestSession
@@ -578,6 +580,7 @@ fun DispensaMainShell(
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var shoppingAddRequest by remember { mutableStateOf(0) }
+    var shoppingListsRequest by remember { mutableStateOf(0) }
     var planningAddRequest by remember { mutableStateOf(0) }
     val openDrawer: () -> Unit = remember(drawerState, scope) {
         { scope.launch { drawerState.open() } }
@@ -660,24 +663,46 @@ fun DispensaMainShell(
                                 modifier = Modifier.testTag("dispensa_main_fab")
                             )
 
-                            DispensaTabDestination.SHOPPING -> ExtendedFloatingActionButton(
-                                onClick = {
-                                    if (hasActiveHouse) shoppingAddRequest += 1
-                                },
-                                icon = {
-                                    Icon(Icons.Rounded.Add, contentDescription = null)
-                                },
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.drawer_new_shopping),
-                                        maxLines = 1
+                            DispensaTabDestination.SHOPPING -> Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                FloatingActionButton(
+                                    onClick = {
+                                        if (hasActiveHouse) shoppingListsRequest += 1
+                                    },
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .testTag("shopping_lists_fab")
+                                ) {
+                                    Icon(
+                                        imageVector = ShoppingListIcon,
+                                        contentDescription = stringResource(R.string.shopping_lists_title),
+                                        modifier = Modifier.size(26.dp)
                                     )
-                                },
-                                shape = RoundedCornerShape(18.dp),
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.testTag("shopping_main_fab")
-                            )
+                                }
+                                ExtendedFloatingActionButton(
+                                    onClick = {
+                                        if (hasActiveHouse) shoppingAddRequest += 1
+                                    },
+                                    icon = {
+                                        Icon(Icons.Rounded.Add, contentDescription = null)
+                                    },
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.drawer_new_shopping),
+                                            maxLines = 1
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(18.dp),
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.testTag("shopping_main_fab")
+                                )
+                            }
 
                             DispensaTabDestination.PLANNING -> ExtendedFloatingActionButton(
                                 onClick = {
@@ -713,7 +738,8 @@ fun DispensaMainShell(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.AutoAwesome,
-                                        contentDescription = stringResource(R.string.nav_chef)
+                                        contentDescription = stringResource(R.string.nav_chef),
+                                        modifier = Modifier.size(26.dp)
                                     )
                                 }
                                 ExtendedFloatingActionButton(
@@ -878,6 +904,8 @@ fun DispensaMainShell(
                                     onSpacesFocusConsumed = { spacesFocusToken = 0 },
                                     shoppingAddRequest = shoppingAddRequest,
                                     onShoppingAddRequestConsumed = { shoppingAddRequest = 0 },
+                                    shoppingListsRequest = shoppingListsRequest,
+                                    onShoppingListsRequestConsumed = { shoppingListsRequest = 0 },
                                     planningAddRequest = planningAddRequest,
                                     onPlanningAddRequestConsumed = { planningAddRequest = 0 },
                                     onSignOut = {
@@ -1164,6 +1192,8 @@ private fun MainTabContent(
     onSpacesFocusConsumed: () -> Unit,
     shoppingAddRequest: Int,
     onShoppingAddRequestConsumed: () -> Unit,
+    shoppingListsRequest: Int,
+    onShoppingListsRequestConsumed: () -> Unit,
     planningAddRequest: Int,
     onPlanningAddRequestConsumed: () -> Unit,
     onSignOut: () -> Unit,
@@ -1171,6 +1201,14 @@ private fun MainTabContent(
     viewModel: DispensaViewModel
 ) {
     val activeHouse = data.activeHouse
+    var selectedShoppingListId by rememberSaveable { mutableStateOf("default") }
+    LaunchedEffect(data.shoppingLists, activeHouse?.id) {
+        if (data.shoppingLists.isNotEmpty() &&
+            data.shoppingLists.none { it.id == selectedShoppingListId }
+        ) {
+            selectedShoppingListId = data.shoppingLists.first().id
+        }
+    }
     val pages = DispensaTabDestination.entries
     val pagerState = rememberPagerState(
         initialPage = currentTab.ordinal,
@@ -1216,7 +1254,14 @@ private fun MainTabContent(
                     if (activeHouse != null) viewModel.updateItemQuantity(activeHouse, item, delta)
                 },
                 onMoveToShopping = { item ->
-                    if (activeHouse != null) viewModel.moveItemToShoppingList(activeHouse, item, removeFromPantry = false)
+                    if (activeHouse != null) {
+                        viewModel.moveItemToShoppingList(
+                            activeHouse,
+                            item,
+                            removeFromPantry = false,
+                            listId = selectedShoppingListId
+                        )
+                    }
                 },
                 onMoveItemToSpace = { item, spaceId ->
                     if (activeHouse != null) viewModel.moveItemToSpace(activeHouse, item, spaceId)
@@ -1234,7 +1279,9 @@ private fun MainTabContent(
         DispensaTabDestination.SHOPPING -> {
             ShoppingTab(
                 data = data,
-                onAddManualShoppingItem = { name, quantity, unit, packageSize, spaceId ->
+                selectedListId = selectedShoppingListId,
+                onSelectList = { selectedShoppingListId = it },
+                onAddManualShoppingItem = { name, quantity, unit, packageSize, spaceId, listId ->
                     if (activeHouse != null) {
                         viewModel.addShoppingItem(
                             house = activeHouse,
@@ -1242,11 +1289,12 @@ private fun MainTabContent(
                             quantity = quantity,
                             unit = unit,
                             packageSize = packageSize,
-                            suggestedSpaceId = spaceId
+                            suggestedSpaceId = spaceId,
+                            listId = listId
                         )
                     }
                 },
-                onAcceptSuggestion = { suggestion ->
+                onAcceptSuggestion = { suggestion, listId ->
                     if (activeHouse != null) {
                         viewModel.addShoppingItem(
                             house = activeHouse,
@@ -1254,7 +1302,8 @@ private fun MainTabContent(
                             unit = suggestion.unit,
                             category = suggestion.category,
                             suggestedSpaceId = suggestion.spaceId,
-                            sourceReason = suggestion.reasonCode
+                            sourceReason = suggestion.reasonCode,
+                            listId = listId
                         )
                     }
                 },
@@ -1275,8 +1324,29 @@ private fun MainTabContent(
                 onRemoveCompleted = { items ->
                     if (activeHouse != null) viewModel.removeCompletedShopping(activeHouse, items)
                 },
+                onMoveShoppingItems = { items, targetListId ->
+                    if (activeHouse != null) viewModel.moveShoppingItems(activeHouse, items, targetListId)
+                },
+                onCreateList = { name, sortOrder ->
+                    if (activeHouse != null) {
+                        viewModel.createShoppingList(activeHouse, name, sortOrder)
+                    }
+                },
+                onRenameList = { list, name ->
+                    if (activeHouse != null) viewModel.renameShoppingList(activeHouse, list, name)
+                },
+                onReorderLists = { ordered ->
+                    if (activeHouse != null) viewModel.reorderShoppingLists(activeHouse, ordered)
+                },
+                onDeleteList = { list, moveTo, items, deleteItems ->
+                    if (activeHouse != null) {
+                        viewModel.deleteShoppingList(activeHouse, list, moveTo, items, deleteItems)
+                    }
+                },
                 addRequestToken = shoppingAddRequest,
-                onAddRequestConsumed = onShoppingAddRequestConsumed
+                onAddRequestConsumed = onShoppingAddRequestConsumed,
+                listsRequestToken = shoppingListsRequest,
+                onListsRequestConsumed = onShoppingListsRequestConsumed
             )
         }
         DispensaTabDestination.AI_CHEF -> {
@@ -1330,12 +1400,13 @@ private fun MainTabContent(
                     }
                 },
                 onDeleteGeneratedRecipe = { index -> viewModel.removeGeneratedRecipe(index) },
-                onAddMissingToShopping = { missing ->
+                onAddMissingToShopping = { missing, listId ->
                     if (activeHouse != null) {
                         viewModel.addMissingIngredientsToShopping(
                             house = activeHouse,
                             ingredients = missing,
-                            defaultSpaceId = data.spaces.firstOrNull()?.id.orEmpty()
+                            defaultSpaceId = data.spaces.firstOrNull()?.id.orEmpty(),
+                            listId = listId
                         )
                     }
                 },
@@ -1424,7 +1495,8 @@ private fun MainTabContent(
                             house = activeHouse,
                             ingredients = missing,
                             defaultSpaceId = data.spaces.firstOrNull()?.id.orEmpty(),
-                            sourceReason = "PLANNING"
+                            sourceReason = "PLANNING",
+                            listId = selectedShoppingListId
                         )
                     }
                 },

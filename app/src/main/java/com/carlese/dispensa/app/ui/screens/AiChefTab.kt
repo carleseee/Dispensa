@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DinnerDining
 import androidx.compose.material.icons.rounded.Edit
+import com.carlese.dispensa.app.ui.icons.ShoppingListIcon
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -105,6 +106,7 @@ import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
 import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
+import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.RecipeCreateActionsSheet
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
@@ -152,7 +154,7 @@ fun AiChefTab(
     replacingRecipeIndex: Int? = null,
     onSaveRecipe: (GeneratedRecipeSuggestion) -> Unit,
     onSendToPlanning: (GeneratedRecipeSuggestion, String?, Long, String) -> Unit,
-    onAddMissingToShopping: (List<String>) -> Unit,
+    onAddMissingToShopping: (List<String>, String) -> Unit,
     onDeleteGeneratedRecipe: (Int) -> Unit,
     onDeleteSavedRecipe: (SavedRecipe, List<String>) -> Unit,
     onUpdateSavedRecipe: (SavedRecipe, String, List<String>, List<String>, Int, Int, String, String) -> Unit,
@@ -172,6 +174,7 @@ fun AiChefTab(
     }
     var selectedRecipeForSheet by remember { mutableStateOf<Pair<GeneratedRecipeSuggestion, Boolean>?>(null) }
     var planningTarget by remember { mutableStateOf<PlanningTarget?>(null) }
+    var pendingShoppingIngredients by remember { mutableStateOf<List<String>?>(null) }
     var savedSearch by remember { mutableStateOf("") }
     var savedDishFilter by remember { mutableStateOf("ALL") }
     var savedExpanded by remember { mutableStateOf(false) }
@@ -438,7 +441,7 @@ fun AiChefTab(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -508,7 +511,7 @@ fun AiChefTab(
                                                     planningTarget = PlanningTarget(recipe, null)
                                                 },
                                                 onSendMissingToShopping = {
-                                                    onAddMissingToShopping(recipe.missingIngredients)
+                                                    pendingShoppingIngredients = recipe.missingIngredients
                                                 },
                                                 onDeleteGenerated = { onDeleteGeneratedRecipe(index) },
                                                 onDeleteSaved = null,
@@ -713,7 +716,7 @@ fun AiChefTab(
                                                 planningTarget = PlanningTarget(mapped, saved.id)
                                             },
                                             onSendMissingToShopping = {
-                                                onAddMissingToShopping(mapped.missingIngredients)
+                                                pendingShoppingIngredients = mapped.missingIngredients
                                             },
                                             onDeleteGenerated = null,
                                             onDeleteSaved = { deletingSavedRecipe = saved },
@@ -752,7 +755,7 @@ fun AiChefTab(
                 selectedRecipeForSheet = null
             },
             onAddMissingToShopping = { missing ->
-                onAddMissingToShopping(missing)
+                pendingShoppingIngredients = missing
             }
         )
     }
@@ -829,7 +832,7 @@ fun AiChefTab(
             onSave = { suggestion, addMissing ->
                 onSaveRecipe(suggestion)
                 if (addMissing) {
-                    onAddMissingToShopping(suggestion.missingIngredients)
+                    pendingShoppingIngredients = suggestion.missingIngredients
                 }
                 importSheetOpen = false
                 onResetImport()
@@ -852,6 +855,59 @@ fun AiChefTab(
             }
         )
     }
+
+    pendingShoppingIngredients?.let { ingredients ->
+        ShoppingListPickerDialog(
+            lists = data.shoppingLists,
+            onDismiss = { pendingShoppingIngredients = null },
+            onSelect = { list ->
+                onAddMissingToShopping(ingredients, list.id)
+                pendingShoppingIngredients = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun ShoppingListPickerDialog(
+    lists: List<ShoppingList>,
+    onDismiss: () -> Unit,
+    onSelect: (ShoppingList) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.shopping_select_list)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                lists.forEach { list ->
+                    Surface(
+                        onClick = { onSelect(list) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = ShoppingListIcon,
+                                contentDescription = null,
+                                tint = LocalDispensaAccent.current
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(list.name, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.update_cancel))
+            }
+        }
+    )
 }
 
 private fun associatedShoppingItems(

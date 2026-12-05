@@ -1508,7 +1508,11 @@ private fun AddMealPickerSheet(
 
             Spacer(modifier = Modifier.height(10.dp))
             TextButton(onClick = onOpenChefAi, enabled = !isGuest) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null)
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(stringResource(R.string.planning_open_ai))
             }
