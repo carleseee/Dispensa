@@ -37,6 +37,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -88,6 +90,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -114,6 +117,7 @@ import com.carlese.dispensa.app.ui.theme.FreshGreen
 import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
 import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
+import com.carlese.dispensa.app.util.withCapitalInitial
 import com.carlese.dispensa.app.ui.viewmodel.SmartShoppingSuggestion
 import com.carlese.dispensa.app.ui.components.TabHeaderCard
 import com.carlese.dispensa.app.ui.components.TabHeaderIcon
@@ -132,6 +136,7 @@ fun ShoppingTab(
     onAcceptSuggestion: (SmartShoppingSuggestion, String) -> Unit,
     onToggleChecked: (ShoppingItem) -> Unit,
     onDeleteShoppingItem: (ShoppingItem) -> Unit,
+    onDeleteShoppingItems: (List<ShoppingItem>) -> Unit,
     onUpdateShoppingItem: (ShoppingItem) -> Unit,
     onMoveToPantry: (List<ShoppingItem>, String) -> Unit,
     onRemoveCompleted: (List<ShoppingItem>) -> Unit,
@@ -168,6 +173,9 @@ fun ShoppingTab(
     }
     var shoppingActionsTarget by remember { mutableStateOf<ShoppingItem?>(null) }
     var pantrySelection by remember { mutableStateOf<List<ShoppingItem>?>(null) }
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedItemIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showBulkDeleteConfirm by remember { mutableStateOf(false) }
     var draggingListId by remember { mutableStateOf<String?>(null) }
     var dragOffsetX by remember { mutableStateOf(0f) }
     var dragPreviewOrder by remember { mutableStateOf<List<ShoppingList>?>(null) }
@@ -199,6 +207,17 @@ fun ShoppingTab(
     }
     val listItems = data.shoppingItems.filter {
         it.listId.ifBlank { "default" } == activeListId
+    }
+    LaunchedEffect(activeListId) {
+        selectionMode = false
+        selectedItemIds = emptySet()
+        showBulkDeleteConfirm = false
+    }
+    LaunchedEffect(listItems) {
+        if (selectionMode) {
+            val validIds = listItems.map { it.id }.toSet()
+            selectedItemIds = selectedItemIds.intersect(validIds)
+        }
     }
     val activeItems = listItems.filter { !it.checked }
     val doneItems = listItems.filter { it.checked }
@@ -517,14 +536,93 @@ fun ShoppingTab(
                             .fillMaxWidth()
                             .padding(16.dp)
                     ) {
+                        if (selectionMode) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.shopping_selected_count,
+                                        selectedItemIds.size
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (selectedItemIds.isEmpty()) {
+                                    DispensaFilterChip(
+                                        selected = false,
+                                        onClick = {
+                                            selectedItemIds = listItems.map { it.id }.toSet()
+                                        },
+                                        label = {
+                                            Text(stringResource(R.string.shopping_select_all))
+                                        }
+                                    )
+                                } else {
+                                    Surface(
+                                        onClick = { showBulkDeleteConfirm = true },
+                                        shape = RoundedCornerShape(50),
+                                        color = MaterialTheme.colorScheme.surface,
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outlineVariant
+                                        ),
+                                        modifier = Modifier.height(32.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.action_delete),
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.padding(
+                                                horizontal = 16.dp,
+                                                vertical = 7.dp
+                                            )
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                DispensaFilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        selectionMode = false
+                                        selectedItemIds = emptySet()
+                                    },
+                                    label = {
+                                        Text(stringResource(R.string.update_cancel))
+                                    }
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.shopping_list_section),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                TextButton(
+                                    onClick = {
+                                        selectionMode = true
+                                        selectedItemIds = emptySet()
+                                    },
+                                    colors = ButtonDefaults.textButtonColors(
+                                        contentColor = LocalDispensaAccent.current
+                                    )
+                                ) {
+                                    Text(stringResource(R.string.shopping_select))
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
                         if (activeItems.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.shopping_list_section),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 activeItems.forEach { item ->
                                     key(item.id) {
@@ -535,11 +633,22 @@ fun ShoppingTab(
                                             startLabel = stringResource(R.string.action_delete),
                                             endIcon = Icons.Rounded.CheckCircle,
                                             endLabel = stringResource(R.string.shopping_mark_bought),
+                                            enableStartToEnd = !selectionMode,
+                                            enableEndToStart = !selectionMode,
                                             shape = RoundedCornerShape(18.dp)
                                         ) {
                                             ShoppingItemRow(
                                                 item = item,
+                                                selectionMode = selectionMode,
+                                                selected = item.id in selectedItemIds,
                                                 onToggle = { onToggleChecked(item) },
+                                                onSelect = {
+                                                    selectedItemIds = if (item.id in selectedItemIds) {
+                                                        selectedItemIds - item.id
+                                                    } else {
+                                                        selectedItemIds + item.id
+                                                    }
+                                                },
                                                 onOpenActions = { shoppingActionsTarget = item }
                                             )
                                         }
@@ -557,36 +666,38 @@ fun ShoppingTab(
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            OutlinedButton(
-                                onClick = { pantrySelection = doneItems },
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 44.dp)
-                            ) {
-                                Text(stringResource(R.string.shopping_add_to_pantry))
+                            if (!selectionMode) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                OutlinedButton(
+                                    onClick = { pantrySelection = doneItems },
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 44.dp)
+                                ) {
+                                    Text(stringResource(R.string.shopping_add_to_pantry))
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                OutlinedButton(
+                                    onClick = { onRemoveCompleted(doneItems) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 44.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(stringResource(R.string.shopping_remove_completed))
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            OutlinedButton(
-                                onClick = { onRemoveCompleted(doneItems) },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 44.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.shopping_remove_completed))
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 doneItems.forEach { item ->
                                     key(item.id) {
@@ -597,11 +708,22 @@ fun ShoppingTab(
                                             startLabel = stringResource(R.string.action_delete),
                                             endIcon = Icons.Rounded.RadioButtonUnchecked,
                                             endLabel = stringResource(R.string.shopping_deselect),
+                                            enableStartToEnd = !selectionMode,
+                                            enableEndToStart = !selectionMode,
                                             shape = RoundedCornerShape(18.dp)
                                         ) {
                                             ShoppingItemRow(
                                                 item = item,
+                                                selectionMode = selectionMode,
+                                                selected = item.id in selectedItemIds,
                                                 onToggle = { onToggleChecked(item) },
+                                                onSelect = {
+                                                    selectedItemIds = if (item.id in selectedItemIds) {
+                                                        selectedItemIds - item.id
+                                                    } else {
+                                                        selectedItemIds + item.id
+                                                    }
+                                                },
                                                 onOpenActions = { shoppingActionsTarget = item }
                                             )
                                         }
@@ -686,6 +808,39 @@ fun ShoppingTab(
             onConfirm = { selected, spaceId ->
                 onMoveToPantry(selected, spaceId)
                 pantrySelection = null
+            }
+        )
+    }
+
+    if (showBulkDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showBulkDeleteConfirm = false },
+            title = { Text(stringResource(R.string.shopping_bulk_delete_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.shopping_bulk_delete_message,
+                        selectedItemIds.size
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val items = listItems.filter { it.id in selectedItemIds }
+                        onDeleteShoppingItems(items)
+                        showBulkDeleteConfirm = false
+                        selectionMode = false
+                        selectedItemIds = emptySet()
+                    }
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBulkDeleteConfirm = false }) {
+                    Text(stringResource(R.string.update_cancel))
+                }
             }
         )
     }
@@ -844,52 +999,94 @@ private fun ShoppingListsSheet(
             Spacer(modifier = Modifier.height(8.dp))
             lists.forEach { list ->
                 val count = items.count { it.listId.ifBlank { "default" } == list.id }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { onSelect(list.id) }
-                        .background(
-                            if (list.id == selectedListId) {
-                                LocalDispensaAccent.current.copy(alpha = 0.12f)
-                            } else {
-                                Color.Transparent
+                key(list.id) {
+                    var actionsOpen by remember(list.id) { mutableStateOf(false) }
+                    Box {
+                        SwipeActionRow(
+                            onSwipeStartToEnd = { onDelete(list) },
+                            onSwipeEndToStart = { onEdit(list) },
+                            startIcon = Icons.Rounded.DeleteOutline,
+                            startLabel = stringResource(R.string.action_delete),
+                            endIcon = Icons.Rounded.Edit,
+                            endLabel = stringResource(R.string.shopping_rename_list),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (list.id == selectedListId) {
+                                            LocalDispensaAccent.current.copy(alpha = 0.12f)
+                                                .compositeOver(MaterialTheme.colorScheme.surface)
+                                        } else {
+                                            MaterialTheme.colorScheme.surface
+                                        }
+                                    )
+                                    .combinedClickable(
+                                        onClick = { onSelect(list.id) },
+                                        onLongClick = { actionsOpen = true }
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = ShoppingListIcon,
+                                    contentDescription = null,
+                                    tint = if (list.id == selectedListId) {
+                                        LocalDispensaAccent.current
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(list.name, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        text = count.toString(),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (list.id == selectedListId) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = LocalDispensaAccent.current,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                IconButton(onClick = { actionsOpen = true }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MoreVert,
+                                        contentDescription = stringResource(R.string.shopping_list_actions)
+                                    )
+                                }
                             }
-                        )
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = ShoppingListIcon,
-                        contentDescription = null,
-                        tint = if (list.id == selectedListId) LocalDispensaAccent.current else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(list.name, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = count.toString(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (list.id == selectedListId) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            tint = LocalDispensaAccent.current,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    IconButton(onClick = { onEdit(list) }) {
-                        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.recipe_edit))
-                    }
-                    IconButton(onClick = { onDelete(list) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = stringResource(R.string.action_delete),
-                            tint = MaterialTheme.colorScheme.error
-                        )
+                        }
+                        if (actionsOpen) {
+                            ContextActionsSheet(
+                                title = list.name,
+                                subtitle = pluralStringResource(
+                                    R.plurals.shopping_list_items_count,
+                                    count,
+                                    count
+                                ),
+                                icon = ShoppingListIcon,
+                                actions = listOf(
+                                    ContextAction(
+                                        icon = Icons.Rounded.Edit,
+                                        label = stringResource(R.string.shopping_rename_list)
+                                    ) { onEdit(list) },
+                                    ContextAction(
+                                        icon = Icons.Rounded.DeleteOutline,
+                                        label = stringResource(R.string.shopping_delete_list),
+                                        destructive = true
+                                    ) { onDelete(list) }
+                                ),
+                                onDismiss = { actionsOpen = false }
+                            )
+                        }
                     }
                 }
             }
@@ -930,13 +1127,14 @@ private fun ShoppingListNameDialog(
                 onValueChange = { name = it.take(40) },
                 label = { Text(stringResource(R.string.shopping_list_name)) },
                 singleLine = true,
+                keyboardOptions = SentenceCaseKeyboardOptions,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(name) },
+                onClick = { onConfirm(name.trim().withCapitalInitial()) },
                 enabled = name.trim().isNotEmpty(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = LocalDispensaAccent.current,
@@ -1065,7 +1263,7 @@ private fun ShoppingAddDialog(
                     .verticalScroll(scrollState)
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 12.dp)
+                    .padding(bottom = 28.dp)
             ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1324,7 +1522,7 @@ private fun ShoppingAddDialog(
                 Button(
                     onClick = {
                         onConfirm(
-                            name.trim(),
+                            name.trim().withCapitalInitial(),
                             quantityText.replace(',', '.').toDoubleOrNull()?.coerceIn(0.1, 10000.0) ?: 1.0,
                             unit,
                             packageSizeText.replace(',', '.').toDoubleOrNull()?.coerceIn(0.1, 10000.0) ?: 1.0,
@@ -1525,7 +1723,10 @@ private fun MoveToPantryDialog(
 @Composable
 private fun ShoppingItemRow(
     item: ShoppingItem,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
     onToggle: () -> Unit,
+    onSelect: () -> Unit = {},
     onOpenActions: () -> Unit
 ) {
     val reasonLabel = when (item.sourceReason) {
@@ -1540,18 +1741,26 @@ private fun ShoppingItemRow(
     Card(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (item.checked) {
-                // Opaque blend: a translucent card would let the swipe
-                // background show through the whole row.
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                    .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
-            } else {
-                MaterialTheme.colorScheme.surface
+            containerColor = when {
+                selectionMode && selected -> {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                        .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+                }
+                item.checked -> {
+                    // Opaque blend: a translucent card would let the swipe
+                    // background show through the whole row.
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                        .compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
+                }
+                else -> MaterialTheme.colorScheme.surface
             }
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onToggle, onLongClick = onOpenActions)
+            .combinedClickable(
+                onClick = if (selectionMode) onSelect else onToggle,
+                onLongClick = if (selectionMode) onSelect else onOpenActions
+            )
             .testTag("shopping_item_${item.id}")
     ) {
         Row(
@@ -1561,17 +1770,23 @@ private fun ShoppingItemRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
-                onClick = onToggle,
+                onClick = if (selectionMode) onSelect else onToggle,
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = if (item.checked) {
-                        Icons.Rounded.CheckCircle
-                    } else {
-                        Icons.Rounded.RadioButtonUnchecked
+                    imageVector = when {
+                        selectionMode && selected -> Icons.Rounded.CheckBox
+                        selectionMode -> Icons.Rounded.CheckBoxOutlineBlank
+                        item.checked -> Icons.Rounded.CheckCircle
+                        else -> Icons.Rounded.RadioButtonUnchecked
                     },
-                    contentDescription = if (item.checked) stringResource(R.string.shopping_deselect) else stringResource(R.string.shopping_mark_bought),
-                    tint = if (item.checked) {
+                    contentDescription = when {
+                        selectionMode && selected -> stringResource(R.string.shopping_deselect)
+                        selectionMode -> stringResource(R.string.shopping_select)
+                        item.checked -> stringResource(R.string.shopping_deselect)
+                        else -> stringResource(R.string.shopping_mark_bought)
+                    },
+                    tint = if (selectionMode || item.checked) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -1621,17 +1836,19 @@ private fun ShoppingItemRow(
                 }
             }
 
-            IconButton(
-                onClick = onOpenActions,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("shopping_actions_${item.id}")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = stringResource(R.string.action_product_actions),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (!selectionMode) {
+                IconButton(
+                    onClick = onOpenActions,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("shopping_actions_${item.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(R.string.action_product_actions),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -1768,7 +1985,7 @@ private fun ShoppingItemEditDialog(
                         ?: item.packageSize
                     onConfirm(
                         item.copy(
-                            name = name.trim(),
+                            name = name.trim().withCapitalInitial(),
                             quantity = parsedQty,
                             unit = unit,
                             packageSize = parsedSize

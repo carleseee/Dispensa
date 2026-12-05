@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,18 +51,24 @@ import com.carlese.dispensa.app.data.recipeimport.ImportedRecipe
 import com.carlese.dispensa.app.ui.components.DishTypes
 import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import com.carlese.dispensa.app.ui.components.FormPopup
+import com.carlese.dispensa.app.ui.components.PeopleStepper
+import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
 import com.carlese.dispensa.app.ui.components.difficultyLabel
 import com.carlese.dispensa.app.ui.components.dishTypeLabel
 import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
 import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
 import com.carlese.dispensa.app.ui.viewmodel.RecipeImportUiState
 import com.carlese.dispensa.app.util.IngredientMatcher
+import com.carlese.dispensa.app.util.IngredientScaler
+import com.carlese.dispensa.app.util.withCapitalInitial
 
 @Composable
 fun ImportRecipeSheet(
     state: RecipeImportUiState,
     initialUrl: String,
     pantryItems: List<PantryItem>,
+    isGuest: Boolean,
+    houseMemberCount: Int,
     onDismiss: () -> Unit,
     onAnalyze: (String) -> Unit,
     onSave: (GeneratedRecipeSuggestion, Boolean) -> Unit
@@ -158,6 +165,8 @@ fun ImportRecipeSheet(
                     ImportPreview(
                         recipe = state.recipe,
                         pantryItems = pantryItems,
+                        isGuest = isGuest,
+                        houseMemberCount = houseMemberCount,
                         onSave = onSave
                     )
                 }
@@ -171,30 +180,58 @@ fun ImportRecipeSheet(
 private fun ImportPreview(
     recipe: ImportedRecipe,
     pantryItems: List<PantryItem>,
+    isGuest: Boolean,
+    houseMemberCount: Int,
     onSave: (GeneratedRecipeSuggestion, Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    val baseServings = recipe.servings.coerceAtLeast(1)
+    val defaultPeople = (if (!isGuest && houseMemberCount > 0) houseMemberCount else baseServings)
+        .coerceIn(1, 20)
     var title by remember(recipe) { mutableStateOf(recipe.title) }
-    var ingredientsText by remember(recipe) { mutableStateOf(recipe.ingredients.joinToString("\n")) }
+    var basePeople by remember(recipe) { mutableStateOf(baseServings) }
+    var baseIngredientsText by remember(recipe) {
+        mutableStateOf(recipe.ingredients.joinToString("\n"))
+    }
+    var peopleCount by remember(recipe) { mutableStateOf(defaultPeople) }
+    var ingredientsText by remember(recipe) {
+        mutableStateOf(
+            IngredientScaler.scaleLines(
+                recipe.ingredients,
+                defaultPeople.toDouble() / baseServings
+            ).joinToString("\n")
+        )
+    }
     var stepsText by remember(recipe) { mutableStateOf(recipe.steps.joinToString("\n")) }
     var prepText by remember(recipe) { mutableStateOf(recipe.prepTimeMinutes.toString()) }
-    var servingsText by remember(recipe) { mutableStateOf(recipe.servings.toString()) }
     var difficulty by remember(recipe) { mutableStateOf(recipe.difficulty.ifBlank { "Facile" }) }
     var dishType by remember(recipe) { mutableStateOf(recipe.dishType) }
     var showOriginal by remember(recipe) { mutableStateOf(false) }
 
     LaunchedEffect(showOriginal) {
         if (recipe.isTranslated) {
-            if (showOriginal) {
-                title = recipe.originalTitle
-                ingredientsText = recipe.originalIngredients.joinToString("\n")
-                stepsText = recipe.originalSteps.joinToString("\n")
+            val lines = if (showOriginal) recipe.originalIngredients else recipe.ingredients
+            title = if (showOriginal) recipe.originalTitle else recipe.title
+            basePeople = baseServings
+            baseIngredientsText = lines.joinToString("\n")
+            ingredientsText = IngredientScaler.scaleLines(
+                lines,
+                peopleCount.toDouble() / baseServings
+            ).joinToString("\n")
+            stepsText = if (showOriginal) {
+                recipe.originalSteps.joinToString("\n")
             } else {
-                title = recipe.title
-                ingredientsText = recipe.ingredients.joinToString("\n")
-                stepsText = recipe.steps.joinToString("\n")
+                recipe.steps.joinToString("\n")
             }
         }
+    }
+
+    fun changePeople(newPeople: Int) {
+        if (newPeople == peopleCount) return
+        val factor = newPeople.toDouble() / basePeople.coerceAtLeast(1)
+        ingredientsText = IngredientScaler.scaleLines(baseIngredientsText.lines(), factor)
+            .joinToString("\n")
+        peopleCount = newPeople
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -264,6 +301,7 @@ private fun ImportPreview(
             onValueChange = { title = it.take(120) },
             label = { Text(stringResource(R.string.label_title)) },
             singleLine = true,
+            keyboardOptions = SentenceCaseKeyboardOptions,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         )
@@ -278,15 +316,37 @@ private fun ImportPreview(
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f)
             )
-            OutlinedTextField(
-                value = servingsText,
-                onValueChange = { servingsText = it.filter(Char::isDigit).take(2) },
-                label = { Text(stringResource(R.string.recipe_servings_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-                modifier = Modifier.weight(1f)
-            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.recipe_people_label),
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.recipe_people_summary,
+                            peopleCount,
+                            baseServings
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                PeopleStepper(
+                    people = peopleCount,
+                    onPeopleChange = ::changePeople
+                )
+            }
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
@@ -323,9 +383,14 @@ private fun ImportPreview(
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = ingredientsText,
-            onValueChange = { ingredientsText = it },
+            onValueChange = {
+                ingredientsText = it
+                baseIngredientsText = it
+                basePeople = peopleCount
+            },
             label = { Text(stringResource(R.string.recipe_import_ingredients)) },
             minLines = 4,
+            keyboardOptions = SentenceCaseKeyboardOptions,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         )
@@ -335,6 +400,7 @@ private fun ImportPreview(
             onValueChange = { stepsText = it },
             label = { Text(stringResource(R.string.recipe_import_steps)) },
             minLines = 5,
+            keyboardOptions = SentenceCaseKeyboardOptions,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         )
@@ -352,11 +418,12 @@ private fun ImportPreview(
                 .distinct()
                 .take(60)
             val (available, missing) = IngredientMatcher.classify(ingredients, pantryItems)
+            val factor = peopleCount.toDouble() / baseServings
             return GeneratedRecipeSuggestion(
-                title = title.trim().take(120).ifBlank { recipe.title },
+                title = title.trim().take(120).ifBlank { recipe.title }.withCapitalInitial(),
                 description = recipe.description,
                 prepTimeMinutes = prepText.toIntOrNull()?.coerceIn(1, 600) ?: recipe.prepTimeMinutes,
-                servings = servingsText.toIntOrNull()?.coerceIn(1, 30) ?: recipe.servings,
+                servings = peopleCount,
                 difficulty = difficulty,
                 availableIngredients = available,
                 missingIngredients = missing,
@@ -368,7 +435,7 @@ private fun ImportPreview(
                 imageUrl = recipe.imageUrl,
                 originalTitle = recipe.originalTitle,
                 originalDescription = recipe.originalDescription,
-                originalIngredients = recipe.originalIngredients,
+                originalIngredients = IngredientScaler.scaleLines(recipe.originalIngredients, factor),
                 originalSteps = recipe.originalSteps
             )
         }

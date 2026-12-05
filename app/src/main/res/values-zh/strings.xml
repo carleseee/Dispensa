@@ -126,7 +126,11 @@
     <string name="shopping_source_ai_recipe">食谱</string>
     <string name="shopping_default_list">购物</string>
     <string name="shopping_lists_title">购物清单</string>
-    <string name="shopping_lists_reorder_hint">长按标签以重新排序</string>
+    <string name="shopping_list_actions">清单操作</string>
+    <plurals name="shopping_list_items_count">
+        <item quantity="other">%1$d 件商品</item>
+    </plurals>
+    <string name="shopping_lists_reorder_hint">长按以重新排序</string>
     <string name="shopping_new_list">新建清单</string>
     <string name="shopping_list_name">清单名称</string>
     <string name="shopping_select_list">选择清单：</string>
@@ -140,6 +144,11 @@
     <string name="shopping_source_pantry">来自储藏室</string>
     <string name="shopping_mark_bought">标记为已购买</string>
     <string name="shopping_deselect">取消选择</string>
+    <string name="shopping_select">选择</string>
+    <string name="shopping_deselect_all">取消全选</string>
+    <string name="shopping_selected_count">已选择 %1$d 项</string>
+    <string name="shopping_bulk_delete_title">删除所选商品？</string>
+    <string name="shopping_bulk_delete_message">将从清单中移除 %1$d 件商品。</string>
     <string name="action_edit_product">编辑商品</string>
     <string name="label_name">名称</string>
     <string name="label_quantity">数量</string>
@@ -349,6 +358,7 @@
     <string name="msg_error_add_shopping">添加到购物清单出错。</string>
     <string name="msg_shopping_item_added">%1$s 已添加到购物。</string>
     <string name="msg_shopping_item_updated">%1$s 已在购物中更新。</string>
+    <string name="msg_shopping_list_updated">购物清单已更新。</string>
     <string name="msg_error_shopping_update">更新购物出错。</string>
     <string name="msg_moved_products">已将 %1$d 件商品移至储藏室！</string>
     <string name="msg_ingredients_added">已将 %1$d 种食材添加到购物清单！</string>
@@ -399,6 +409,9 @@
     <string name="recipe_personal_empty">保存的食谱和添加到计划的菜肴将显示在这里。</string>
     <string name="recipe_prep_label">时间（分钟）</string>
     <string name="recipe_servings_label">份数</string>
+    <string name="recipe_people_label">人数</string>
+    <string name="recipe_people_summary">%1$d人份 · 食谱为%2$d人份</string>
+    <string name="recipe_update_shopping">更新购物清单</string>
     <string name="recipe_difficulty_label">难度</string>
     <string name="planning_search_hint">搜索食谱</string>
     <string name="product_size_label">规格</string>
@@ -443,7 +456,8 @@
     <string name="ai_recipes_box">AI 食谱</string>
     <string name="planning_untitled_meal">餐</string>
     <string name="msg_recipe_duplicate">食谱已存在：%1$s</string>
-    <string name="house_spaces_reorder_hint">长按并拖动以重新排序</string>
+    <string name="house_spaces_reorder_hint">拖动手柄以重新排序</string>
+    <string name="house_space_drag_handle">拖动以重新排序</string>
     <string name="action_undo">撤销</string>
     <string name="msg_item_deleted">%1$s 已删除</string>
     <string name="msg_item_restored">已恢复：%1$s</string>

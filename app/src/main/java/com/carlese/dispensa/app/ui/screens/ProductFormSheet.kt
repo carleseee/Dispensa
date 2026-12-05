@@ -64,6 +64,7 @@ import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
+import com.carlese.dispensa.app.util.withCapitalInitial
 import com.carlese.dispensa.app.ui.components.productEmojiFor
 import com.carlese.dispensa.app.ui.components.spaceDefaultName
 import com.carlese.dispensa.app.ui.components.spaceIconFor
@@ -167,7 +168,7 @@ fun ProductFormSheet(
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp)
+                .padding(bottom = 28.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -700,8 +701,8 @@ fun ProductFormSheet(
                     val newItem = (initialItem ?: PantryItem()).copy(
                         houseId = houseId,
                         spaceId = targetSpaceId,
-                        name = name.trim(),
-                        brand = brand.trim().takeIf { it.isNotEmpty() },
+                        name = name.trim().withCapitalInitial(),
+                        brand = brand.trim().withCapitalInitial().takeIf { it.isNotEmpty() },
                         barcode = barcode.trim().takeIf { it.isNotEmpty() },
                         category = savedCategory,
                         quantity = parsedQty,
@@ -709,7 +710,7 @@ fun ProductFormSheet(
                         packageSize = parsedSize,
                         minQuantity = minQuantity,
                         expirationEpochDay = expirationEpochDay,
-                        notes = notes.trim().takeIf { it.isNotEmpty() },
+                        notes = notes.trim().withCapitalInitial().takeIf { it.isNotEmpty() },
                         imageUrl = initialItem?.imageUrl ?: scannedLookup?.imageUrl
                     )
                     onSave(newItem)

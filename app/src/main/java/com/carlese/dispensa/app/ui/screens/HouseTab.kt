@@ -7,7 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material.icons.rounded.Home
@@ -721,56 +722,10 @@ fun HouseTab(
                                             },
                                             shape = RoundedCornerShape(12.dp)
                                         )
-                                        .pointerInput(space.id) {
-                                            detectDragGesturesAfterLongPress(
-                                                onDragStart = {
-                                                    draggingSpaceId = space.id
-                                                    dragOffset = 0f
-                                                    pendingOrderIds = null
-                                                    dragPreviewOrder = dragPreviewOrder ?: latestData.spaces
-                                                },
-                                                onDrag = { change, amount ->
-                                                    change.consume()
-                                                    dragOffset += amount.y
-                                                    val current = dragPreviewOrder ?: latestData.spaces
-                                                    val from = current.indexOfFirst { it.id == space.id }
-                                                    if (from >= 0) {
-                                                        val steps = (dragOffset / rowPitchPx).roundToInt()
-                                                        val target = (from + steps)
-                                                            .coerceIn(0, current.lastIndex)
-                                                        if (target != from) {
-                                                            dragPreviewOrder = current.toMutableList().apply {
-                                                                add(target, removeAt(from))
-                                                            }
-                                                            // The card now lives in another slot:
-                                                            // compensate so it stays under the finger.
-                                                            dragOffset -= (target - from) * rowPitchPx
-                                                        }
-                                                    }
-                                                },
-                                                onDragEnd = {
-                                                    val finalOrder = dragPreviewOrder
-                                                    if (finalOrder != null &&
-                                                        finalOrder.map { it.id } != latestData.spaces.map { it.id }
-                                                    ) {
-                                                        pendingOrderIds = finalOrder.map { it.id }
-                                                        onSpacesReordered(finalOrder)
-                                                    } else {
-                                                        dragPreviewOrder = null
-                                                        pendingOrderIds = null
-                                                    }
-                                                    draggingSpaceId = null
-                                                    dragOffset = 0f
-                                                },
-                                                onDragCancel = {
-                                                    draggingSpaceId = null
-                                                    dragOffset = 0f
-                                                    dragPreviewOrder = null
-                                                    pendingOrderIds = null
-                                                }
-                                            )
-                                        }
-                                        .clickable { spaceActionsTarget = space }
+                                        .combinedClickable(
+                                            onClick = { spaceActionsTarget = space },
+                                            onLongClick = { spaceActionsTarget = space }
+                                        )
                                         .padding(horizontal = 4.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
@@ -809,6 +764,68 @@ fun HouseTab(
                                             Icons.Rounded.MoreVert,
                                             contentDescription = stringResource(R.string.house_space_actions),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .testTag("space_drag_${space.id}")
+                                            .pointerInput(space.id) {
+                                                detectDragGestures(
+                                                    onDragStart = {
+                                                        draggingSpaceId = space.id
+                                                        dragOffset = 0f
+                                                        pendingOrderIds = null
+                                                        dragPreviewOrder = dragPreviewOrder ?: latestData.spaces
+                                                    },
+                                                    onDrag = { change, amount ->
+                                                        change.consume()
+                                                        dragOffset += amount.y
+                                                        val current = dragPreviewOrder ?: latestData.spaces
+                                                        val from = current.indexOfFirst { it.id == space.id }
+                                                        if (from >= 0) {
+                                                            val steps = (dragOffset / rowPitchPx).roundToInt()
+                                                            val target = (from + steps)
+                                                                .coerceIn(0, current.lastIndex)
+                                                            if (target != from) {
+                                                                dragPreviewOrder = current.toMutableList().apply {
+                                                                    add(target, removeAt(from))
+                                                                }
+                                                                // The card now lives in another slot:
+                                                                // compensate so it stays under the finger.
+                                                                dragOffset -= (target - from) * rowPitchPx
+                                                            }
+                                                        }
+                                                    },
+                                                    onDragEnd = {
+                                                        val finalOrder = dragPreviewOrder
+                                                        if (finalOrder != null &&
+                                                            finalOrder.map { it.id } != latestData.spaces.map { it.id }
+                                                        ) {
+                                                            pendingOrderIds = finalOrder.map { it.id }
+                                                            onSpacesReordered(finalOrder)
+                                                        } else {
+                                                            dragPreviewOrder = null
+                                                            pendingOrderIds = null
+                                                        }
+                                                        draggingSpaceId = null
+                                                        dragOffset = 0f
+                                                    },
+                                                    onDragCancel = {
+                                                        draggingSpaceId = null
+                                                        dragOffset = 0f
+                                                        dragPreviewOrder = null
+                                                        pendingOrderIds = null
+                                                    }
+                                                )
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DragIndicator,
+                                            contentDescription = stringResource(R.string.house_space_drag_handle),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }

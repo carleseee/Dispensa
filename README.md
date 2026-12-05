@@ -12,7 +12,7 @@
 
 **Dispensa** is an open-source Android app for managing your pantry, expiry dates, shopping list, meal planning, and family recipes. It is built with Jetpack Compose and Material 3, syncs data with Cloud Firestore, and uses Firebase AI (Gemini) to suggest recipes from the ingredients you already have at home.
 
-Version **1.3.0** adds **multiple shopping lists** with list chips, per-list progress, item moves, a dedicated list manager, and drag-to-reorder. It builds on the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
+Version **1.4.0** adds **recipe portions**: choose how many people you are cooking for and the ingredient amounts adapt automatically. It builds on the 1.3.0 multiple shopping lists, the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
 
 ---
 
@@ -32,6 +32,21 @@ Version **1.3.0** adds **multiple shopping lists** with list chips, per-list pro
 </p>
 
 > Screenshots are taken from the app in guest mode.
+
+---
+
+## What's new in 1.4.0
+
+- **People stepper**: choose the number of people in the recipe detail sheet, in the import preview, in the manual recipe form and in the planning sheet, with the house member count as the default.
+- **Live doses**: ingredient quantities update instantly while viewing, adding or importing a recipe, while the original recipe yield stays visible.
+- **Shopping and planning**: the selected people count is used when adding missing ingredients to the shopping list and when planning a meal.
+- **Automatic shopping sync**: editing a recipe updates the quantities already added to the shopping list, including removed and newly missing ingredients.
+- **Save to the shopping list**: if the ingredients are already there, the recipe detail offers **Update shopping list** with the selected portions instead of adding duplicates.
+- **Bulk shopping actions**: use **Select**, **Select all** and confirmed bulk delete to clean up the active list.
+- **Smart scaling**: fractions, ranges, kitchen units and kg/L to g/ml conversions are handled automatically; `q.b.` stays unchanged.
+- **Clearer hint**: the chip reorder hint now reads “Hold to reorder” in every language.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the complete list.
 
 ---
 
@@ -172,7 +187,7 @@ Build outputs:
 
 - `app/build/outputs/apk/debug/app-debug.apk`
 - `app/build/outputs/apk/release/app-release.apk`
-- `app/release/Dispensa-1.3.0.apk` (copy produced by `exportRelease`)
+- `app/release/Dispensa-1.4.0.apk` (copy produced by `exportRelease`)
 
 > The release build uses the keystore configured in `D:/Android/Keystore/Dispensa/keystore.properties` or the `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables.
 
@@ -239,7 +254,7 @@ Build the signed APK locally:
 ./gradlew assembleRelease
 ```
 
-The APK is copied to `app/release/Dispensa-1.3.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.3.0` or `v1.3.0`) still runs the integrity workflow with the run name:
+The APK is copied to `app/release/Dispensa-1.4.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.4.0` or `v1.4.0`) still runs the integrity workflow with the run name:
 
 ```text
 release: Dispensa <version>

@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.4.0 - 2026-12-05
+
+Recipe portions release: choose how many people you are cooking for and let the ingredient amounts adapt.
+
+### Highlights
+
+- **People stepper** in the recipe detail sheet, the import preview, the manual recipe form and the planning sheet, defaulting to the house members and to the recipe servings in guest mode.
+- **Live scaled ingredients**: quantities update instantly while adding, importing or viewing a recipe, while the original yield stays visible as “Dosi per 2 · ricetta per 4”.
+- **Shopping list**: adding missing ingredients uses the selected people count.
+- **Automatic shopping sync**: editing a recipe updates the quantities already added to the shopping list, removes ingredients no longer needed and adds new missing ones; checked items stay untouched.
+- **Explicit shopping save**: when a saved recipe's ingredients are already in the list, the detail sheet offers **Update shopping list** instead of adding duplicates, applying the selected people and scaled quantities.
+- **Bulk shopping actions**: a **Select** mode with **Select all** and confirmed bulk delete for the active list.
+- **Planning**: the planning sheet asks for people and saves the chosen servings; the planned meal keeps scaled ingredients and shows the selected portions.
+- **Smart rounding**: unit-aware rounding, fractions and ranges; kg/L become g/ml below one; `q.b.` stays unchanged.
+- **Wording**: the chip hint is now the generic “Tieni premuto per riordinare”.
+- Version **1.4.0** (`versionCode 5`), same package and signature as 1.3.0.
+
+### Recipe portions
+
+- New `IngredientScaler` utility that scales quantity-first and quantity-last lines, fractions, ranges and kitchen units without rewriting the rest of the ingredient.
+- New shared `QuantityFormatter`, also used by the pantry and shopping quantity labels.
+- The import preview and the manual add/edit form use the same stepper and scale their ingredient fields live before saving.
+- Recipe edits reconcile recipe-sourced shopping items by canonical name, preserving the shopping scale when the recipe yield is unchanged.
+- The recipe detail sheet switches to **Update shopping list** when its ingredients are already present; new missing ingredients are added to the same lists.
+- Shopping items can be selected individually or all at once, then deleted with a confirmation dialog.
+- List management rows use the same swipe actions as the rest of the app: right to delete, left to rename, with a three-dot/long-press bottom actions sheet.
+- Storage spaces open the same bottom actions sheet on long press; reordering now uses the dedicated handle on each row.
+- The base recipe is never modified from the detail sheet: the people count is a cooking-session choice.
+- Planned meals store the selected people count and a scaled ingredient snapshot; changing the portions of an already planned meal remains a follow-up.
+- Recipe detail, card shopping action, planning dialog and the Planning add-meal sheet all use the same count.
+- New strings are available in the nine supported languages.
+
 ## 1.3.0 - 2026-12-05
 
 Multiple shopping lists release: organize the shopping into named lists, switch them from chips, and reorder the chips with a long press.

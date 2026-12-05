@@ -29,6 +29,9 @@ import com.carlese.dispensa.app.data.repository.DispensaRepository
 import com.carlese.dispensa.app.data.repository.FrequentProductsStore
 import com.carlese.dispensa.app.data.repository.RecipeAiRepository
 import com.carlese.dispensa.app.util.DateUtils
+import com.carlese.dispensa.app.util.IngredientMatcher
+import com.carlese.dispensa.app.util.Units
+import com.carlese.dispensa.app.util.withCapitalInitial
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -47,6 +50,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
 import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.security.HouseKeyUnavailableException
 
@@ -252,6 +256,7 @@ class DispensaViewModel(
     private var lastSyncedKey: String? = null
     private var latestSavedRecipes: List<SavedRecipe> = emptyList()
     private var latestItems: List<PantryItem> = emptyList()
+    private var latestShopping: List<ShoppingItem> = emptyList()
     private var latestHouses: List<House> = emptyList()
     private val _activeHouse = MutableStateFlow<House?>(null)
     private val _homeNavigationEvent = MutableStateFlow(0)
@@ -456,6 +461,7 @@ class DispensaViewModel(
                 if (state !is UiState.Success) return@collect
                 latestSavedRecipes = state.data.savedRecipes
                 latestItems = state.data.items
+                latestShopping = state.data.shoppingItems
                 latestHouses = state.data.houses
                 detectJoinedMembers(state.data)
                 val houses = state.data.houses
@@ -673,7 +679,11 @@ class DispensaViewModel(
 
     fun renameMember(house: House, member: HouseMember, newName: String) {
         viewModelScope.launch {
-            repository.updateMemberDisplayName(house.id, member.userId, newName)
+            repository.updateMemberDisplayName(
+                house.id,
+                member.userId,
+                newName.trim().withCapitalInitial()
+            )
                 .onSuccess { _feedbackMessage.value = msg(R.string.msg_member_name_updated) }
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_member_edit) }
         }
@@ -696,12 +706,13 @@ class DispensaViewModel(
     }
 
     fun createHouse(name: String) {
+        val cleanName = name.trim().withCapitalInitial()
         viewModelScope.launch {
             _isActionBusy.value = true
-            repository.createNewHouse(name, userDisplayName)
+            repository.createNewHouse(cleanName, userDisplayName)
                 .onSuccess { newId ->
                     _selectedHouseIdOverride.value = newId
-                    _feedbackMessage.value = msg(R.string.msg_house_created, name)
+                    _feedbackMessage.value = msg(R.string.msg_house_created, cleanName)
                 }
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_house_create) }
             _isActionBusy.value = false
@@ -711,7 +722,11 @@ class DispensaViewModel(
     fun renameHouse(house: House, newName: String) {
         viewModelScope.launch {
             _isActionBusy.value = true
-            repository.renameHouse(house.id, house.inviteCode, newName)
+            repository.renameHouse(
+                house.id,
+                house.inviteCode,
+                newName.trim().withCapitalInitial()
+            )
                 .onSuccess { _feedbackMessage.value = msg(R.string.msg_house_name_updated) }
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_rename) }
             _isActionBusy.value = false
@@ -751,16 +766,31 @@ class DispensaViewModel(
     // --- STORAGE SPACES ACTIONS ---
 
     fun addSpace(house: House, name: String, description: String, iconKey: String, sortOrder: Int) {
+        val cleanName = name.trim().withCapitalInitial()
+        val cleanDescription = description.trim().withCapitalInitial()
         viewModelScope.launch {
-            repository.addStorageSpace(house.id, house.memberUids, name, description, iconKey, sortOrder)
-                .onSuccess { _feedbackMessage.value = msg(R.string.msg_space_added, name) }
+            repository.addStorageSpace(
+                house.id,
+                house.memberUids,
+                cleanName,
+                cleanDescription,
+                iconKey,
+                sortOrder
+            )
+                .onSuccess { _feedbackMessage.value = msg(R.string.msg_space_added, cleanName) }
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_space_add) }
         }
     }
 
     fun updateSpace(house: House, space: StorageSpace, name: String, description: String, iconKey: String) {
         viewModelScope.launch {
-            repository.updateStorageSpace(house.id, space.id, name, description, iconKey)
+            repository.updateStorageSpace(
+                house.id,
+                space.id,
+                name.trim().withCapitalInitial(),
+                description.trim().withCapitalInitial(),
+                iconKey
+            )
                 .onSuccess { _feedbackMessage.value = msg(R.string.msg_space_updated) }
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_space_edit) }
         }
@@ -923,14 +953,24 @@ class DispensaViewModel(
 
     fun createShoppingList(house: House, name: String, sortOrder: Int) {
         viewModelScope.launch {
-            repository.createShoppingList(house.id, house.memberUids, name, sortOrder = sortOrder)
+            repository.createShoppingList(
+                house.id,
+                house.memberUids,
+                name.trim().withCapitalInitial(),
+                sortOrder = sortOrder
+            )
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save) }
         }
     }
 
     fun renameShoppingList(house: House, list: ShoppingList, name: String) {
         viewModelScope.launch {
-            repository.renameShoppingList(house.id, list.id, name, list.sortOrder)
+            repository.renameShoppingList(
+                house.id,
+                list.id,
+                name.trim().withCapitalInitial(),
+                list.sortOrder
+            )
                 .onFailure { _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save) }
         }
     }
@@ -1013,6 +1053,16 @@ class DispensaViewModel(
             id = ++deleteEventSequence,
             pending = PendingUndo.Shopping(house, item)
         )
+    }
+
+    fun deleteShoppingItems(house: House, items: List<ShoppingItem>) {
+        if (items.isEmpty()) return
+        viewModelScope.launch {
+            repository.deleteShoppingItems(house.id, items.map { it.id })
+                .onFailure {
+                    _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_delete)
+                }
+        }
     }
 
     fun cancelPendingDelete(pending: PendingUndo) {
@@ -1171,6 +1221,17 @@ class DispensaViewModel(
         }
     }
 
+    fun updateRecipeShopping(
+        house: House,
+        baseMissingIngredients: List<String>,
+        scaledMissingIngredients: List<String>
+    ) {
+        viewModelScope.launch {
+            syncRecipeShoppingTo(house, baseMissingIngredients, scaledMissingIngredients)
+            _feedbackMessage.value = msg(R.string.msg_shopping_list_updated)
+        }
+    }
+
     fun saveAiRecipe(
         house: House,
         recipe: GeneratedRecipeSuggestion
@@ -1212,7 +1273,7 @@ class DispensaViewModel(
         difficulty: String,
         dishType: String
     ) {
-        val cleanTitle = title.trim()
+        val cleanTitle = title.trim().withCapitalInitial()
         if (cleanTitle.isBlank()) return
         if (latestSavedRecipes.any { it.title.trim().lowercase() == cleanTitle.lowercase() }) {
             _feedbackMessage.value = msg(R.string.msg_recipe_duplicate, cleanTitle)
@@ -1254,14 +1315,207 @@ class DispensaViewModel(
         difficulty: String,
         dishType: String
     ) {
+        val cleanTitle = title.trim().withCapitalInitial()
         viewModelScope.launch {
-            repository.updateRecipeDetails(
-                house.id, recipe, title, availableIngredients, missingIngredients,
+            val result = repository.updateRecipeDetails(
+                house.id, recipe, cleanTitle, availableIngredients, missingIngredients,
                 prepTimeMinutes, servings, difficulty, dishType
-            ).onSuccess {
-                _feedbackMessage.value = msg(R.string.msg_recipe_updated, title)
-            }.onFailure {
-                _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_save)
+            )
+            if (result.isSuccess) {
+                syncRecipeShopping(house, recipe, missingIngredients, servings)
+                _feedbackMessage.value = msg(R.string.msg_recipe_updated, cleanTitle)
+            } else {
+                _feedbackMessage.value = result.exceptionOrNull()?.localizedMessage
+                    ?: msg(R.string.msg_error_save)
+            }
+        }
+    }
+
+    /**
+     * Keeps shopping items that came from this recipe aligned with its new
+     * ingredient amounts. Items are matched by canonical ingredient name and
+     * only recipe-sourced, unchecked items are touched.
+     */
+    private suspend fun syncRecipeShopping(
+        house: House,
+        oldRecipe: SavedRecipe,
+        newMissingIngredients: List<String>,
+        newServings: Int
+    ) {
+        val oldParsed = IngredientMatcher.mergeForShopping(oldRecipe.missingIngredients)
+        if (oldParsed.isEmpty()) return
+        val newParsed = IngredientMatcher.mergeForShopping(newMissingIngredients)
+
+        fun key(name: String, unit: String): String =
+            IngredientMatcher.canonicalName(name).lowercase() + "|" + Units.canonical(unit)
+
+        val oldByKey = oldParsed.associateBy { key(it.name, it.unit) }
+        val newByKey = newParsed.associateBy { key(it.name, it.unit) }
+        val unchanged = oldByKey.size == newByKey.size && oldByKey.all { (k, old) ->
+            val new = newByKey[k] ?: return@all false
+            abs(new.quantity - old.quantity) < 0.001
+        }
+        if (unchanged) return
+
+        val oldNames = oldParsed.map { IngredientMatcher.canonicalName(it.name) }.toSet()
+        val oldByName = oldParsed.associateBy { IngredientMatcher.canonicalName(it.name) }
+        val newByName = newParsed.associateBy { IngredientMatcher.canonicalName(it.name) }
+        val servingsChanged = newServings != oldRecipe.servings
+        val associated = latestShopping.filter { item ->
+            item.sourceReason == "AI_RECIPE" &&
+                IngredientMatcher.canonicalName(item.name) in oldNames
+        }
+        if (associated.isEmpty()) return
+
+        val associatedByList = associated.groupBy { it.listId }
+
+        for (item in associated) {
+            if (item.checked) continue
+            val new = newByName[IngredientMatcher.canonicalName(item.name)]
+            if (new == null) {
+                val result = repository.deleteShoppingItems(house.id, listOf(item.id))
+                if (result.isFailure) {
+                    Log.w(TAG, "Recipe shopping sync: delete failed", result.exceptionOrNull())
+                }
+            } else {
+                val old = oldByName[IngredientMatcher.canonicalName(item.name)]
+                val ratio = if (!servingsChanged &&
+                    old != null &&
+                    old.quantity > 0.0 &&
+                    Units.canonical(item.unit) == Units.canonical(old.unit)
+                ) {
+                    (item.quantity / old.quantity).coerceIn(0.1, 10.0)
+                } else {
+                    1.0
+                }
+                val quantity = (new.quantity * ratio).coerceIn(0.1, 10000.0)
+                if (abs(item.quantity - quantity) > 0.001 ||
+                    Units.canonical(item.unit) != Units.canonical(new.unit)
+                ) {
+                    val result = repository.updateShoppingItem(
+                        houseId = house.id,
+                        itemId = item.id,
+                        name = new.name,
+                        quantity = quantity,
+                        unit = new.unit,
+                        packageSize = item.packageSize.coerceIn(0.1, 10000.0),
+                        category = item.category,
+                        suggestedSpaceId = item.suggestedSpaceId
+                    )
+                    if (result.isFailure) {
+                        Log.w(TAG, "Recipe shopping sync: update failed", result.exceptionOrNull())
+                    }
+                }
+            }
+        }
+
+        val newOnly = newParsed.filter {
+            IngredientMatcher.canonicalName(it.name) !in oldNames
+        }
+        if (newOnly.isEmpty()) return
+        for ((listId, listItems) in associatedByList) {
+            val additionsRatio = if (servingsChanged) {
+                1.0
+            } else {
+                val ratios = listItems.mapNotNull { item ->
+                    val old = oldByName[IngredientMatcher.canonicalName(item.name)]
+                        ?: return@mapNotNull null
+                    if (old.quantity > 0.0 &&
+                        Units.canonical(item.unit) == Units.canonical(old.unit)
+                    ) {
+                        (item.quantity / old.quantity).takeIf { it.isFinite() && it > 0.0 }
+                    } else {
+                        null
+                    }
+                }.sorted()
+                if (ratios.isEmpty()) 1.0 else ratios[ratios.size / 2]
+            }
+            val lines = newOnly.map {
+                "${(it.quantity * additionsRatio).coerceIn(0.1, 10000.0)} ${it.unit} ${it.name}"
+            }
+            val defaultSpaceId = listItems.firstOrNull { it.suggestedSpaceId.isNotBlank() }
+                ?.suggestedSpaceId.orEmpty()
+            val result = repository.addIngredientsToShoppingList(
+                houseId = house.id,
+                memberUids = house.memberUids,
+                ingredients = lines,
+                defaultSpaceId = defaultSpaceId,
+                sourceReason = "AI_RECIPE",
+                listId = listId
+            )
+            if (result.isFailure) {
+                Log.w(TAG, "Recipe shopping sync: add failed", result.exceptionOrNull())
+            }
+        }
+    }
+
+    private suspend fun syncRecipeShoppingTo(
+        house: House,
+        baseMissingIngredients: List<String>,
+        targetMissingIngredients: List<String>
+    ) {
+        val baseNames = IngredientMatcher.mergeForShopping(baseMissingIngredients)
+            .map { IngredientMatcher.canonicalName(it.name) }
+            .filter { it.isNotBlank() }
+            .toSet()
+        if (baseNames.isEmpty()) return
+        val targetParsed = IngredientMatcher.mergeForShopping(targetMissingIngredients)
+        val targetByName = targetParsed.associateBy { IngredientMatcher.canonicalName(it.name) }
+        val associated = latestShopping.filter { item ->
+            item.sourceReason == "AI_RECIPE" &&
+                IngredientMatcher.canonicalName(item.name) in baseNames
+        }
+        if (associated.isEmpty()) return
+        val associatedByList = associated.groupBy { it.listId }
+
+        for (item in associated) {
+            if (item.checked) continue
+            val target = targetByName[IngredientMatcher.canonicalName(item.name)]
+            if (target == null) {
+                val result = repository.deleteShoppingItems(house.id, listOf(item.id))
+                if (result.isFailure) {
+                    Log.w(TAG, "Recipe shopping update: delete failed", result.exceptionOrNull())
+                }
+            } else {
+                val quantity = target.quantity.coerceIn(0.1, 10000.0)
+                if (abs(item.quantity - quantity) > 0.001 ||
+                    Units.canonical(item.unit) != Units.canonical(target.unit)
+                ) {
+                    val result = repository.updateShoppingItem(
+                        houseId = house.id,
+                        itemId = item.id,
+                        name = target.name,
+                        quantity = quantity,
+                        unit = target.unit,
+                        packageSize = item.packageSize.coerceIn(0.1, 10000.0),
+                        category = item.category,
+                        suggestedSpaceId = item.suggestedSpaceId
+                    )
+                    if (result.isFailure) {
+                        Log.w(TAG, "Recipe shopping update: update failed", result.exceptionOrNull())
+                    }
+                }
+            }
+        }
+
+        val targetOnly = targetParsed.filter {
+            IngredientMatcher.canonicalName(it.name) !in baseNames
+        }
+        if (targetOnly.isEmpty()) return
+        for ((listId, listItems) in associatedByList) {
+            val lines = targetOnly.map { "${it.quantity} ${it.unit} ${it.name}" }
+            val defaultSpaceId = listItems.firstOrNull { it.suggestedSpaceId.isNotBlank() }
+                ?.suggestedSpaceId.orEmpty()
+            val result = repository.addIngredientsToShoppingList(
+                houseId = house.id,
+                memberUids = house.memberUids,
+                ingredients = lines,
+                defaultSpaceId = defaultSpaceId,
+                sourceReason = "AI_RECIPE",
+                listId = listId
+            )
+            if (result.isFailure) {
+                Log.w(TAG, "Recipe shopping update: add failed", result.exceptionOrNull())
             }
         }
     }
@@ -1322,7 +1576,7 @@ class DispensaViewModel(
         servings: Int = 2,
         difficulty: String = "Facile"
     ) {
-        val clean = title.trim().take(120)
+        val clean = title.trim().take(120).withCapitalInitial()
         val ingredients = availableIngredients
             .map { it.trim() }
             .filter { it.isNotBlank() }

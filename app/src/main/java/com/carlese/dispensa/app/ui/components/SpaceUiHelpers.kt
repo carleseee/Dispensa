@@ -1,5 +1,6 @@
 package com.carlese.dispensa.app.ui.components
 
+import com.carlese.dispensa.app.util.QuantityFormatter
 import com.carlese.dispensa.app.util.Units
 
 import androidx.compose.foundation.layout.Arrangement
@@ -95,50 +96,7 @@ fun spaceAccentFor(iconKey: String): Color = when (iconKey) {
 fun formatQty(quantity: Double, unit: String): String {
     val canonical = Units.canonical(unit)
     if (canonical == Units.QB) return Units.QB
-    return "${formatNumber(quantity, canonical)} $canonical"
-}
-
-private val cookingFractions = listOf(
-    1.0 / 16.0 to "1/16",
-    1.0 / 10.0 to "1/10",
-    1.0 / 8.0 to "1/8",
-    1.0 / 6.0 to "1/6",
-    1.0 / 5.0 to "1/5",
-    1.0 / 4.0 to "1/4",
-    1.0 / 3.0 to "1/3",
-    3.0 / 8.0 to "3/8",
-    2.0 / 5.0 to "2/5",
-    1.0 / 2.0 to "1/2",
-    3.0 / 5.0 to "3/5",
-    2.0 / 3.0 to "2/3",
-    5.0 / 8.0 to "5/8",
-    3.0 / 4.0 to "3/4",
-    4.0 / 5.0 to "4/5",
-    5.0 / 6.0 to "5/6",
-    7.0 / 8.0 to "7/8",
-    9.0 / 10.0 to "9/10"
-)
-
-private fun formatNumber(value: Double, unit: String): String {
-    // Weights and volumes are clearer as decimals (0,5 g); kitchen units keep fractions.
-    if (Units.isMeasurement(unit)) {
-        return if (value % 1.0 == 0.0) value.toInt().toString()
-        else String.format(java.util.Locale.getDefault(), "%.1f", value)
-    }
-
-    val rounded = Math.round(value * 1000.0) / 1000.0
-    if (rounded % 1.0 == 0.0) return rounded.toInt().toString()
-
-    val whole = kotlin.math.floor(rounded).toInt()
-    val fraction = rounded - whole
-    val match = cookingFractions.minByOrNull { (fractionValue, _) ->
-        kotlin.math.abs(fractionValue - fraction)
-    }
-    if (match != null && kotlin.math.abs(match.first - fraction) <= 0.015) {
-        return if (whole > 0) "$whole ${match.second}" else match.second
-    }
-
-    return String.format(java.util.Locale.getDefault(), "%.1f", rounded)
+    return "${QuantityFormatter.format(quantity, canonical)} $canonical"
 }
 
 // Pantry items track "confezioni × formato" (packages × size of one package).
@@ -146,8 +104,8 @@ private fun formatNumber(value: Double, unit: String): String {
 fun formatPantryQuantity(quantity: Double, packageSize: Double, unit: String): String {
     val canonical = Units.canonical(unit)
     if (canonical == Units.QB) return Units.QB
-    val countStr = formatNumber(quantity, canonical)
-    val sizeStr = formatNumber(packageSize, canonical)
+    val countStr = QuantityFormatter.format(quantity, canonical)
+    val sizeStr = QuantityFormatter.format(packageSize, canonical)
     return when {
         canonical == Units.PIECE -> "$countStr pz"
         quantity == 1.0 -> "$sizeStr $canonical"

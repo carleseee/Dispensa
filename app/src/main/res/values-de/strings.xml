@@ -126,7 +126,12 @@
     <string name="shopping_source_ai_recipe">Rezepte</string>
     <string name="shopping_default_list">Einkauf</string>
     <string name="shopping_lists_title">Einkaufslisten</string>
-    <string name="shopping_lists_reorder_hint">Chip gedrückt halten zum Sortieren</string>
+    <string name="shopping_list_actions">Listenaktionen</string>
+    <plurals name="shopping_list_items_count">
+        <item quantity="one">%1$d Artikel</item>
+        <item quantity="other">%1$d Artikel</item>
+    </plurals>
+    <string name="shopping_lists_reorder_hint">Gedrückt halten zum Sortieren</string>
     <string name="shopping_new_list">Neue Liste</string>
     <string name="shopping_list_name">Listenname</string>
     <string name="shopping_select_list">Liste auswählen:</string>
@@ -140,6 +145,11 @@
     <string name="shopping_source_pantry">Aus der Speisekammer</string>
     <string name="shopping_mark_bought">Als gekauft markieren</string>
     <string name="shopping_deselect">Abwählen</string>
+    <string name="shopping_select">Auswählen</string>
+    <string name="shopping_deselect_all">Auswahl aufheben</string>
+    <string name="shopping_selected_count">%1$d ausgewählt</string>
+    <string name="shopping_bulk_delete_title">Ausgewählte Artikel löschen?</string>
+    <string name="shopping_bulk_delete_message">%1$d Artikel werden aus der Liste entfernt.</string>
     <string name="action_edit_product">Produkt bearbeiten</string>
     <string name="label_name">Name</string>
     <string name="label_quantity">Menge</string>
@@ -349,6 +359,7 @@
     <string name="msg_error_add_shopping">Fehler beim Hinzufügen zur Einkaufsliste.</string>
     <string name="msg_shopping_item_added">%1$s zum Einkauf hinzugefügt.</string>
     <string name="msg_shopping_item_updated">%1$s im Einkauf aktualisiert.</string>
+    <string name="msg_shopping_list_updated">Einkaufsliste aktualisiert.</string>
     <string name="msg_error_shopping_update">Fehler beim Aktualisieren des Einkaufs.</string>
     <string name="msg_moved_products">%1$d Produkte in die Speisekammer verschoben!</string>
     <string name="msg_ingredients_added">%1$d Zutaten zur Einkaufsliste hinzugefügt!</string>
@@ -399,6 +410,9 @@
     <string name="recipe_personal_empty">Gespeicherte Rezepte und im Planer hinzugefügte Gerichte erscheinen hier.</string>
     <string name="recipe_prep_label">Zeit (Min.)</string>
     <string name="recipe_servings_label">Portionen</string>
+    <string name="recipe_people_label">Personen</string>
+    <string name="recipe_people_summary">Portionen für %1$d · Rezept für %2$d</string>
+    <string name="recipe_update_shopping">Einkaufsliste aktualisieren</string>
     <string name="recipe_difficulty_label">Schwierigkeit</string>
     <string name="planning_search_hint">Rezept suchen</string>
     <string name="product_size_label">Format</string>
@@ -443,7 +457,8 @@
     <string name="ai_recipes_box">KI-Rezepte</string>
     <string name="planning_untitled_meal">Mahlzeit</string>
     <string name="msg_recipe_duplicate">Rezept bereits vorhanden: %1$s</string>
-    <string name="house_spaces_reorder_hint">Gedrückt halten zum Sortieren</string>
+    <string name="house_spaces_reorder_hint">Zum Sortieren am Griff ziehen</string>
+    <string name="house_space_drag_handle">Zum Sortieren ziehen</string>
     <string name="action_undo">Rückgängig</string>
     <string name="msg_item_deleted">%1$s gelöscht</string>
     <string name="msg_item_restored">Wiederhergestellt: %1$s</string>

@@ -104,10 +104,13 @@ import com.carlese.dispensa.app.data.model.toSuggestion
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.LabeledField
+import com.carlese.dispensa.app.ui.components.PeopleStepper
+import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
 import com.carlese.dispensa.app.ui.viewmodel.AiRecipesUiState
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
+import com.carlese.dispensa.app.util.IngredientScaler
 import com.carlese.dispensa.app.util.XlsxWriter
 import androidx.compose.ui.res.stringResource
 import com.carlese.dispensa.app.R
@@ -492,6 +495,7 @@ fun PlanningTab(
             pantryItems = data.items,
             generatedRecipes = generatedRecipes,
             isGuest = isGuest,
+            houseMemberCount = data.members.size,
             onDismiss = { pickerSlot = null },
             onPickSaved = { recipe, corrected ->
                 onAddSavedRecipe(recipe, corrected, selectedDay, slot.value)
@@ -1117,6 +1121,7 @@ private fun AddMealPickerSheet(
     pantryItems: List<PantryItem>,
     generatedRecipes: List<GeneratedRecipeSuggestion>,
     isGuest: Boolean,
+    houseMemberCount: Int,
     onDismiss: () -> Unit,
     onPickSaved: (SavedRecipe, GeneratedRecipeSuggestion) -> Unit,
     onPickGenerated: (GeneratedRecipeSuggestion) -> Unit,
@@ -1132,6 +1137,12 @@ private fun AddMealPickerSheet(
     var freeDifficulty by remember { mutableStateOf("Facile") }
     var savedSearch by remember { mutableStateOf("") }
     var showAllSaved by remember { mutableStateOf(false) }
+    var peopleCount by remember {
+        mutableStateOf(
+            (if (!isGuest && houseMemberCount > 0) houseMemberCount else 2)
+                .coerceIn(1, 20)
+        )
+    }
 
     fun commitIngredient() {
         val clean = ingredientDraft.trim().take(80)
@@ -1172,6 +1183,27 @@ private fun AddMealPickerSheet(
             }
 
             Spacer(modifier = Modifier.height(14.dp))
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.recipe_people_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PeopleStepper(
+                        people = peopleCount,
+                        onPeopleChange = { peopleCount = it }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
 
             if (savedRecipes.isNotEmpty()) {
                 Text(stringResource(R.string.planning_recipe_book), style = MaterialTheme.typography.titleMedium)
@@ -1181,6 +1213,7 @@ private fun AddMealPickerSheet(
                     onValueChange = { savedSearch = it },
                     label = { Text(stringResource(R.string.planning_search_hint)) },
                     singleLine = true,
+                    keyboardOptions = SentenceCaseKeyboardOptions,
                     shape = RoundedCornerShape(14.dp),
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     trailingIcon = {
@@ -1213,7 +1246,12 @@ private fun AddMealPickerSheet(
                             append(" · ")
                             append(stringResource(R.string.planning_to_buy, corrected.missingIngredients.size))
                         },
-                        onClick = { onPickSaved(recipe, corrected) }
+                        onClick = {
+                            onPickSaved(
+                                recipe,
+                                IngredientScaler.scaledForPeople(corrected, peopleCount)
+                            )
+                        }
                     )
                 }
                 if (matches.isEmpty() && savedSearch.isNotBlank()) {
@@ -1240,7 +1278,9 @@ private fun AddMealPickerSheet(
                         title = recipe.title,
                         subtitle = recipe.prepTimeMinutes.toString() + " min · " +
                             stringResource(R.string.planning_to_buy, recipe.missingIngredients.size),
-                        onClick = { onPickGenerated(recipe) }
+                        onClick = {
+                            onPickGenerated(IngredientScaler.scaledForPeople(recipe, peopleCount))
+                        }
                     )
                 }
                 Spacer(modifier = Modifier.height(14.dp))

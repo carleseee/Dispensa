@@ -1313,6 +1313,9 @@ private fun MainTabContent(
                 onDeleteShoppingItem = { item ->
                     if (activeHouse != null) viewModel.deleteShoppingItem(activeHouse, item)
                 },
+                onDeleteShoppingItems = { items ->
+                    if (activeHouse != null) viewModel.deleteShoppingItems(activeHouse, items)
+                },
                 onUpdateShoppingItem = { item ->
                     if (activeHouse != null) viewModel.updateShoppingItem(activeHouse, item)
                 },
@@ -1407,6 +1410,15 @@ private fun MainTabContent(
                             ingredients = missing,
                             defaultSpaceId = data.spaces.firstOrNull()?.id.orEmpty(),
                             listId = listId
+                        )
+                    }
+                },
+                onUpdateRecipeShopping = { _, baseMissing, scaledMissing ->
+                    if (activeHouse != null) {
+                        viewModel.updateRecipeShopping(
+                            activeHouse,
+                            baseMissing,
+                            scaledMissing
                         )
                     }
                 },

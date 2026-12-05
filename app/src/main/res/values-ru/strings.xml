@@ -126,7 +126,14 @@
     <string name="shopping_source_ai_recipe">Рецепты</string>
     <string name="shopping_default_list">Покупки</string>
     <string name="shopping_lists_title">Списки покупок</string>
-    <string name="shopping_lists_reorder_hint">Удерживайте чип, чтобы изменить порядок</string>
+    <string name="shopping_list_actions">Действия со списком</string>
+    <plurals name="shopping_list_items_count">
+        <item quantity="one">%1$d товар</item>
+        <item quantity="few">%1$d товара</item>
+        <item quantity="many">%1$d товаров</item>
+        <item quantity="other">%1$d товара</item>
+    </plurals>
+    <string name="shopping_lists_reorder_hint">Удерживайте, чтобы изменить порядок</string>
     <string name="shopping_new_list">Новый список</string>
     <string name="shopping_list_name">Название списка</string>
     <string name="shopping_select_list">Выбрать список:</string>
@@ -140,6 +147,11 @@
     <string name="shopping_source_pantry">Из кладовой</string>
     <string name="shopping_mark_bought">Отметить как купленное</string>
     <string name="shopping_deselect">Снять отметку</string>
+    <string name="shopping_select">Выбрать</string>
+    <string name="shopping_deselect_all">Снять выбор</string>
+    <string name="shopping_selected_count">Выбрано: %1$d</string>
+    <string name="shopping_bulk_delete_title">Удалить выбранные товары?</string>
+    <string name="shopping_bulk_delete_message">%1$d товаров будут удалены из списка.</string>
     <string name="action_edit_product">Изменить продукт</string>
     <string name="label_name">Имя</string>
     <string name="label_quantity">Количество</string>
@@ -349,6 +361,7 @@
     <string name="msg_error_add_shopping">Ошибка добавления в список покупок.</string>
     <string name="msg_shopping_item_added">%1$s добавлен к покупкам.</string>
     <string name="msg_shopping_item_updated">%1$s обновлён в покупках.</string>
+    <string name="msg_shopping_list_updated">Список покупок обновлён.</string>
     <string name="msg_error_shopping_update">Ошибка обновления покупок.</string>
     <string name="msg_moved_products">%1$d продуктов перемещено в кладовую!</string>
     <string name="msg_ingredients_added">%1$d ингредиентов добавлено в список покупок!</string>
@@ -399,6 +412,9 @@
     <string name="recipe_personal_empty">Сохранённые рецепты и блюда из Планировщика появятся здесь.</string>
     <string name="recipe_prep_label">Время (мин)</string>
     <string name="recipe_servings_label">Порции</string>
+    <string name="recipe_people_label">Человек</string>
+    <string name="recipe_people_summary">Порции на %1$d · рецепт на %2$d</string>
+    <string name="recipe_update_shopping">Обновить список покупок</string>
     <string name="recipe_difficulty_label">Сложность</string>
     <string name="planning_search_hint">Найти рецепт</string>
     <string name="product_size_label">Объём</string>
@@ -443,7 +459,8 @@
     <string name="ai_recipes_box">Рецепты ИИ</string>
     <string name="planning_untitled_meal">Приём пищи</string>
     <string name="msg_recipe_duplicate">Рецепт уже существует: %1$s</string>
-    <string name="house_spaces_reorder_hint">Удерживайте и перетащите, чтобы изменить порядок</string>
+    <string name="house_spaces_reorder_hint">Перетащите ручку, чтобы изменить порядок</string>
+    <string name="house_space_drag_handle">Перетащите для изменения порядка</string>
     <string name="action_undo">Отменить</string>
     <string name="msg_item_deleted">%1$s удалён</string>
     <string name="msg_item_restored">Восстановлено: %1$s</string>

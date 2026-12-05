@@ -133,7 +133,12 @@
     <string name="shopping_source_ai_recipe">Recipes</string>
     <string name="shopping_default_list">Groceries</string>
     <string name="shopping_lists_title">Shopping lists</string>
-    <string name="shopping_lists_reorder_hint">Hold a chip to reorder</string>
+    <string name="shopping_list_actions">List actions</string>
+    <plurals name="shopping_list_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="shopping_lists_reorder_hint">Hold to reorder</string>
     <string name="shopping_new_list">New list</string>
     <string name="shopping_list_name">List name</string>
     <string name="shopping_select_list">Select list:</string>
@@ -147,6 +152,11 @@
     <string name="shopping_source_pantry">From pantry</string>
     <string name="shopping_mark_bought">Mark as bought</string>
     <string name="shopping_deselect">Deselect</string>
+    <string name="shopping_select">Select</string>
+    <string name="shopping_deselect_all">Deselect all</string>
+    <string name="shopping_selected_count">%1$d selected</string>
+    <string name="shopping_bulk_delete_title">Delete selected items?</string>
+    <string name="shopping_bulk_delete_message">%1$d items will be removed from the list.</string>
     <string name="action_edit_product">Edit product</string>
     <string name="label_name">Name</string>
     <string name="label_quantity">Quantity</string>
@@ -356,6 +366,7 @@
     <string name="msg_error_add_shopping">Error adding to shopping list.</string>
     <string name="msg_shopping_item_added">%1$s added to shopping.</string>
     <string name="msg_shopping_item_updated">%1$s updated in shopping.</string>
+    <string name="msg_shopping_list_updated">Shopping list updated.</string>
     <string name="msg_error_shopping_update">Error updating shopping.</string>
     <string name="msg_moved_products">%1$d products moved to Pantry!</string>
     <string name="msg_ingredients_added">%1$d ingredients added to the shopping list!</string>
@@ -406,6 +417,9 @@
     <string name="recipe_personal_empty">Saved recipes and dishes added to Planning will appear here.</string>
     <string name="recipe_prep_label">Time (min)</string>
     <string name="recipe_servings_label">Servings</string>
+    <string name="recipe_people_label">People</string>
+    <string name="recipe_people_summary">Servings for %1$d · recipe for %2$d</string>
+    <string name="recipe_update_shopping">Update shopping list</string>
     <string name="recipe_difficulty_label">Difficulty</string>
     <string name="planning_search_hint">Search a recipe</string>
     <string name="product_size_label">Size</string>
@@ -450,7 +464,8 @@
     <string name="ai_recipes_box">AI recipes</string>
     <string name="planning_untitled_meal">Meal</string>
     <string name="msg_recipe_duplicate">Recipe already exists: %1$s</string>
-    <string name="house_spaces_reorder_hint">Hold and drag to reorder</string>
+    <string name="house_spaces_reorder_hint">Drag the handle to reorder</string>
+    <string name="house_space_drag_handle">Drag to reorder</string>
     <string name="action_undo">Undo</string>
     <string name="msg_item_deleted">%1$s deleted</string>
     <string name="msg_item_restored">Restored: %1$s</string>

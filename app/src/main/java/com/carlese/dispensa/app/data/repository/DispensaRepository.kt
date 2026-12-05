@@ -18,6 +18,7 @@ import com.carlese.dispensa.app.data.security.decryptContent
 import com.carlese.dispensa.app.data.security.decryptName
 import com.carlese.dispensa.app.util.IngredientLineParser
 import com.carlese.dispensa.app.util.Units
+import com.carlese.dispensa.app.util.withCapitalInitial
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -1937,8 +1938,11 @@ class DispensaRepository(
         dishType: String = "",
         manual: Boolean = false
     ): Result<Unit> {
+        val cleanRecipe = recipe.copy(
+            title = recipe.title.trim().take(120).withCapitalInitial()
+        )
         if (guestUid != null) {
-            GuestStore.saveRecipe(recipe, dishType, manual)
+            GuestStore.saveRecipe(cleanRecipe, dishType, manual)
             return Result.success(Unit)
         }
         val path = "houses/$houseId/recipes"
@@ -1957,7 +1961,7 @@ class DispensaRepository(
                 ) + encryptedFields(
                     key,
                     mapOf(
-                        "title" to recipe.title.trim().take(120),
+                        "title" to cleanRecipe.title,
                         "description" to recipe.description.trim().take(400),
                         "prepTimeMinutes" to recipe.prepTimeMinutes.coerceIn(1, 600),
                         "servings" to recipe.servings.coerceIn(1, 30),
@@ -1999,9 +2003,10 @@ class DispensaRepository(
         difficulty: String,
         dishType: String
     ): Result<Unit> {
+        val cleanTitle = title.trim().take(120).withCapitalInitial()
         if (guestUid != null) {
             GuestStore.updateRecipe(
-                recipe.id, title, availableIngredients, missingIngredients,
+                recipe.id, cleanTitle, availableIngredients, missingIngredients,
                 prepTimeMinutes, servings, difficulty, dishType
             )
             return Result.success(Unit)
@@ -2013,7 +2018,7 @@ class DispensaRepository(
             val encrypted = ContentCrypto.encrypt(
                 key,
                 mapOf(
-                    "title" to title.trim().take(120),
+                    "title" to cleanTitle,
                     "description" to recipe.description.trim().take(400),
                     "prepTimeMinutes" to prepTimeMinutes.coerceIn(1, 600),
                     "servings" to servings.coerceIn(1, 30),
