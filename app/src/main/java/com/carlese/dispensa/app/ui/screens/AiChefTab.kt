@@ -2,6 +2,7 @@ package com.carlese.dispensa.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -107,6 +108,7 @@ import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.data.model.ShoppingList
+import com.carlese.dispensa.app.data.model.toSuggestion
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.PeopleStepper
 import com.carlese.dispensa.app.ui.components.RecipeCreateActionsSheet
@@ -123,6 +125,7 @@ import com.carlese.dispensa.app.ui.viewmodel.RecipeImportUiState
 import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
 import com.carlese.dispensa.app.util.IngredientScaler
+import com.carlese.dispensa.app.util.RecipeShoppingLinks
 import com.carlese.dispensa.app.util.withCapitalInitial
 import kotlinx.coroutines.delay
 import androidx.compose.ui.res.stringResource
@@ -152,12 +155,14 @@ fun AiChefTab(
     onConsumeNewRecipeTrigger: () -> Unit,
     initialChefAiTrigger: Boolean,
     onConsumeChefAiTrigger: () -> Unit,
+    initialOpenRecipeId: String?,
+    onConsumeOpenRecipe: () -> Unit,
     onGenerateRecipes: (mealFilter: String, antiWasteOnly: Boolean, preference: String) -> Unit,
     onReplaceRecipe: (index: Int, mealFilter: String, antiWasteOnly: Boolean, preference: String) -> Unit,
     replacingRecipeIndex: Int? = null,
     onSaveRecipe: (GeneratedRecipeSuggestion) -> Unit,
     onSendToPlanning: (GeneratedRecipeSuggestion, String?, Long, String) -> Unit,
-    onAddMissingToShopping: (List<String>, String) -> Unit,
+    onAddMissingToShopping: (List<String>, String, String?) -> Unit,
     onUpdateRecipeShopping: (String, List<String>, List<String>) -> Unit,
     onDeleteGeneratedRecipe: (Int) -> Unit,
     onDeleteSavedRecipe: (SavedRecipe, List<String>) -> Unit,
@@ -178,8 +183,8 @@ fun AiChefTab(
     }
     var selectedRecipeForSheet by remember { mutableStateOf<RecipeSheetTarget?>(null) }
     var planningTarget by remember { mutableStateOf<PlanningTarget?>(null) }
-    var pendingShoppingIngredients by remember { mutableStateOf<List<String>?>(null) }
-    var shoppingPeopleTarget by remember { mutableStateOf<GeneratedRecipeSuggestion?>(null) }
+    var pendingShoppingIngredients by remember { mutableStateOf<PendingShoppingIngredients?>(null) }
+    var shoppingPeopleTarget by remember { mutableStateOf<ShoppingPeopleTarget?>(null) }
     var savingPeopleTarget by remember { mutableStateOf<GeneratedRecipeSuggestion?>(null) }
     var savedSearch by remember { mutableStateOf("") }
     var savedDishFilter by remember { mutableStateOf("ALL") }
@@ -193,6 +198,8 @@ fun AiChefTab(
     var showRecipeActions by rememberSaveable { mutableStateOf(false) }
     var importSheetOpen by rememberSaveable { mutableStateOf(false) }
     var importUrlDraft by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    val recipeUnavailableMessage = stringResource(R.string.msg_recipe_unavailable)
 
     val mealOptions = listOf("Tutto", "Colazione", "Pranzo", "Cena", "Spuntino", "Dolce")
 
@@ -236,6 +243,26 @@ fun AiChefTab(
             }
             onConsumeChefAiTrigger()
         }
+    }
+
+    LaunchedEffect(initialOpenRecipeId, data.savedRecipes) {
+        val recipeId = initialOpenRecipeId ?: return@LaunchedEffect
+        val saved = data.savedRecipes.firstOrNull { it.id == recipeId }
+        if (saved != null) {
+            val mapped = IngredientMatcher.correctRecipe(saved.toSuggestion(), data.items)
+            selectedRecipeForSheet = RecipeSheetTarget(
+                recipe = mapped,
+                alreadySaved = true,
+                recipeId = saved.id
+            )
+        } else {
+            Toast.makeText(
+                context,
+                recipeUnavailableMessage,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        onConsumeOpenRecipe()
     }
 
     LazyColumn(
@@ -519,7 +546,8 @@ fun AiChefTab(
                                                     planningTarget = PlanningTarget(recipe, null)
                                                 },
                                                 onSendMissingToShopping = {
-                                                    shoppingPeopleTarget = recipe
+                                                    shoppingPeopleTarget =
+                                                        ShoppingPeopleTarget(recipe, null)
                                                 },
                                                 onDeleteGenerated = { onDeleteGeneratedRecipe(index) },
                                                 onDeleteSaved = null,
@@ -731,7 +759,7 @@ fun AiChefTab(
                                                 planningTarget = PlanningTarget(mapped, saved.id)
                                             },
                                             onSendMissingToShopping = {
-                                                shoppingPeopleTarget = mapped
+                                                shoppingPeopleTarget = ShoppingPeopleTarget(mapped, saved.id)
                                             },
                                             onDeleteGenerated = null,
                                             onDeleteSaved = { deletingSavedRecipe = saved },
@@ -774,7 +802,7 @@ fun AiChefTab(
                 selectedRecipeForSheet = null
             },
             onAddMissingToShopping = { missing ->
-                pendingShoppingIngredients = missing
+                pendingShoppingIngredients = PendingShoppingIngredients(missing, target.recipeId)
             },
             onUpdateShoppingList = { scaledMissing ->
                 target.recipeId?.let { id ->
@@ -862,7 +890,10 @@ fun AiChefTab(
             onSave = { suggestion, addMissing ->
                 onSaveRecipe(suggestion)
                 if (addMissing) {
-                    pendingShoppingIngredients = suggestion.missingIngredients
+                    pendingShoppingIngredients = PendingShoppingIngredients(
+                        suggestion.missingIngredients,
+                        null
+                    )
                 }
                 importSheetOpen = false
                 onResetImport()
@@ -871,7 +902,7 @@ fun AiChefTab(
     }
 
     deletingSavedRecipe?.let { recipe ->
-        val associated = associatedShoppingItems(recipe, data.shoppingItems)
+        val associated = associatedShoppingItems(recipe, data.shoppingItems, data.savedRecipes)
         DeleteSavedRecipeDialog(
             recipeTitle = recipe.title,
             associatedCount = associated.size,
@@ -900,7 +931,8 @@ fun AiChefTab(
         )
     }
 
-    shoppingPeopleTarget?.let { recipe ->
+    shoppingPeopleTarget?.let { target ->
+        val recipe = target.recipe
         PeopleCountDialog(
             recipeTitle = recipe.title,
             recipeServings = recipe.servings,
@@ -909,18 +941,21 @@ fun AiChefTab(
             onDismiss = { shoppingPeopleTarget = null },
             onConfirm = { people ->
                 val scaled = IngredientScaler.scaledForPeople(recipe, people)
-                pendingShoppingIngredients = scaled.missingIngredients
+                pendingShoppingIngredients = PendingShoppingIngredients(
+                    scaled.missingIngredients,
+                    target.recipeId
+                )
                 shoppingPeopleTarget = null
             }
         )
     }
 
-    pendingShoppingIngredients?.let { ingredients ->
+    pendingShoppingIngredients?.let { pending ->
         ShoppingListPickerDialog(
             lists = data.shoppingLists,
             onDismiss = { pendingShoppingIngredients = null },
             onSelect = { list ->
-                onAddMissingToShopping(ingredients, list.id)
+                onAddMissingToShopping(pending.ingredients, list.id, pending.recipeId)
                 pendingShoppingIngredients = null
             }
         )
@@ -971,17 +1006,24 @@ private fun ShoppingListPickerDialog(
 
 private fun associatedShoppingItems(
     recipe: SavedRecipe,
-    shoppingItems: List<ShoppingItem>
+    shoppingItems: List<ShoppingItem>,
+    savedRecipes: List<SavedRecipe>
 ): List<ShoppingItem> {
-    val keys = (recipe.missingIngredients + recipe.originalIngredients)
+    val explicitOrMissing = RecipeShoppingLinks.itemsGeneratedBy(recipe, shoppingItems)
+    val originalKeys = recipe.originalIngredients
         .map { IngredientMatcher.canonicalName(it) }
         .filter { it.isNotBlank() }
         .toSet()
-    if (keys.isEmpty()) return emptyList()
-    return shoppingItems.filter { item ->
+    val legacyOriginalNames = shoppingItems.filter { item ->
         item.sourceReason == "AI_RECIPE" &&
-            IngredientMatcher.canonicalName(item.name) in keys
+            item.sourceRecipeIds.isEmpty() &&
+            IngredientMatcher.canonicalName(item.name) in originalKeys
     }
+    return (explicitOrMissing + legacyOriginalNames)
+        .distinctBy { it.id }
+        .filter { item ->
+            RecipeShoppingLinks.candidates(item, savedRecipes).none { it.id != recipe.id }
+        }
 }
 
 @Composable
@@ -1129,6 +1171,16 @@ private data class RecipeSheetTarget(
     val recipe: GeneratedRecipeSuggestion,
     val alreadySaved: Boolean,
     val recipeId: String? = null
+)
+
+private data class ShoppingPeopleTarget(
+    val recipe: GeneratedRecipeSuggestion,
+    val recipeId: String?
+)
+
+private data class PendingShoppingIngredients(
+    val ingredients: List<String>,
+    val recipeId: String?
 )
 
 private fun defaultPeopleFor(
@@ -1593,10 +1645,10 @@ private fun RecipeDetailSheet(
         .filter { it.isNotBlank() }
         .toSet()
     val hasShoppingItems = recipeId != null &&
-        baseMissingNames.isNotEmpty() &&
         shoppingItems.any { item ->
             item.sourceReason == "AI_RECIPE" &&
-                IngredientMatcher.canonicalName(item.name) in baseMissingNames
+                (recipeId in item.sourceRecipeIds ||
+                    IngredientMatcher.canonicalName(item.name) in baseMissingNames)
         }
     val displaySteps = if (showOriginal) {
         recipe.originalSteps.ifEmpty { recipe.steps }

@@ -1608,12 +1608,13 @@ class DispensaRepository(
         category: String = "Dispensa",
         suggestedSpaceId: String = "",
         sourceReason: String = "MANUAL",
-        listId: String = "default"
+        listId: String = "default",
+        sourceRecipeIds: List<String> = emptyList()
     ): Result<Unit> {
         if (guestUid != null) {
             GuestStore.addShopping(
                 name, quantity, unit, packageSize, category,
-                suggestedSpaceId, sourceReason, listId
+                suggestedSpaceId, sourceReason, listId, sourceRecipeIds
             )
             return Result.success(Unit)
         }
@@ -1631,6 +1632,10 @@ class DispensaRepository(
                     "houseId" to houseId,
                     "checked" to false,
                     "listId" to listId.take(128).ifBlank { "default" },
+                    "sourceRecipeIds" to sourceRecipeIds
+                        .map { it.take(128) }
+                        .distinct()
+                        .take(10),
                     "addedByUid" to uid,
                     "memberUids" to validMembers,
                     "createdAt" to FieldValue.serverTimestamp(),
@@ -1732,11 +1737,15 @@ class DispensaRepository(
         ingredients: List<String>,
         defaultSpaceId: String,
         sourceReason: String = "AI_RECIPE",
-        listId: String = "default"
+        listId: String = "default",
+        sourceRecipeIds: List<String> = emptyList()
     ): Result<Int> {
+        val cleanRecipeIds = sourceRecipeIds.map { it.take(128) }.distinct().take(10)
         if (guestUid != null) {
             return Result.success(
-                GuestStore.addIngredients(ingredients, defaultSpaceId, sourceReason, listId)
+                GuestStore.addIngredients(
+                    ingredients, defaultSpaceId, sourceReason, listId, cleanRecipeIds
+                )
             )
         }
         val path = "houses/$houseId/shoppingItems"
@@ -1755,6 +1764,7 @@ class DispensaRepository(
                         mapOf(
                             "houseId" to houseId,
                             "checked" to false,
+                            "sourceRecipeIds" to cleanRecipeIds,
                             "addedByUid" to uid,
                             "memberUids" to validMembers,
                             "createdAt" to FieldValue.serverTimestamp(),
@@ -1782,6 +1792,73 @@ class DispensaRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun linkShoppingItemsToRecipe(
+        houseId: String,
+        itemIds: List<String>,
+        recipeId: String
+    ): Result<Unit> {
+        val cleanRecipeId = recipeId.take(128)
+        if (cleanRecipeId.isBlank() || itemIds.isEmpty()) return Result.success(Unit)
+        if (guestUid != null) {
+            GuestStore.linkShoppingToRecipe(itemIds.toSet(), cleanRecipeId)
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/shoppingItems"
+        return try {
+            requireUserId()
+            val batch = db.batch()
+            val col = db.collection("houses").document(houseId).collection("shoppingItems")
+            itemIds.distinct().take(200).forEach { itemId ->
+                batch.update(
+                    col.document(itemId),
+                    "sourceRecipeIds",
+                    FieldValue.arrayUnion(cleanRecipeId)
+                )
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun unlinkRecipeFromShoppingItems(
+        houseId: String,
+        recipeId: String,
+        itemIds: List<String>
+    ): Result<Unit> {
+        val cleanRecipeId = recipeId.take(128)
+        if (cleanRecipeId.isBlank()) return Result.success(Unit)
+        if (guestUid != null) {
+            GuestStore.unlinkRecipeFromShopping(cleanRecipeId)
+            return Result.success(Unit)
+        }
+        if (itemIds.isEmpty()) return Result.success(Unit)
+        val path = "houses/$houseId/shoppingItems"
+        return try {
+            requireUserId()
+            val batch = db.batch()
+            val col = db.collection("houses").document(houseId).collection("shoppingItems")
+            itemIds.distinct().take(200).forEach { itemId ->
+                batch.update(
+                    col.document(itemId),
+                    "sourceRecipeIds",
+                    FieldValue.arrayRemove(cleanRecipeId)
+                )
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
             Result.failure(e)
         }
     }

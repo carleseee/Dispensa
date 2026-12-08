@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.1 - 2026-12-08
+
+Recipe links and shopping polish release.
+
+### Highlights
+
+- **Recipe-linked shopping items**: each item keeps the recipe it came from. The recipe icon next to the quantity opens that recipe, or a picker when more than one recipe uses the ingredient.
+- **Recipe cleanup**: deleting a recipe unlinks its shopping items. The recipe icon disappears when no other recipe needs the ingredient and stays when another recipe still does.
+- **Shopping hint**: a short line under the list explains the recipe icon.
+- **Notification icon**: the app now uses the rounded fork-and-knife mark.
+- **Shopping controls**: Select, Select all, Cancel and Delete are plain text actions; only Delete is red. The add-to-shopping form keeps its actions visible above the keyboard and navigation bar.
+- **Backend rules**: Firestore rules accept the recipe link field on shopping items.
+- New strings are available in the nine supported languages.
+
+Version **1.4.1** (`versionCode 6`), same package and signature as 1.4.0.
+
 ## 1.4.0 - 2026-12-05
 
 Recipe portions release: choose how many people you are cooking for and let the ingredient amounts adapt.
@@ -127,7 +143,7 @@ Full redesign release: new navigation, a new visual system, and refinements acro
 
 ### Drawer
 
-- New header with avatar, name, email, and quick account access.
+- New header with avatar, name, account details, and quick account access.
 - Houses moved into the drawer, with quick selection and active-house indication.
 - Tonal section icons: **filled** when active, **outlined** when inactive.
 - More expressive M3 tiles: tonal background, low-opacity section color, and softer corners.

@@ -135,6 +135,10 @@
     <string name="shopping_default_list">Spesa</string>
     <string name="shopping_lists_title">Liste della spesa</string>
     <string name="shopping_list_actions">Azioni lista</string>
+    <string name="shopping_recipe_picker_subtitle">Scegli la ricetta</string>
+    <string name="shopping_recipe_open">Apri ricetta</string>
+    <string name="shopping_recipe_chip_hint">Tocca {icon} per aprire la ricetta.</string>
+    <string name="msg_recipe_unavailable">Ricetta non disponibile.</string>
     <plurals name="shopping_list_items_count">
         <item quantity="one">%1$d articolo</item>
         <item quantity="other">%1$d articoli</item>

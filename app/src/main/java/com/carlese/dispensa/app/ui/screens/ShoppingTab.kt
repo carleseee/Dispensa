@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,7 +34,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -44,9 +47,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import com.carlese.dispensa.app.ui.icons.ShoppingListIcon
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,7 +85,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -92,14 +94,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.carlese.dispensa.app.R
+import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
@@ -113,6 +120,7 @@ import com.carlese.dispensa.app.ui.components.spaceDefaultName
 import com.carlese.dispensa.app.ui.components.spaceIconFor
 import com.carlese.dispensa.app.ui.components.formatQty
 import com.carlese.dispensa.app.util.Units
+import com.carlese.dispensa.app.util.RecipeShoppingLinks
 import com.carlese.dispensa.app.ui.theme.FreshGreen
 import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
 import com.carlese.dispensa.app.ui.theme.LocalOnDispensaAccent
@@ -148,7 +156,8 @@ fun ShoppingTab(
     addRequestToken: Int = 0,
     onAddRequestConsumed: () -> Unit = {},
     listsRequestToken: Int = 0,
-    onListsRequestConsumed: () -> Unit = {}
+    onListsRequestConsumed: () -> Unit = {},
+    onOpenRecipe: (String) -> Unit = {}
 ) {
     val activeListId = selectedListId.takeIf { it.isNotBlank() } ?: "default"
     var showAddDialog by remember { mutableStateOf(false) }
@@ -172,6 +181,9 @@ fun ShoppingTab(
         }
     }
     var shoppingActionsTarget by remember { mutableStateOf<ShoppingItem?>(null) }
+    var recipePickerTarget by remember {
+        mutableStateOf<Pair<ShoppingItem, List<SavedRecipe>>?>(null)
+    }
     var pantrySelection by remember { mutableStateOf<List<ShoppingItem>?>(null) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedItemIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -221,6 +233,11 @@ fun ShoppingTab(
     }
     val activeItems = listItems.filter { !it.checked }
     val doneItems = listItems.filter { it.checked }
+    val hasRecipeChips = remember(listItems, data.savedRecipes) {
+        listItems.any { item ->
+            RecipeShoppingLinks.candidates(item, data.savedRecipes).isNotEmpty()
+        }
+    }
     val totalItems = listItems.size
     val completedItems = doneItems.size
     val completionRatio = if (totalItems == 0) 0f else completedItems.toFloat() / totalItems
@@ -551,50 +568,43 @@ fun ShoppingTab(
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f)
                                 )
-                                if (selectedItemIds.isEmpty()) {
-                                    DispensaFilterChip(
-                                        selected = false,
-                                        onClick = {
-                                            selectedItemIds = listItems.map { it.id }.toSet()
-                                        },
-                                        label = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (selectedItemIds.isEmpty()) {
+                                        TextButton(
+                                            onClick = {
+                                                selectedItemIds = listItems.map { it.id }.toSet()
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 8.dp),
+                                            colors = ButtonDefaults.textButtonColors(
+                                                contentColor = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        ) {
                                             Text(stringResource(R.string.shopping_select_all))
                                         }
-                                    )
-                                } else {
-                                    Surface(
-                                        onClick = { showBulkDeleteConfirm = true },
-                                        shape = RoundedCornerShape(50),
-                                        color = MaterialTheme.colorScheme.surface,
-                                        border = androidx.compose.foundation.BorderStroke(
-                                            1.dp,
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        ),
-                                        modifier = Modifier.height(32.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.action_delete),
-                                            color = MaterialTheme.colorScheme.error,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Medium,
-                                            modifier = Modifier.padding(
-                                                horizontal = 16.dp,
-                                                vertical = 7.dp
+                                    } else {
+                                        TextButton(
+                                            onClick = { showBulkDeleteConfirm = true },
+                                            contentPadding = PaddingValues(horizontal = 8.dp),
+                                            colors = ButtonDefaults.textButtonColors(
+                                                contentColor = MaterialTheme.colorScheme.error
                                             )
-                                        )
+                                        ) {
+                                            Text(stringResource(R.string.action_delete))
+                                        }
                                     }
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                DispensaFilterChip(
-                                    selected = false,
-                                    onClick = {
-                                        selectionMode = false
-                                        selectedItemIds = emptySet()
-                                    },
-                                    label = {
+                                    TextButton(
+                                        onClick = {
+                                            selectionMode = false
+                                            selectedItemIds = emptySet()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp),
+                                        colors = ButtonDefaults.textButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    ) {
                                         Text(stringResource(R.string.update_cancel))
                                     }
-                                )
+                                }
                             }
                         } else {
                             Row(
@@ -614,12 +624,15 @@ fun ShoppingTab(
                                         selectedItemIds = emptySet()
                                     },
                                     colors = ButtonDefaults.textButtonColors(
-                                        contentColor = LocalDispensaAccent.current
+                                        contentColor = MaterialTheme.colorScheme.onSurface
                                     )
                                 ) {
                                     Text(stringResource(R.string.shopping_select))
                                 }
                             }
+                        }
+                        if (hasRecipeChips) {
+                            RecipeChipHint()
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         if (activeItems.isNotEmpty()) {
@@ -649,7 +662,16 @@ fun ShoppingTab(
                                                         selectedItemIds + item.id
                                                     }
                                                 },
-                                                onOpenActions = { shoppingActionsTarget = item }
+                                                onOpenActions = { shoppingActionsTarget = item },
+                                                savedRecipes = data.savedRecipes,
+                                                onOpenRecipeChip = { recipes ->
+                                                    when {
+                                                        recipes.size == 1 ->
+                                                            onOpenRecipe(recipes.first().id)
+                                                        recipes.size > 1 ->
+                                                            recipePickerTarget = item to recipes
+                                                    }
+                                                }
                                             )
                                         }
                                     }
@@ -724,7 +746,16 @@ fun ShoppingTab(
                                                         selectedItemIds + item.id
                                                     }
                                                 },
-                                                onOpenActions = { shoppingActionsTarget = item }
+                                                onOpenActions = { shoppingActionsTarget = item },
+                                                savedRecipes = data.savedRecipes,
+                                                onOpenRecipeChip = { recipes ->
+                                                    when {
+                                                        recipes.size == 1 ->
+                                                            onOpenRecipe(recipes.first().id)
+                                                        recipes.size > 1 ->
+                                                            recipePickerTarget = item to recipes
+                                                    }
+                                                }
                                             )
                                         }
                                     }
@@ -800,6 +831,23 @@ fun ShoppingTab(
         )
     }
 
+    recipePickerTarget?.let { (item, recipes) ->
+        ContextActionsSheet(
+            title = item.name,
+            subtitle = stringResource(R.string.shopping_recipe_picker_subtitle),
+            icon = Icons.Rounded.Restaurant,
+            actions = recipes.map { recipe ->
+                ContextAction(
+                    icon = Icons.Rounded.Restaurant,
+                    label = recipe.title.ifBlank {
+                        stringResource(R.string.shopping_source_ai_recipe)
+                    }
+                ) { onOpenRecipe(recipe.id) }
+            },
+            onDismiss = { recipePickerTarget = null }
+        )
+    }
+
     pantrySelection?.let { selection ->
         MoveToPantryDialog(
             items = selection,
@@ -834,7 +882,10 @@ fun ShoppingTab(
                         selectedItemIds = emptySet()
                     }
                 ) {
-                    Text(stringResource(R.string.action_delete))
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
@@ -1211,8 +1262,8 @@ private fun ShoppingListDeleteDialog(
                         onClick = { moveTarget?.let { onDelete(it, false) } },
                         enabled = moveTarget != null,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = LocalDispensaAccent.current,
-                            contentColor = LocalOnDispensaAccent.current
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
                         )
                     ) {
                         Text(stringResource(R.string.shopping_move_and_delete))
@@ -1256,14 +1307,20 @@ private fun ShoppingAddDialog(
 
     val scrollState = rememberScrollState()
     FabPopup(onDismissRequest = onDismiss) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val maxSheetHeight = maxHeight * 0.9f
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
+                    .heightIn(max = maxSheetHeight)
                     .navigationBarsPadding()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp)
             ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1505,9 +1562,13 @@ private fun ShoppingAddDialog(
                         )
                     }
                 }
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
@@ -1543,31 +1604,6 @@ private fun ShoppingAddDialog(
                     Text(stringResource(R.string.action_save))
                 }
             }
-        }
-            if (scrollState.canScrollForward) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(28.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    MaterialTheme.colorScheme.surface
-                                )
-                            )
-                        )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .size(18.dp)
-                    )
-                }
             }
         }
     }
@@ -1721,18 +1757,71 @@ private fun MoveToPantryDialog(
 }
 
 @Composable
+private fun RecipeChipHint() {
+    val accent = LocalDispensaAccent.current
+    val onAccent = LocalOnDispensaAccent.current
+    val template = stringResource(R.string.shopping_recipe_chip_hint)
+    val alternative = stringResource(R.string.shopping_source_ai_recipe)
+    val hint = remember(template, alternative) {
+        val parts = template.split("{icon}")
+        buildAnnotatedString {
+            append(parts.firstOrNull().orEmpty())
+            appendInlineContent("recipeIcon", alternative)
+            append(parts.getOrElse(1) { "" })
+        }
+    }
+    val inlineIcon = remember(accent, onAccent) {
+        InlineTextContent(
+            Placeholder(
+                width = 16.sp,
+                height = 16.sp,
+                placeholderVerticalAlign = PlaceholderVerticalAlign.Center
+            )
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(accent),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Restaurant,
+                    contentDescription = null,
+                    tint = onAccent,
+                    modifier = Modifier.size(11.dp)
+                )
+            }
+        }
+    }
+    Text(
+        text = hint,
+        inlineContent = mapOf("recipeIcon" to inlineIcon),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
 private fun ShoppingItemRow(
     item: ShoppingItem,
+    savedRecipes: List<SavedRecipe>,
     selectionMode: Boolean = false,
     selected: Boolean = false,
     onToggle: () -> Unit,
     onSelect: () -> Unit = {},
-    onOpenActions: () -> Unit
+    onOpenActions: () -> Unit,
+    onOpenRecipeChip: (List<SavedRecipe>) -> Unit
 ) {
+    val linkedRecipes = remember(item.id, item.name, item.sourceRecipeIds, savedRecipes) {
+        RecipeShoppingLinks.candidates(item, savedRecipes)
+    }
+    val isRecipeChip = item.sourceReason == "AI_RECIPE" && linkedRecipes.isNotEmpty()
     val reasonLabel = when (item.sourceReason) {
         "EXPIRING" -> stringResource(R.string.filter_expiring)
         "LOW_STOCK" -> stringResource(R.string.shopping_source_low_stock)
-        "AI_RECIPE" -> stringResource(R.string.shopping_source_ai_recipe)
+        "AI_RECIPE" -> null
         "PLANNING" -> stringResource(R.string.nav_planning)
         "RESTOCK" -> stringResource(R.string.shopping_source_pantry)
         else -> null
@@ -1819,7 +1908,26 @@ private fun ShoppingItemRow(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (reasonLabel != null) {
+                    if (isRecipeChip) {
+                        Surface(
+                            onClick = { onOpenRecipeChip(linkedRecipes) },
+                            color = LocalDispensaAccent.current,
+                            contentColor = LocalOnDispensaAccent.current,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.size(26.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Restaurant,
+                                    contentDescription = stringResource(R.string.shopping_recipe_open),
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
+                    } else if (reasonLabel != null) {
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer,
                             shape = RoundedCornerShape(50)

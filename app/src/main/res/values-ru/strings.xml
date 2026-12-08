@@ -127,6 +127,10 @@
     <string name="shopping_default_list">Покупки</string>
     <string name="shopping_lists_title">Списки покупок</string>
     <string name="shopping_list_actions">Действия со списком</string>
+    <string name="shopping_recipe_picker_subtitle">Выберите рецепт</string>
+    <string name="shopping_recipe_open">Открыть рецепт</string>
+    <string name="shopping_recipe_chip_hint">Нажмите {icon}, чтобы открыть рецепт.</string>
+    <string name="msg_recipe_unavailable">Рецепт недоступен.</string>
     <plurals name="shopping_list_items_count">
         <item quantity="one">%1$d товар</item>
         <item quantity="few">%1$d товара</item>

@@ -127,6 +127,10 @@
     <string name="shopping_default_list">Courses</string>
     <string name="shopping_lists_title">Listes de courses</string>
     <string name="shopping_list_actions">Actions de la liste</string>
+    <string name="shopping_recipe_picker_subtitle">Choisis la recette</string>
+    <string name="shopping_recipe_open">Ouvrir la recette</string>
+    <string name="shopping_recipe_chip_hint">Touche {icon} pour ouvrir la recette.</string>
+    <string name="msg_recipe_unavailable">Recette indisponible.</string>
     <plurals name="shopping_list_items_count">
         <item quantity="one">%1$d article</item>
         <item quantity="other">%1$d articles</item>

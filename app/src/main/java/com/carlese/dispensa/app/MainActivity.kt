@@ -1202,6 +1202,7 @@ private fun MainTabContent(
 ) {
     val activeHouse = data.activeHouse
     var selectedShoppingListId by rememberSaveable { mutableStateOf("default") }
+    var pendingRecipeOpenId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(data.shoppingLists, activeHouse?.id) {
         if (data.shoppingLists.isNotEmpty() &&
             data.shoppingLists.none { it.id == selectedShoppingListId }
@@ -1349,7 +1350,11 @@ private fun MainTabContent(
                 addRequestToken = shoppingAddRequest,
                 onAddRequestConsumed = onShoppingAddRequestConsumed,
                 listsRequestToken = shoppingListsRequest,
-                onListsRequestConsumed = onShoppingListsRequestConsumed
+                onListsRequestConsumed = onShoppingListsRequestConsumed,
+                onOpenRecipe = { recipeId ->
+                    pendingRecipeOpenId = recipeId
+                    onTabSelected(DispensaTabDestination.AI_CHEF)
+                }
             )
         }
         DispensaTabDestination.AI_CHEF -> {
@@ -1368,6 +1373,8 @@ private fun MainTabContent(
                 onConsumeNewRecipeTrigger = onConsumeNewRecipeTrigger,
                 initialChefAiTrigger = aiChefTrigger,
                 onConsumeChefAiTrigger = onConsumeAiChefTrigger,
+                initialOpenRecipeId = pendingRecipeOpenId,
+                onConsumeOpenRecipe = { pendingRecipeOpenId = null },
                 onGenerateRecipes = { mealFilter, antiWasteOnly, preference ->
                     viewModel.generateAiRecipes(
                         items = data.items,
@@ -1403,20 +1410,22 @@ private fun MainTabContent(
                     }
                 },
                 onDeleteGeneratedRecipe = { index -> viewModel.removeGeneratedRecipe(index) },
-                onAddMissingToShopping = { missing, listId ->
+                onAddMissingToShopping = { missing, listId, recipeId ->
                     if (activeHouse != null) {
                         viewModel.addMissingIngredientsToShopping(
                             house = activeHouse,
                             ingredients = missing,
                             defaultSpaceId = data.spaces.firstOrNull()?.id.orEmpty(),
-                            listId = listId
+                            listId = listId,
+                            recipeId = recipeId
                         )
                     }
                 },
-                onUpdateRecipeShopping = { _, baseMissing, scaledMissing ->
+                onUpdateRecipeShopping = { recipeId, baseMissing, scaledMissing ->
                     if (activeHouse != null) {
                         viewModel.updateRecipeShopping(
                             activeHouse,
+                            recipeId,
                             baseMissing,
                             scaledMissing
                         )

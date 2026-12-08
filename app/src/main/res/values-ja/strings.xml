@@ -127,6 +127,10 @@
     <string name="shopping_default_list">買い物</string>
     <string name="shopping_lists_title">買い物リスト</string>
     <string name="shopping_list_actions">リストの操作</string>
+    <string name="shopping_recipe_picker_subtitle">レシピを選択</string>
+    <string name="shopping_recipe_open">レシピを開く</string>
+    <string name="shopping_recipe_chip_hint">{icon} をタップしてレシピを開きます。</string>
+    <string name="msg_recipe_unavailable">レシピを利用できません。</string>
     <plurals name="shopping_list_items_count">
         <item quantity="other">%1$d 件</item>
     </plurals>

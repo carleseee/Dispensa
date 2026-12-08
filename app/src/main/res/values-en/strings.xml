@@ -134,6 +134,10 @@
     <string name="shopping_default_list">Groceries</string>
     <string name="shopping_lists_title">Shopping lists</string>
     <string name="shopping_list_actions">List actions</string>
+    <string name="shopping_recipe_picker_subtitle">Choose the recipe</string>
+    <string name="shopping_recipe_open">Open recipe</string>
+    <string name="shopping_recipe_chip_hint">Tap {icon} to open the recipe.</string>
+    <string name="msg_recipe_unavailable">Recipe not available.</string>
     <plurals name="shopping_list_items_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>

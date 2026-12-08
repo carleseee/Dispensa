@@ -302,7 +302,8 @@ object GuestStore {
         category: String,
         suggestedSpaceId: String,
         sourceReason: String,
-        listId: String = "default"
+        listId: String = "default",
+        sourceRecipeIds: List<String> = emptyList()
     ) {
         val item = ShoppingItem(
             id = UUID.randomUUID().toString(),
@@ -315,6 +316,7 @@ object GuestStore {
             suggestedSpaceId = suggestedSpaceId.take(128),
             checked = false,
             sourceReason = sourceReason.take(60),
+            sourceRecipeIds = sourceRecipeIds.map { it.take(128) }.distinct().take(10),
             listId = listId.take(128).ifBlank { "default" },
             addedByUid = UID,
             memberUids = listOf(UID)
@@ -327,9 +329,11 @@ object GuestStore {
         ingredients: List<String>,
         defaultSpaceId: String,
         sourceReason: String = "AI_RECIPE",
-        listId: String = "default"
+        listId: String = "default",
+        sourceRecipeIds: List<String> = emptyList()
     ): Int {
         var count = 0
+        val cleanRecipeIds = sourceRecipeIds.map { it.take(128) }.distinct().take(10)
         val newItems = IngredientMatcher.mergeForShopping(ingredients).mapNotNull { parsed ->
             val name = parsed.name.take(80)
             if (name.isEmpty()) return@mapNotNull null
@@ -344,6 +348,7 @@ object GuestStore {
                 suggestedSpaceId = defaultSpaceId,
                 checked = false,
                 sourceReason = sourceReason.take(60),
+                sourceRecipeIds = cleanRecipeIds,
                 listId = listId.take(128).ifBlank { "default" },
                 addedByUid = UID,
                 memberUids = listOf(UID)
@@ -434,6 +439,30 @@ object GuestStore {
                     category = item.category.trim().ifBlank { "Dispensa" }.take(40)
                 )
             } else current
+        }
+        persist()
+    }
+
+    fun linkShoppingToRecipe(itemIds: Set<String>, recipeId: String) {
+        val cleanId = recipeId.take(128)
+        if (cleanId.isBlank() || itemIds.isEmpty()) return
+        _shopping.value = _shopping.value.map { item ->
+            if (item.id in itemIds) {
+                item.copy(
+                    sourceRecipeIds = (item.sourceRecipeIds + cleanId).distinct().take(10)
+                )
+            } else item
+        }
+        persist()
+    }
+
+    fun unlinkRecipeFromShopping(recipeId: String) {
+        val cleanId = recipeId.take(128)
+        if (cleanId.isBlank()) return
+        _shopping.value = _shopping.value.map { item ->
+            if (cleanId in item.sourceRecipeIds) {
+                item.copy(sourceRecipeIds = item.sourceRecipeIds - cleanId)
+            } else item
         }
         persist()
     }
@@ -727,6 +756,7 @@ object GuestStore {
         put("quantity", s.quantity); put("unit", s.unit); put("category", s.category)
         put("suggestedSpaceId", s.suggestedSpaceId); put("checked", s.checked)
         put("sourceReason", s.sourceReason); put("listId", s.listId); put("addedByUid", UID)
+        put("sourceRecipeIds", s.sourceRecipeIds.toJsonArray())
         put("memberUids", listOf(UID).toJsonArray())
     }
     private fun shoppingFromJson(o: JSONObject) = ShoppingItem(
@@ -739,6 +769,7 @@ object GuestStore {
         suggestedSpaceId = o.optString("suggestedSpaceId", ""),
         checked = o.optBoolean("checked", false),
         sourceReason = o.optString("sourceReason", "MANUAL"),
+        sourceRecipeIds = o.optJSONArray("sourceRecipeIds")?.stringList() ?: emptyList(),
         listId = o.optString("listId", "default").ifBlank { "default" },
         addedByUid = UID, memberUids = listOf(UID)
     )

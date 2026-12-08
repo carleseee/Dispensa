@@ -1092,11 +1092,27 @@ class DispensaViewModel(
                         pending.house.id,
                         pending.recipe.id
                     )
-                    if (recipeResult.isSuccess && pending.shoppingItemIds.isNotEmpty()) {
-                        repository.deleteShoppingItems(
+                    if (recipeResult.isSuccess) {
+                        val remainingLinkedIds = latestShopping
+                            .filter {
+                                pending.recipe.id in it.sourceRecipeIds &&
+                                    it.id !in pending.shoppingItemIds
+                            }
+                            .map { it.id }
+                        val unlinkResult = repository.unlinkRecipeFromShoppingItems(
                             pending.house.id,
-                            pending.shoppingItemIds
+                            pending.recipe.id,
+                            remainingLinkedIds
                         )
+                        if (pending.shoppingItemIds.isNotEmpty()) {
+                            val deleteItemsResult = repository.deleteShoppingItems(
+                                pending.house.id,
+                                pending.shoppingItemIds
+                            )
+                            if (deleteItemsResult.isFailure) deleteItemsResult else unlinkResult
+                        } else {
+                            unlinkResult
+                        }
                     } else {
                         recipeResult
                     }
@@ -1203,7 +1219,8 @@ class DispensaViewModel(
         ingredients: List<String>,
         defaultSpaceId: String,
         sourceReason: String = "AI_RECIPE",
-        listId: String = "default"
+        listId: String = "default",
+        recipeId: String? = null
     ) {
         viewModelScope.launch {
             repository.addIngredientsToShoppingList(
@@ -1212,7 +1229,8 @@ class DispensaViewModel(
                 ingredients = ingredients,
                 defaultSpaceId = defaultSpaceId,
                 sourceReason = sourceReason,
-                listId = listId
+                listId = listId,
+                sourceRecipeIds = listOfNotNull(recipeId)
             ).onSuccess { count ->
                 _feedbackMessage.value = if (count == 1) msg(R.string.msg_ingredient_added_singular) else msg(R.string.msg_ingredients_added, count)
             }.onFailure {
@@ -1223,11 +1241,12 @@ class DispensaViewModel(
 
     fun updateRecipeShopping(
         house: House,
+        recipeId: String,
         baseMissingIngredients: List<String>,
         scaledMissingIngredients: List<String>
     ) {
         viewModelScope.launch {
-            syncRecipeShoppingTo(house, baseMissingIngredients, scaledMissingIngredients)
+            syncRecipeShoppingTo(house, recipeId, baseMissingIngredients, scaledMissingIngredients)
             _feedbackMessage.value = msg(R.string.msg_shopping_list_updated)
         }
     }
@@ -1363,9 +1382,18 @@ class DispensaViewModel(
         val servingsChanged = newServings != oldRecipe.servings
         val associated = latestShopping.filter { item ->
             item.sourceReason == "AI_RECIPE" &&
-                IngredientMatcher.canonicalName(item.name) in oldNames
+                IngredientMatcher.canonicalName(item.name) in oldNames &&
+                (item.sourceRecipeIds.isEmpty() || oldRecipe.id in item.sourceRecipeIds)
         }
         if (associated.isEmpty()) return
+
+        repository.linkShoppingItemsToRecipe(
+            house.id,
+            associated.map { it.id },
+            oldRecipe.id
+        ).onFailure {
+            Log.w(TAG, "Recipe shopping sync: link failed", it)
+        }
 
         val associatedByList = associated.groupBy { it.listId }
 
@@ -1441,7 +1469,8 @@ class DispensaViewModel(
                 ingredients = lines,
                 defaultSpaceId = defaultSpaceId,
                 sourceReason = "AI_RECIPE",
-                listId = listId
+                listId = listId,
+                sourceRecipeIds = listOf(oldRecipe.id)
             )
             if (result.isFailure) {
                 Log.w(TAG, "Recipe shopping sync: add failed", result.exceptionOrNull())
@@ -1451,6 +1480,7 @@ class DispensaViewModel(
 
     private suspend fun syncRecipeShoppingTo(
         house: House,
+        recipeId: String,
         baseMissingIngredients: List<String>,
         targetMissingIngredients: List<String>
     ) {
@@ -1463,9 +1493,19 @@ class DispensaViewModel(
         val targetByName = targetParsed.associateBy { IngredientMatcher.canonicalName(it.name) }
         val associated = latestShopping.filter { item ->
             item.sourceReason == "AI_RECIPE" &&
-                IngredientMatcher.canonicalName(item.name) in baseNames
+                IngredientMatcher.canonicalName(item.name) in baseNames &&
+                (item.sourceRecipeIds.isEmpty() || recipeId in item.sourceRecipeIds)
         }
         if (associated.isEmpty()) return
+
+        repository.linkShoppingItemsToRecipe(
+            house.id,
+            associated.map { it.id },
+            recipeId
+        ).onFailure {
+            Log.w(TAG, "Recipe shopping update: link failed", it)
+        }
+
         val associatedByList = associated.groupBy { it.listId }
 
         for (item in associated) {
@@ -1512,7 +1552,8 @@ class DispensaViewModel(
                 ingredients = lines,
                 defaultSpaceId = defaultSpaceId,
                 sourceReason = "AI_RECIPE",
-                listId = listId
+                listId = listId,
+                sourceRecipeIds = listOf(recipeId)
             )
             if (result.isFailure) {
                 Log.w(TAG, "Recipe shopping update: add failed", result.exceptionOrNull())

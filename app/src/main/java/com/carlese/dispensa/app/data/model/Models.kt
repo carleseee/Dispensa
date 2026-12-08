@@ -116,6 +116,7 @@ data class ShoppingItem(
     val suggestedSpaceId: String = "",
     val checked: Boolean = false,
     val sourceReason: String = "MANUAL",
+    val sourceRecipeIds: List<String> = emptyList(),
     val listId: String = "default",
     val addedByUid: String = "",
     val memberUids: List<String> = emptyList(),
