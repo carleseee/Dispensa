@@ -12,7 +12,7 @@
 
 **Dispensa** is an open-source Android app for managing your pantry, expiry dates, shopping list, meal planning, and family recipes. It is built with Jetpack Compose and Material 3, syncs data with Cloud Firestore, and uses Firebase AI (Gemini) to suggest recipes from the ingredients you already have at home.
 
-Version **1.4.1** adds **recipe-linked shopping items** and shopping polish. It builds on the 1.4.0 recipe portions, the 1.3.0 multiple shopping lists, the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
+Version **1.5.0** adds **recipe-linked shopping items** and shopping polish. It builds on the 1.4.0 recipe portions, the 1.3.0 multiple shopping lists, the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
 
 ---
 
@@ -35,7 +35,7 @@ Version **1.4.1** adds **recipe-linked shopping items** and shopping polish. It 
 
 ---
 
-## What's new in 1.4.1
+## What's new in 1.5.0
 
 - **Recipe-linked shopping items**: each item remembers the recipe it came from; the recipe icon next to the quantity opens that recipe, or a picker when more than one recipe uses the ingredient.
 - **Recipe cleanup**: deleting a recipe updates the recipe icon on linked items, hiding it when no other recipe needs the ingredient.
@@ -198,7 +198,7 @@ Build outputs:
 
 - `app/build/outputs/apk/debug/app-debug.apk`
 - `app/build/outputs/apk/release/app-release.apk`
-- `app/release/Dispensa-1.4.1.apk` (copy produced by `exportRelease`)
+- `app/release/Dispensa-1.5.0.apk` (copy produced by `exportRelease`)
 
 > The release build uses the keystore configured in `D:/Android/Keystore/Dispensa/keystore.properties` or the `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables.
 
@@ -265,7 +265,7 @@ Build the signed APK locally:
 ./gradlew assembleRelease
 ```
 
-The APK is copied to `app/release/Dispensa-1.4.1.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.4.1` or `v1.4.1`) still runs the integrity workflow with the run name:
+The APK is copied to `app/release/Dispensa-1.5.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.5.0` or `v1.5.0`) still runs the integrity workflow with the run name:
 
 ```text
 release: Dispensa <version>

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.1 - 2026-12-08
+## 1.5.0 - 2026-12-08
 
 Recipe links and shopping polish release.
 
@@ -14,7 +14,7 @@ Recipe links and shopping polish release.
 - **Backend rules**: Firestore rules accept the recipe link field on shopping items.
 - New strings are available in the nine supported languages.
 
-Version **1.4.1** (`versionCode 6`), same package and signature as 1.4.0.
+Version **1.5.0** (`versionCode 7`), same package and signature as 1.4.0.
 
 ## 1.4.0 - 2026-12-05
 
