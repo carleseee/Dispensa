@@ -26,8 +26,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.carlese.dispensa.app.ui.components.DispensaSwitch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -353,7 +353,7 @@ fun AppUpdateDialog(
                                         fontWeight = FontWeight.Medium,
                                         modifier = Modifier.weight(1f).padding(end = 8.dp)
                                     )
-                                    Switch(checked = deleteAfterProcess, onCheckedChange = null)
+                                    DispensaSwitch(checked = deleteAfterProcess, onCheckedChange = null)
                                 }
                             }
 

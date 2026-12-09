@@ -29,12 +29,14 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
 import kotlin.coroutines.cancellation.CancellationException
@@ -86,6 +88,24 @@ class DispensaRepository(
         } ?: throw IllegalStateException("Devi accedere con Google per usare Dispensa.")
     }
 
+    /**
+     * A Firestore listener can start right after sign-in, before the SDK has refreshed the
+     * auth token. That transient PERMISSION_DENIED would otherwise terminate the dashboard
+     * flow for good, leaving the app stuck on "permission denied" until a restart.
+     */
+    private fun <T> Flow<T>.retryTransientPermissionDenied(maxAttempts: Long = 5): Flow<T> =
+        retryWhen { cause, attempt ->
+            val denied = generateSequence(cause) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .any { it.code == FirebaseFirestoreException.Code.PERMISSION_DENIED }
+            if (denied && attempt < maxAttempts && currentUid() != null) {
+                delay(300L * (attempt + 1))
+                true
+            } else {
+                false
+            }
+        }
+
     private fun generateInviteCode(): String {
         val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         val random = SecureRandom()
@@ -112,6 +132,7 @@ class DispensaRepository(
                         )
                     } else null
                 }
+                .retryTransientPermissionDenied()
                 .catch { error ->
                     logStreamError(error, OperationType.GET, path, uid)
                     throw error
@@ -152,6 +173,7 @@ class DispensaRepository(
                         emit(keyed.sortedBy { it.name.lowercase() })
                     }
                 }
+                .retryTransientPermissionDenied()
                 .catch { error ->
                     logStreamError(error, OperationType.LIST, path, uid)
                     throw error
@@ -822,6 +844,7 @@ class DispensaRepository(
                         }
                     }.sortedBy { if (it.role == "OWNER") 0 else 1 }
                 }
+                .retryTransientPermissionDenied()
                 .catch { error ->
                     logStreamError(error, OperationType.LIST, path, uid)
                     throw error
@@ -854,6 +877,7 @@ class DispensaRepository(
                         }
                     }.sortedBy { it.sortOrder }
                 }
+                .retryTransientPermissionDenied()
                 .catch { error ->
                     logStreamError(error, OperationType.LIST, path, uid)
                     throw error
@@ -890,6 +914,7 @@ class DispensaRepository(
                         }.thenBy { it.name.lowercase() }
                     )
                 }
+                .retryTransientPermissionDenied()
                 .catch { error ->
                     logStreamError(error, OperationType.LIST, path, uid)
                     throw error
@@ -924,6 +949,7 @@ class DispensaRepository(
                         compareBy<ShoppingItem> { it.checked }.thenBy { it.name.lowercase() }
                     )
                 }
+                .retryTransientPermissionDenied()
                 .catch { error ->
                     logStreamError(error, OperationType.LIST, path, uid)
                     throw error
@@ -947,6 +973,7 @@ class DispensaRepository(
                             )?.copy(name = doc.getString("name")?.take(40).orEmpty().ifBlank { "Spesa" })
                         }.sortedWith(compareBy<ShoppingList> { it.sortOrder }.thenBy { it.name.lowercase() })
                     }
+                    .retryTransientPermissionDenied()
             )
         }
 
@@ -975,6 +1002,7 @@ class DispensaRepository(
                         }
                     }.sortedByDescending { it.createdAt?.seconds ?: 0L }
                 }
+                .retryTransientPermissionDenied()
                 .catch { error ->
                     logStreamError(error, OperationType.LIST, path, uid)
                     throw error
@@ -1009,6 +1037,7 @@ class DispensaRepository(
                         compareBy<PlannedMeal> { it.dateEpochDay }.thenBy { mealSlotOrder(it.mealType) }
                     )
                 }
+                .retryTransientPermissionDenied()
                 .catch { error ->
                     logStreamError(error, OperationType.LIST, path, uid)
                     throw error

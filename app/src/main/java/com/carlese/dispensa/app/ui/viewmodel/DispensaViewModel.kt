@@ -276,9 +276,8 @@ class DispensaViewModel(
         combine(
             housesFlow,
             userProfileFlow,
-            _selectedHouseIdOverride,
-            _retryTrigger
-        ) { houses, profile, overrideId, _ ->
+            _selectedHouseIdOverride
+        ) { houses, profile, overrideId ->
             val targetId = overrideId ?: profile?.activeHouseId
             val active = houses.firstOrNull { it.id == targetId } ?: houses.firstOrNull()
             houses to active
@@ -286,7 +285,7 @@ class DispensaViewModel(
 
     private var currentActiveHouse: House? = null
 
-    val dashboardState: StateFlow<UiState<HouseDashboardData>> =
+    private val dashboardFlow: Flow<UiState<HouseDashboardData>> =
         activeHousePairFlow.flatMapLatest { (houses, activeHouse) ->
             currentActiveHouse = activeHouse
             if (activeHouse == null) {
@@ -391,11 +390,16 @@ class DispensaViewModel(
                     }
                 )
             )
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000L),
-            initialValue = UiState.Loading
-        )
+        }
+
+    val dashboardState: StateFlow<UiState<HouseDashboardData>> =
+        _retryTrigger
+            .flatMapLatest { dashboardFlow }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000L),
+                initialValue = UiState.Loading
+            )
 
     init {
         viewModelScope.launch {

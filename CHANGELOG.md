@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.6.0 - 2026-12-09
+
+Switch and sign-in polish release, plus a fix for the post-login "permission denied" state.
+
+### Highlights
+
+- **Consistent switches**: every switch now uses the same accent style. The checked state follows the selected accent colour, while the unchecked state keeps a clearly visible track, thumb and outline on dark and AMOLED surfaces.
+- **All switches covered**: delete APK after install, AMOLED, expiry alerts, update checks and anti-waste in Recipes.
+- **Accent sign-in**: the Google sign-in button and the cloud icon in Settings use the selected accent colour.
+- **Re-login fix**: after a sign-out, the previous ViewModel could be reused at the next sign-in and keep showing `PERMISSION_DENIED`. The ViewModel is now reset when the session ends.
+- **Resilient sync**: transient Firestore permission denials right after sign-in are retried instead of terminating the dashboard, and the Retry button now actually restarts loading.
+- **AMOLED option**: the disabled state stays legible when the theme is not dark, without dimming the whole row.
+- Version **1.6.0** (`versionCode 8`), same package and signature as 1.5.0.
+
 ## 1.5.0 - 2026-12-08
 
 Recipe links and shopping polish release.

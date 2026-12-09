@@ -117,6 +117,7 @@ import com.carlese.dispensa.app.data.UpdateCheckScheduler
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -283,6 +284,19 @@ fun DispensaRootApp(
     val guestActive by GuestSession.active.collectAsStateWithLifecycle()
 
     val user = currentUser
+    // The shell ViewModel lives in the Activity store, so it would survive a sign-out and
+    // be reused (with its stale error state) when the same account signs in again. Clear
+    // the store when the session ends, so the next sign-in starts from a clean ViewModel.
+    val viewModelStoreOwner = LocalViewModelStoreOwner.current
+    val sessionId = if (guestActive) GuestSession.uid() else user?.uid
+    var previousSessionId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(sessionId) {
+        if (sessionId == null && previousSessionId != null) {
+            viewModelStoreOwner?.viewModelStore?.clear()
+        }
+        previousSessionId = sessionId
+    }
+
     if (guestActive) {
         key(GuestSession.uid()) {
             DispensaMainShell(

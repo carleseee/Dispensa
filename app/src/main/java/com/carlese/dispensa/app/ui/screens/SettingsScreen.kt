@@ -72,8 +72,8 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.carlese.dispensa.app.ui.components.DispensaSwitch
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,7 +82,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -241,7 +240,7 @@ fun SettingsScreen(
                                     Icon(
                                         Icons.Rounded.Cloud,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = LocalDispensaAccent.current
                                     )
                                 }
                                 Text(
@@ -277,6 +276,10 @@ fun SettingsScreen(
                                 if (userEmail.isNullOrBlank()) {
                                     Button(
                                         onClick = onSignInWithGoogle,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = LocalDispensaAccent.current,
+                                            contentColor = LocalOnDispensaAccent.current
+                                        ),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(stringResource(R.string.settings_sign_in_google))
@@ -479,7 +482,6 @@ fun SettingsScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .alpha(if (canUseAmoled) 1f else 0.45f)
                                         .clickable(enabled = canUseAmoled) {
                                             onUpdateAppearance {
                                                 it.copy(amoledPureBlack = !it.amoledPureBlack)
@@ -492,12 +494,17 @@ fun SettingsScreen(
                                     Text(
                                         text = stringResource(R.string.settings_amoled),
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (canUseAmoled) {
+                                            MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
                                     )
-                                    Switch(
+                                    DispensaSwitch(
                                         checked = appearance.amoledPureBlack,
-                                        enabled = canUseAmoled,
-                                        onCheckedChange = null
+                                        onCheckedChange = null,
+                                        enabled = canUseAmoled
                                     )
                                 }
 
@@ -874,7 +881,7 @@ private fun SwitchRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        DispensaSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
