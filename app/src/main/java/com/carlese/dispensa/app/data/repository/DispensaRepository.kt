@@ -18,6 +18,7 @@ import com.carlese.dispensa.app.data.security.decryptContent
 import com.carlese.dispensa.app.data.security.decryptName
 import com.carlese.dispensa.app.util.IngredientLineParser
 import com.carlese.dispensa.app.util.Units
+import com.carlese.dispensa.app.util.shoppingItemOrder
 import com.carlese.dispensa.app.util.withCapitalInitial
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -945,9 +946,7 @@ class DispensaRepository(
                         } else {
                             item
                         }
-                    }.sortedWith(
-                        compareBy<ShoppingItem> { it.checked }.thenBy { it.name.lowercase() }
-                    )
+                    }.sortedWith(shoppingItemOrder)
                 }
                 .retryTransientPermissionDenied()
                 .catch { error ->
@@ -1678,7 +1677,8 @@ class DispensaRepository(
                         "packageSize" to packageSize.coerceIn(0.1, 10000.0),
                         "category" to category.trim().ifBlank { "Dispensa" }.take(40),
                         "suggestedSpaceId" to suggestedSpaceId.take(128),
-                        "sourceReason" to sourceReason.take(60)
+                        "sourceReason" to sourceReason.take(60),
+                        "sortIndex" to 0
                     )
                 )
             ).await()
@@ -1788,6 +1788,7 @@ class DispensaRepository(
             for (parsed in com.carlese.dispensa.app.util.IngredientMatcher.mergeForShopping(ingredients)) {
                 val cleanName = parsed.name.take(80)
                 if (cleanName.isNotEmpty()) {
+                    val orderIndex = count
                     batch.set(
                         col.document(),
                         mapOf(
@@ -1808,7 +1809,8 @@ class DispensaRepository(
                                 "category" to if (sourceReason == "PLANNING") "Planning" else "Ricetta AI",
                                 "suggestedSpaceId" to defaultSpaceId.take(128),
                                 "sourceReason" to sourceReason.take(60),
-                                "listId" to listId.take(128).ifBlank { "default" }
+                                "listId" to listId.take(128).ifBlank { "default" },
+                                "sortIndex" to orderIndex
                             )
                         )
                     )

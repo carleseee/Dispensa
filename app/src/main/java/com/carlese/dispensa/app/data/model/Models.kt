@@ -117,6 +117,8 @@ data class ShoppingItem(
     val checked: Boolean = false,
     val sourceReason: String = "MANUAL",
     val sourceRecipeIds: List<String> = emptyList(),
+    /** Order inside a batch (encrypted), so items added together keep their sequence. */
+    val sortIndex: Int = 0,
     val listId: String = "default",
     val addedByUid: String = "",
     val memberUids: List<String> = emptyList(),

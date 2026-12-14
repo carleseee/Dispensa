@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.0 - 2026-12-14
+
+Shopping list order release: items stay in the order they were added.
+
+### Highlights
+
+- **Insertion order**: the active shopping list is no longer sorted alphabetically. Items follow the order they were added, oldest first and newest last, so a new product always lands at the bottom.
+- **Supermarket route**: add products while walking the aisles and keep that sequence across reloads and devices.
+- **Recipes and planning**: ingredients added together in one batch keep their ingredient order thanks to an encrypted batch index; no Firestore rules change is needed.
+- **Check and uncheck**: bought items move to the Completed section, and unchecked items return to their original position.
+- **Guest mode**: keeps the same insertion order and persists it with the local data.
+- Version **1.7.0** (`versionCode 9`), same package and signature as 1.6.0.
+
 ## 1.6.0 - 2026-12-09
 
 Switch and sign-in polish release, plus a fix for the post-login "permission denied" state.

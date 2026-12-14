@@ -337,6 +337,7 @@ object GuestStore {
         val newItems = IngredientMatcher.mergeForShopping(ingredients).mapNotNull { parsed ->
             val name = parsed.name.take(80)
             if (name.isEmpty()) return@mapNotNull null
+            val orderIndex = count
             count++
             ShoppingItem(
                 id = UUID.randomUUID().toString(),
@@ -349,6 +350,7 @@ object GuestStore {
                 checked = false,
                 sourceReason = sourceReason.take(60),
                 sourceRecipeIds = cleanRecipeIds,
+                sortIndex = orderIndex,
                 listId = listId.take(128).ifBlank { "default" },
                 addedByUid = UID,
                 memberUids = listOf(UID)
@@ -756,6 +758,7 @@ object GuestStore {
         put("quantity", s.quantity); put("unit", s.unit); put("category", s.category)
         put("suggestedSpaceId", s.suggestedSpaceId); put("checked", s.checked)
         put("sourceReason", s.sourceReason); put("listId", s.listId); put("addedByUid", UID)
+        put("sortIndex", s.sortIndex)
         put("sourceRecipeIds", s.sourceRecipeIds.toJsonArray())
         put("memberUids", listOf(UID).toJsonArray())
     }
@@ -770,6 +773,7 @@ object GuestStore {
         checked = o.optBoolean("checked", false),
         sourceReason = o.optString("sourceReason", "MANUAL"),
         sourceRecipeIds = o.optJSONArray("sourceRecipeIds")?.stringList() ?: emptyList(),
+        sortIndex = o.optInt("sortIndex", 0),
         listId = o.optString("listId", "default").ifBlank { "default" },
         addedByUid = UID, memberUids = listOf(UID)
     )
