@@ -119,6 +119,8 @@ data class ShoppingItem(
     val sourceRecipeIds: List<String> = emptyList(),
     /** Order inside a batch (encrypted), so items added together keep their sequence. */
     val sortIndex: Int = 0,
+    /** Manual drag-and-drop position inside the list (encrypted); null means not reordered. */
+    val position: Int? = null,
     val listId: String = "default",
     val addedByUid: String = "",
     val memberUids: List<String> = emptyList(),

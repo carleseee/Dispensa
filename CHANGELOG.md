@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.0 - 2026-12-15
+
+Drag-and-drop reordering release: arrange the shopping list, household spaces and list chips to match your supermarket route.
+
+### Highlights
+
+- **Reorder shopping items**: hold an active item and drag it up or down; the manual position is stored encrypted in the item payload, with no Firestore rules change.
+- **Long press directly on the row**: removed the drag-handle icons from shopping items and household spaces. Hold the row and move it; tap, swipe and the three-dot actions keep working as before.
+- **Shorter long press**: reordering starts after 250 ms instead of the system timeout, for shopping items, household spaces and list chips.
+- **Guest mode**: keeps the same drag-and-drop order and persists it with the local data.
+- **Moving items between lists**: the old manual position is cleared so the item does not jump to the top of the destination list.
+- **Check and uncheck**: bought items move to the Completed section and return to their position when unchecked; new items stay at the bottom.
+- Version **1.8.0** (`versionCode 10`), same package and signature as 1.7.0.
+
 ## 1.7.0 - 2026-12-14
 
 Shopping list order release: items stay in the order they were added.

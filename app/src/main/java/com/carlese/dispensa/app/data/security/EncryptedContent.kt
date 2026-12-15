@@ -59,7 +59,8 @@ fun ShoppingItem.decryptContent(key: ByteArray, payload: String, iv: String): Sh
         category = fields.contentString("category", category),
         suggestedSpaceId = fields.contentString("suggestedSpaceId", suggestedSpaceId),
         sourceReason = fields.contentString("sourceReason", sourceReason),
-        sortIndex = fields.contentInt("sortIndex", sortIndex)
+        sortIndex = fields.contentInt("sortIndex", sortIndex),
+        position = (fields["position"] as? Number)?.toInt()
     )
 }
 

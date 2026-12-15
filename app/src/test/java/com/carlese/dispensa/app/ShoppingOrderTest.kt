@@ -13,12 +13,14 @@ class ShoppingOrderTest {
         checked: Boolean = false,
         seconds: Long? = null,
         nanos: Int = 0,
-        sortIndex: Int = 0
+        sortIndex: Int = 0,
+        position: Int? = null
     ) = ShoppingItem(
         id = name,
         name = name,
         checked = checked,
         sortIndex = sortIndex,
+        position = position,
         createdAt = seconds?.let { Timestamp(it, nanos) }
     )
 
@@ -83,5 +85,30 @@ class ShoppingOrderTest {
         val sorted = items.sortedWith(shoppingItemOrder)
 
         assertEquals(listOf("Legacy", "Nuovo"), sorted.map { it.name })
+    }
+
+    @Test
+    fun manualPositionOverridesCreationTime() {
+        val items = listOf(
+            item("Prima", seconds = 100, position = 1),
+            item("Seconda", seconds = 200, position = 0),
+            item("Terza", seconds = 300, position = 2)
+        )
+
+        val sorted = items.sortedWith(shoppingItemOrder)
+
+        assertEquals(listOf("Seconda", "Prima", "Terza"), sorted.map { it.name })
+    }
+
+    @Test
+    fun newUnpositionedItemGoesAfterReorderedItems() {
+        val items = listOf(
+            item("Nuovo", seconds = 400),
+            item("Vecchio", seconds = 100, position = 5)
+        )
+
+        val sorted = items.sortedWith(shoppingItemOrder)
+
+        assertEquals(listOf("Vecchio", "Nuovo"), sorted.map { it.name })
     }
 }

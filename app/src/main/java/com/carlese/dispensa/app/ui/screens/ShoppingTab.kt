@@ -1,6 +1,5 @@
 package com.carlese.dispensa.app.ui.screens
 
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -112,6 +111,7 @@ import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
 import com.carlese.dispensa.app.ui.components.DispensaFilterChip
 import com.carlese.dispensa.app.ui.components.FabPopup
+import com.carlese.dispensa.app.ui.components.detectQuickDragGesturesAfterLongPress
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
@@ -149,6 +149,7 @@ fun ShoppingTab(
     onMoveToPantry: (List<ShoppingItem>, String) -> Unit,
     onRemoveCompleted: (List<ShoppingItem>) -> Unit,
     onMoveShoppingItems: (List<ShoppingItem>, String) -> Unit,
+    onReorderShoppingItems: (List<ShoppingItem>) -> Unit,
     onCreateList: (String, Int) -> Unit,
     onRenameList: (ShoppingList, String) -> Unit,
     onReorderLists: (List<ShoppingList>) -> Unit,
@@ -220,10 +221,20 @@ fun ShoppingTab(
     val listItems = data.shoppingItems.filter {
         it.listId.ifBlank { "default" } == activeListId
     }
+    var draggingItemId by remember { mutableStateOf<String?>(null) }
+    var itemDragOffset by remember { mutableStateOf(0f) }
+    var itemDragPreviewOrder by remember { mutableStateOf<List<ShoppingItem>?>(null) }
+    var pendingItemOrderIds by remember { mutableStateOf<List<String>?>(null) }
+    val itemHeights = remember { mutableStateMapOf<String, Int>() }
+    val itemSpacingPx = with(LocalDensity.current) { 10.dp.toPx() }
     LaunchedEffect(activeListId) {
         selectionMode = false
         selectedItemIds = emptySet()
         showBulkDeleteConfirm = false
+        draggingItemId = null
+        itemDragOffset = 0f
+        itemDragPreviewOrder = null
+        pendingItemOrderIds = null
     }
     LaunchedEffect(listItems) {
         if (selectionMode) {
@@ -233,6 +244,28 @@ fun ShoppingTab(
     }
     val activeItems = listItems.filter { !it.checked }
     val doneItems = listItems.filter { it.checked }
+    val displayedActiveItems = itemDragPreviewOrder ?: activeItems
+    val latestActiveItems by rememberUpdatedState(activeItems)
+
+    // Keep the dragged order visible until Firestore emits the saved one.
+    LaunchedEffect(data.shoppingItems, activeListId, pendingItemOrderIds) {
+        val pending = pendingItemOrderIds ?: return@LaunchedEffect
+        val activeIds = data.shoppingItems
+            .filter { it.listId.ifBlank { "default" } == activeListId && !it.checked }
+            .map { it.id }
+        if (activeIds == pending) {
+            itemDragPreviewOrder = null
+            pendingItemOrderIds = null
+        }
+    }
+    LaunchedEffect(pendingItemOrderIds) {
+        if (pendingItemOrderIds == null) return@LaunchedEffect
+        delay(2500)
+        if (pendingItemOrderIds != null) {
+            itemDragPreviewOrder = null
+            pendingItemOrderIds = null
+        }
+    }
     val hasRecipeChips = remember(listItems, data.savedRecipes) {
         listItems.any { item ->
             RecipeShoppingLinks.candidates(item, data.savedRecipes).isNotEmpty()
@@ -295,7 +328,7 @@ fun ShoppingTab(
                                 modifier = Modifier
                                     .onSizeChanged { chipWidths[list.id] = it.width }
                                     .pointerInput(list.id) {
-                                        detectDragGesturesAfterLongPress(
+                                        detectQuickDragGesturesAfterLongPress(
                                             onDragStart = {
                                                 draggingListId = list.id
                                                 dragOffsetX = 0f
@@ -631,13 +664,22 @@ fun ShoppingTab(
                                 }
                             }
                         }
+                        if (!selectionMode && activeItems.size > 1) {
+                            Text(
+                                text = stringResource(R.string.shopping_lists_reorder_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
                         if (hasRecipeChips) {
                             RecipeChipHint()
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         if (activeItems.isNotEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                activeItems.forEach { item ->
+                                displayedActiveItems.forEach { item ->
+                                    val isDragging = draggingItemId == item.id
                                     key(item.id) {
                                         SwipeActionRow(
                                             onSwipeStartToEnd = { onDeleteShoppingItem(item) },
@@ -648,31 +690,135 @@ fun ShoppingTab(
                                             endLabel = stringResource(R.string.shopping_mark_bought),
                                             enableStartToEnd = !selectionMode,
                                             enableEndToStart = !selectionMode,
-                                            shape = RoundedCornerShape(18.dp)
+                                            shape = RoundedCornerShape(18.dp),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .zIndex(if (isDragging) 1f else 0f)
                                         ) {
-                                            ShoppingItemRow(
-                                                item = item,
-                                                selectionMode = selectionMode,
-                                                selected = item.id in selectedItemIds,
-                                                onToggle = { onToggleChecked(item) },
-                                                onSelect = {
-                                                    selectedItemIds = if (item.id in selectedItemIds) {
-                                                        selectedItemIds - item.id
-                                                    } else {
-                                                        selectedItemIds + item.id
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .offset {
+                                                        IntOffset(
+                                                            0,
+                                                            if (isDragging) itemDragOffset.roundToInt() else 0
+                                                        )
                                                     }
-                                                },
-                                                onOpenActions = { shoppingActionsTarget = item },
-                                                savedRecipes = data.savedRecipes,
-                                                onOpenRecipeChip = { recipes ->
-                                                    when {
-                                                        recipes.size == 1 ->
-                                                            onOpenRecipe(recipes.first().id)
-                                                        recipes.size > 1 ->
-                                                            recipePickerTarget = item to recipes
+                                                    .onSizeChanged { itemHeights[item.id] = it.height }
+                                                    .pointerInput(item.id, selectionMode) {
+                                                        if (!selectionMode) {
+                                                            detectQuickDragGesturesAfterLongPress(
+                                                                onDragStart = {
+                                                                    draggingItemId = item.id
+                                                                    itemDragOffset = 0f
+                                                                    pendingItemOrderIds = null
+                                                                    itemDragPreviewOrder =
+                                                                        itemDragPreviewOrder ?: latestActiveItems
+                                                                    listHaptics.performHapticFeedback(
+                                                                        HapticFeedbackType.LongPress
+                                                                    )
+                                                                },
+                                                                onDrag = { change, amount ->
+                                                                    change.consume()
+                                                                    itemDragOffset += amount.y
+                                                                    val current =
+                                                                        itemDragPreviewOrder ?: latestActiveItems
+                                                                    val from =
+                                                                        current.indexOfFirst { it.id == item.id }
+                                                                    if (from >= 0) {
+                                                                        fun heightOf(entry: ShoppingItem): Float =
+                                                                            (itemHeights[entry.id] ?: 0).toFloat()
+                                                                        if (current.all { heightOf(it) > 0f }) {
+                                                                            fun centerOf(
+                                                                                index: Int,
+                                                                                entries: List<ShoppingItem>
+                                                                            ): Float {
+                                                                                var y = 0f
+                                                                                for (i in 0 until index) {
+                                                                                    y += heightOf(entries[i]) +
+                                                                                        itemSpacingPx
+                                                                                }
+                                                                                return y + heightOf(entries[index]) / 2f
+                                                                            }
+                                                                            val fingerCenter =
+                                                                                centerOf(from, current) + itemDragOffset
+                                                                            var target = from
+                                                                            while (target < current.lastIndex &&
+                                                                                fingerCenter >
+                                                                                centerOf(target + 1, current)
+                                                                            ) {
+                                                                                target++
+                                                                            }
+                                                                            while (target > 0 &&
+                                                                                fingerCenter <
+                                                                                centerOf(target - 1, current)
+                                                                            ) {
+                                                                                target--
+                                                                            }
+                                                                            if (target != from) {
+                                                                                val reordered =
+                                                                                    current.toMutableList().apply {
+                                                                                        add(target, removeAt(from))
+                                                                                    }
+                                                                                itemDragPreviewOrder = reordered
+                                                                                itemDragOffset =
+                                                                                    fingerCenter -
+                                                                                    centerOf(target, reordered)
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                },
+                                                                onDragEnd = {
+                                                                    val finalOrder = itemDragPreviewOrder
+                                                                    if (finalOrder != null &&
+                                                                        finalOrder.map { it.id } !=
+                                                                        latestActiveItems.map { it.id }
+                                                                    ) {
+                                                                        pendingItemOrderIds =
+                                                                            finalOrder.map { it.id }
+                                                                        onReorderShoppingItems(finalOrder)
+                                                                    } else {
+                                                                        itemDragPreviewOrder = null
+                                                                        pendingItemOrderIds = null
+                                                                    }
+                                                                    draggingItemId = null
+                                                                    itemDragOffset = 0f
+                                                                },
+                                                                onDragCancel = {
+                                                                    draggingItemId = null
+                                                                    itemDragOffset = 0f
+                                                                    itemDragPreviewOrder = null
+                                                                    pendingItemOrderIds = null
+                                                                }
+                                                            )
+                                                        }
                                                     }
-                                                }
-                                            )
+                                            ) {
+                                                ShoppingItemRow(
+                                                    item = item,
+                                                    selectionMode = selectionMode,
+                                                    selected = item.id in selectedItemIds,
+                                                    onToggle = { onToggleChecked(item) },
+                                                    onSelect = {
+                                                        selectedItemIds = if (item.id in selectedItemIds) {
+                                                            selectedItemIds - item.id
+                                                        } else {
+                                                            selectedItemIds + item.id
+                                                        }
+                                                    },
+                                                    onOpenActions = { shoppingActionsTarget = item },
+                                                    savedRecipes = data.savedRecipes,
+                                                    onOpenRecipeChip = { recipes ->
+                                                        when {
+                                                            recipes.size == 1 ->
+                                                                onOpenRecipe(recipes.first().id)
+                                                            recipes.size > 1 ->
+                                                                recipePickerTarget = item to recipes
+                                                        }
+                                                    },
+                                                    dragLongPressEnabled = !selectionMode
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1812,7 +1958,8 @@ private fun ShoppingItemRow(
     onToggle: () -> Unit,
     onSelect: () -> Unit = {},
     onOpenActions: () -> Unit,
-    onOpenRecipeChip: (List<SavedRecipe>) -> Unit
+    onOpenRecipeChip: (List<SavedRecipe>) -> Unit,
+    dragLongPressEnabled: Boolean = false
 ) {
     val linkedRecipes = remember(item.id, item.name, item.sourceRecipeIds, savedRecipes) {
         RecipeShoppingLinks.candidates(item, savedRecipes)
@@ -1848,7 +1995,11 @@ private fun ShoppingItemRow(
             .fillMaxWidth()
             .combinedClickable(
                 onClick = if (selectionMode) onSelect else onToggle,
-                onLongClick = if (selectionMode) onSelect else onOpenActions
+                onLongClick = when {
+                    selectionMode -> onSelect
+                    dragLongPressEnabled -> null
+                    else -> onOpenActions
+                }
             )
             .testTag("shopping_item_${item.id}")
     ) {

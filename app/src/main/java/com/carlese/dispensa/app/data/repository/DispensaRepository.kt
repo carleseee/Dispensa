@@ -1609,11 +1609,75 @@ class DispensaRepository(
         return try {
             requireUserId()
             val batch = db.batch()
+            val target = targetListId.take(128).ifBlank { "default" }
             val collection = db.collection("houses").document(houseId).collection("shoppingItems")
+            val key = runCatching { security.awaitHouseKey(houseId, timeoutMs = 5_000L) }.getOrNull()
             itemIds.take(400).forEach { id ->
+                val ref = collection.document(id)
+                val update = mutableMapOf<String, Any?>(
+                    "listId" to target,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (key != null) {
+                    // A moved item must not keep the drag position it had in the old list.
+                    val snapshot = runCatching { ref.get().await() }.getOrNull()
+                    val payload = snapshot?.getString("encPayload")
+                    val iv = snapshot?.getString("encIv")
+                    if (payload != null && iv != null) {
+                        val fields = runCatching {
+                            ContentCrypto.decrypt(key, payload, iv).toMutableMap()
+                        }.getOrNull()
+                        if (fields != null && fields.containsKey("position")) {
+                            fields.remove("position")
+                            update.putAll(encryptedFields(key, fields))
+                        }
+                    }
+                }
+                batch.update(ref, update)
+            }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    /** Persists the manual drag-and-drop order for the active items of a shopping list. */
+    suspend fun reorderShoppingItems(
+        houseId: String,
+        ordered: List<ShoppingItem>
+    ): Result<Unit> {
+        if (ordered.isEmpty()) return Result.success(Unit)
+        if (guestUid != null) {
+            GuestStore.reorderShopping(ordered.map { it.id })
+            return Result.success(Unit)
+        }
+        val path = "houses/$houseId/shoppingItems"
+        return try {
+            requireUserId()
+            val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
+            val batch = db.batch()
+            val collection = db.collection("houses").document(houseId).collection("shoppingItems")
+            ordered.take(400).forEachIndexed { index, item ->
                 batch.update(
-                    collection.document(id),
-                    mapOf("listId" to targetListId.take(128), "updatedAt" to FieldValue.serverTimestamp())
+                    collection.document(item.id),
+                    encryptedFields(
+                        key,
+                        mapOf(
+                            "name" to IngredientLineParser.capitalizeName(item.name).take(80),
+                            "quantity" to item.quantity.coerceIn(0.1, 10000.0),
+                            "unit" to Units.canonical(item.unit).take(16),
+                            "packageSize" to item.packageSize.coerceIn(0.1, 10000.0),
+                            "category" to item.category.trim().ifBlank { "Dispensa" }.take(40),
+                            "suggestedSpaceId" to item.suggestedSpaceId.take(128),
+                            "sourceReason" to item.sourceReason.take(60),
+                            "sortIndex" to item.sortIndex,
+                            "position" to index
+                        )
+                    ) + mapOf("updatedAt" to FieldValue.serverTimestamp())
                 )
             }
             batch.commit().await()

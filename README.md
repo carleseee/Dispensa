@@ -12,7 +12,7 @@
 
 **Dispensa** is an open-source Android app for managing your pantry, expiry dates, shopping list, meal planning, and family recipes. It is built with Jetpack Compose and Material 3, syncs data with Cloud Firestore, and uses Firebase AI (Gemini) to suggest recipes from the ingredients you already have at home.
 
-Version **1.7.0** keeps the shopping list in insertion order, so every new product lands at the bottom and the supermarket route is preserved. It builds on the 1.6.0 switch and sign-in polish, the 1.5.0 recipe-linked shopping items, the 1.4.0 recipe portions, the 1.3.0 multiple shopping lists, the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
+Version **1.8.0** adds drag-and-drop reordering for shopping items, household spaces and list chips, with a shorter long press. It builds on the 1.7.0 insertion-order shopping list, the 1.6.0 switch and sign-in polish, the 1.5.0 recipe-linked shopping items, the 1.4.0 recipe portions, the 1.3.0 multiple shopping lists, the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
 
 ---
 
@@ -32,6 +32,17 @@ Version **1.7.0** keeps the shopping list in insertion order, so every new produ
 </p>
 
 > Screenshots are taken from the app in guest mode.
+
+---
+
+## What's new in 1.8.0
+
+- **Reorder shopping items**: hold an active item and drag it up or down; the order is saved encrypted and synced, with guest-mode support.
+- **Hold the row**: removed the drag-handle icons from shopping items and household spaces. Long-press the row itself to move it.
+- **Faster drag**: the hold before reordering starts is now 250 ms for shopping items, spaces and list chips.
+- **Moving between lists**: items moved to another list no longer keep their old manual position.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the complete list.
 
 ---
 
@@ -220,7 +231,7 @@ Build outputs:
 
 - `app/build/outputs/apk/debug/app-debug.apk`
 - `app/build/outputs/apk/release/app-release.apk`
-- `app/release/Dispensa-1.7.0.apk` (copy produced by `exportRelease`)
+- `app/release/Dispensa-1.8.0.apk` (copy produced by `exportRelease`)
 
 > The release build uses the keystore configured in `D:/Android/Keystore/Dispensa/keystore.properties` or the `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables.
 
@@ -287,7 +298,7 @@ Build the signed APK locally:
 ./gradlew assembleRelease
 ```
 
-The APK is copied to `app/release/Dispensa-1.7.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.7.0` or `v1.7.0`) still runs the integrity workflow with the run name:
+The APK is copied to `app/release/Dispensa-1.8.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.8.0` or `v1.8.0`) still runs the integrity workflow with the run name:
 
 ```text
 release: Dispensa <version>

@@ -1025,6 +1025,16 @@ class DispensaViewModel(
         }
     }
 
+    fun reorderShoppingItems(house: House, ordered: List<ShoppingItem>) {
+        if (ordered.size < 2) return
+        viewModelScope.launch {
+            repository.reorderShoppingItems(house.id, ordered)
+                .onFailure {
+                    _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_update)
+                }
+        }
+    }
+
     fun toggleShoppingChecked(house: House, item: ShoppingItem) {
         viewModelScope.launch {
             repository.toggleShoppingItemChecked(house.id, item.id, !item.checked)

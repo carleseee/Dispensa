@@ -425,9 +425,37 @@ object GuestStore {
     fun moveShoppingItems(itemIds: Set<String>, targetListId: String) {
         if (itemIds.isEmpty()) return
         val target = targetListId.take(128).ifBlank { "default" }
-        _shopping.value = _shopping.value.map { item ->
-            if (item.id in itemIds) item.copy(listId = target) else item
+        val moved = mutableListOf<ShoppingItem>()
+        val remaining = mutableListOf<ShoppingItem>()
+        _shopping.value.forEach { item ->
+            if (item.id in itemIds) {
+                moved += item.copy(listId = target, position = null)
+            } else {
+                remaining += item
+            }
         }
+        _shopping.value = remaining + moved
+        persist()
+    }
+
+    fun reorderShopping(orderedIds: List<String>) {
+        if (orderedIds.isEmpty()) return
+        val byId = _shopping.value.associateBy { it.id }
+        val ordered = orderedIds.mapNotNull { byId[it] }
+        val orderedSet = orderedIds.toSet()
+        var inserted = false
+        val result = mutableListOf<ShoppingItem>()
+        _shopping.value.forEach { item ->
+            if (item.id in orderedSet) {
+                if (!inserted) {
+                    result += ordered
+                    inserted = true
+                }
+            } else {
+                result += item
+            }
+        }
+        _shopping.value = result
         persist()
     }
 

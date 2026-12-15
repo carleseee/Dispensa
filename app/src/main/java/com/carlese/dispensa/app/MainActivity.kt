@@ -1345,6 +1345,9 @@ private fun MainTabContent(
                 onMoveShoppingItems = { items, targetListId ->
                     if (activeHouse != null) viewModel.moveShoppingItems(activeHouse, items, targetListId)
                 },
+                onReorderShoppingItems = { ordered ->
+                    if (activeHouse != null) viewModel.reorderShoppingItems(activeHouse, ordered)
+                },
                 onCreateList = { name, sortOrder ->
                     if (activeHouse != null) {
                         viewModel.createShoppingList(activeHouse, name, sortOrder)
