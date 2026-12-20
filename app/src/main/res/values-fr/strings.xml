@@ -133,6 +133,7 @@
     <string name="msg_recipe_unavailable">Recette indisponible.</string>
     <plurals name="shopping_list_items_count">
         <item quantity="one">%1$d article</item>
+        <item quantity="many">%1$d articles</item>
         <item quantity="other">%1$d articles</item>
     </plurals>
     <string name="shopping_lists_reorder_hint">Maintiens appuyé pour réorganiser</string>
