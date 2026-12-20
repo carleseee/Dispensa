@@ -1,5 +1,4 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -47,13 +46,16 @@ if (!googleServicesFile.exists()) {
     )
 }
 
-// Release signing properties live outside the project (same pattern as Simple Proxy).
-val keystorePropertiesFile = file("D:/Android/Keystore/Dispensa/keystore.properties")
-val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) {
-        keystorePropertiesFile.inputStream().use { load(it) }
-    }
-}
+// Release signing credentials are supplied only through process environment variables
+// (for example by an external Release script). No password is stored in the project.
+val releaseKeystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("STORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("KEY_PASSWORD").orNull
+val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
     namespace = "com.carlese.dispensa.app"
@@ -68,19 +70,14 @@ android {
         versionName = "1.8.0"
     }
 
-    // Do not remove or modify these signingConfigs. They are necessary for building, installing,
-    // and updating Android apps in AI Studio.
     signingConfigs {
-        create("release") {
-            val keystorePath = System.getenv("KEYSTORE_PATH")
-                ?: keystoreProperties.getProperty("storeFile")
-                ?: "D:/Android/Keystore/Dispensa/Keystore.jks"
-            storeFile = file(keystorePath)
-            storePassword = System.getenv("STORE_PASSWORD")
-                ?: keystoreProperties.getProperty("storePassword")
-            keyAlias = keystoreProperties.getProperty("keyAlias") ?: "key0"
-            keyPassword = System.getenv("KEY_PASSWORD")
-                ?: keystoreProperties.getProperty("keyPassword")
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseStorePassword!!
+                keyAlias = releaseKeyAlias!!
+                keyPassword = releaseKeyPassword!!
+            }
         }
         create("debugConfig") {
             storeFile = file("${rootDir}/debug.keystore")
@@ -95,9 +92,9 @@ android {
             isCrunchPngs = false
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Do not remove or modify this signingConfig assignment. It is necessary for Android
-            // apps in AI Studio.
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             // Stable debug variant, same package as the release build.
@@ -131,6 +128,7 @@ googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.W
 tasks.register<Copy>("exportRelease") {
     from(layout.buildDirectory.dir("outputs/apk/release")) {
         include("*.apk")
+        exclude("*-unsigned.apk")
     }
     into(layout.projectDirectory.dir("release"))
     rename { "Dispensa-1.8.0.apk" }

@@ -233,7 +233,7 @@ Build outputs:
 - `app/build/outputs/apk/release/app-release.apk`
 - `app/release/Dispensa-1.8.0.apk` (copy produced by `exportRelease`)
 
-> The release build uses the keystore configured in `D:/Android/Keystore/Dispensa/keystore.properties` or the `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables.
+> The signed release build reads the keystore only from the `KEYSTORE_PATH`, `KEY_ALIAS`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables (for example via the local `Release.ps1` script on the maintainer's host). Without these variables `assembleRelease` produces an unsigned APK. No keystore password or keystore path is stored in the repository.
 
 ### Debug keystore
 
@@ -298,7 +298,7 @@ Build the signed APK locally:
 ./gradlew assembleRelease
 ```
 
-The APK is copied to `app/release/Dispensa-1.8.0.apk`. Upload it manually as a GitHub release asset. Pushing a tag (`1.8.0` or `v1.8.0`) still runs the integrity workflow with the run name:
+The APK is copied to `app/release/Dispensa-1.8.0.apk`. On the maintainer's host the local release script builds, signs, verifies and (with `-Publish`) creates the GitHub release and uploads the APK using the stored Git credentials, without any extra CLI. Pushing a tag (`1.8.0` or `v1.8.0`) runs the integrity workflow with the run name:
 
 ```text
 release: Dispensa <version>
