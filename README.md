@@ -237,13 +237,7 @@ Build outputs:
 
 ### Debug keystore
 
-Debug builds use `debug.keystore` in the project root. If it is missing:
-
-```bash
-keytool -genkeypair -v -keystore debug.keystore -storepass android \
-  -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
-  -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-```
+Debug builds use the standard Android debug keystore generated automatically by AGP in `~/.android/debug.keystore`; no project setup is required.
 
 ---
 
