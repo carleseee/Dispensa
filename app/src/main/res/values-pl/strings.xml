@@ -32,8 +32,7 @@
     <string name="update_needs_permission">Zezwól na instalację z tej aplikacji, aby kontynuować.</string>
     <string name="update_delete_after">Usuń APK po instalacji</string>
     <string name="update_check_button">Sprawdź aktualizacje</string>
-    <string name="update_close">Zamknij</string>
-    <string name="update_cancel">Anuluj</string>
+    <string name="action_cancel">Anuluj</string>
     <string name="update_auto_check">Automatyczne aktualizacje</string>
     <string name="update_notification_title">Dostępna aktualizacja</string>
     <string name="update_notification_channel">Aktualizacje</string>    <string name="settings_sign_in_google">Zaloguj się przez Google</string>
@@ -46,8 +45,6 @@
     <string name="nav_chef">Przepisy</string>
     <string name="nav_planning">Plan</string>
     <string name="nav_house">Dom</string>
-    <string name="screen_shopping_title">Lista zakupów</string>
-    <string name="screen_house_title">Zarządzanie domem</string>
     <string name="bug_dialog_hint">Zeskanuj kod QR lub otwórz link, aby utworzyć zgłoszenie z wypełnioną diagnostyką.</string>
     <string name="bug_copy_diagnostics">Kopiuj diagnostykę</string>
     <string name="bug_diagnostics_copied">Skopiowano diagnostykę</string>
@@ -152,7 +149,6 @@
     <string name="shopping_mark_bought">Oznacz jako kupione</string>
     <string name="shopping_deselect">Odznacz</string>
     <string name="shopping_select">Zaznacz</string>
-    <string name="shopping_deselect_all">Odznacz wszystko</string>
     <string name="shopping_selected_count">Zaznaczono: %1$d</string>
     <string name="shopping_bulk_delete_title">Usunąć zaznaczone produkty?</string>
     <string name="shopping_bulk_delete_message">Z listy zostanie usuniętych %1$d produktów.</string>
@@ -219,7 +215,6 @@
     <string name="house_share_code">Udostępnij kod domu</string>
     <string name="house_share">Udostępnij kod</string>
     <string name="house_member_actions">Akcje członka</string>
-    <string name="house_sync_members">Synchronizuj zapasy z członkami</string>
     <string name="house_paste">Wklej</string>
     <string name="house_invite_placeholder">Kod zaproszenia</string>
     <string name="house_join">Dołącz</string>
@@ -271,7 +266,6 @@
     <string name="meal_dinner">Kolacja</string>
     <string name="meal_snack">Przekąska</string>
     <string name="meal_dessert">Deser</string>
-    <string name="planning_title">Co jemy dzisiaj?</string>
     <string name="planning_subtitle">Zaplanuj śniadanie, obiad i kolację oraz przygotuj zakupy.</string>
     <string name="planning_guest_hint">W trybie gościa Planer pozostaje na tym urządzeniu. Chef AI wymaga logowania Google.</string>
     <string name="planning_shopping_month">Zakupy miesięczne</string>
@@ -309,7 +303,6 @@
     <string name="label_ingredient">Składnik</string>
     <string name="action_close">Zamknij</string>
     <string name="ai_guest_hint">Chef AI wymaga logowania Google. W trybie gościa dane pozostają lokalne, a Gemini jest niedostępny.</string>
-    <string name="ai_title">Przepisy</string>
     <string name="ai_subtitle">Chef AI i Twoje własne przepisy, ze składnikami, które masz w domu.</string>
     <string name="ai_anti_waste">Tryb ograniczania marnowania</string>
     <string name="ai_anti_waste_hint">Priorytet dla produktów bliskich wygaśnięcia</string>
@@ -350,8 +343,6 @@
     <string name="msg_error_space_add">Błąd dodawania przestrzeni.</string>
     <string name="msg_space_updated">Zaktualizowano przestrzeń.</string>
     <string name="msg_error_space_edit">Błąd edycji przestrzeni.</string>
-    <string name="msg_space_removed">Usunięto przestrzeń \"%1$s\".</string>
-    <string name="msg_error_space_remove">Błąd usuwania przestrzeni.</string>
     <string name="msg_product_added">Dodano %1$s do domu.</string>
     <string name="msg_product_updated">Zaktualizowano %1$s.</string>
     <string name="msg_error_product_save">Błąd zapisu produktu.</string>
@@ -379,7 +370,6 @@
     <string name="msg_ai_requires_google">Chef AI wymaga logowania Google.</string>
     <string name="msg_recipe_replaced">Zastąpiono przepis.</string>
     <string name="msg_error_replace_recipe">Nie można zastąpić przepisu.</string>
-    <string name="msg_recipe_removed">Usunięto przepis.</string>
     <string name="msg_error_house_init">Błąd inicjalizacji domu.</string>
     <string name="msg_recipe_saved">Zapisano przepis \"%1$s\"!</string>
     <string name="scanner_camera_access">Dostęp do kamery</string>
@@ -392,11 +382,6 @@
     <string name="scanner_input_hint">Umieść kod w ramce lub wpisz go tutaj</string>
     <string name="scanner_search_code">Szukaj kodu</string>
     <string name="scanner_manual_entry">Wpisz produkt ręcznie</string>
-    <string name="cat_pantry">Spiżarnia</string>
-    <string name="cat_fresh">Świeże i chłodzone</string>
-    <string name="cat_frozen">Mrożone</string>
-    <string name="cat_drinks">Napoje</string>
-    <string name="cat_produce">Owoce i warzywa</string>
     <string name="msg_ingredient_added_singular">Składnik dodany do listy zakupów</string>
     <string name="home_header_subtitle">Twoja spiżarnia</string>
     <string name="guest_badge">Gość</string>
@@ -423,9 +408,7 @@
     <string name="planning_search_hint">Szukaj przepisu</string>
     <string name="product_size_label">Rozmiar</string>
     <string name="product_qty_custom">Niestandardowa</string>
-    <string name="product_barcode_label">Kod kreskowy</string>
     <string name="product_brand_label">Marka</string>
-    <string name="recipe_description_label">Opis</string>
     <string name="msg_recipe_updated">Zaktualizowano przepis: %1$s</string>
     <string name="shopping_add_to_pantry">Dodaj produkty do spiżarni</string>
     <string name="shopping_move_to_pantry">Przenieś do spiżarni</string>
@@ -463,11 +446,8 @@
     <string name="ai_recipes_box">Przepisy AI</string>
     <string name="planning_untitled_meal">Posiłek</string>
     <string name="msg_recipe_duplicate">Przepis już istnieje: %1$s</string>
-    <string name="house_spaces_reorder_hint">Przeciągnij uchwyt, aby zmienić kolejność</string>
-    <string name="house_space_drag_handle">Przeciągnij, aby zmienić kolejność</string>
     <string name="action_undo">Cofnij</string>
     <string name="msg_item_deleted">Usunięto %1$s</string>
-    <string name="msg_item_restored">Przywrócono: %1$s</string>
     <string name="msg_permission_denied">Odmowa dostępu: nie możesz usunąć tego elementu.</string>
     <string name="recipe_add">Dodaj przepis</string>
     <string name="recipe_manual_entry">Wprowadzanie ręczne</string>
@@ -490,17 +470,24 @@
     <string name="recipe_import_save">Zapisz</string>
     <string name="recipe_import_save_add_missing">Zapisz i dodaj do listy zakupów</string>
     <string name="recipe_delete_title">Co chcesz usunąć?</string>
-    <string name="recipe_delete_message">Czy usunąć również %1$d powiązanych składników z listy zakupów?</string>
-    <string name="recipe_delete_no_shopping">Brak powiązanych składników na liście zakupów.</string>
     <string name="recipe_delete_with_shopping">Przepis + składniki (lista)</string>
     <string name="recipe_delete_only">Tylko przepis</string>
     <string name="recipe_new">Nowy przepis</string>
     <string name="drawer_sections">Sekcje</string>
     <string name="drawer_open_sections">Otwórz sekcje</string>
-    <string name="drawer_search">Szukaj</string>
-    <string name="drawer_cta_chef">Zapytaj szefa kuchni</string>
     <string name="fab_new_product">Nowy produkt</string>
     <string name="drawer_new_shopping">Dodaj produkt</string>
     <string name="drawer_new_meal">Nowy posiłek</string>
     <string name="drawer_new_space">Nowa przestrzeń</string>
+    <string name="action_confirm">Potwierdź</string>
+    <string name="barcode_example_hint">Np. 8001120900016</string>
+    <string name="quantity_example_hint">Np. 1</string>
+    <string name="suggestion_expired">Przeterminowane</string>
+    <string name="settings_accent_teal">Turkusowy</string>
+    <string name="settings_accent_blue">Niebieski</string>
+    <string name="settings_accent_yellow">Żółty</string>
+    <string name="settings_accent_orange">Pomarańczowy</string>
+    <string name="settings_accent_red">Czerwony</string>
+    <string name="settings_accent_purple">Fioletowy</string>
+    <string name="settings_accent_black">Czarny</string>
 </resources>

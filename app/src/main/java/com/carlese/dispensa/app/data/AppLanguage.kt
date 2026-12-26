@@ -9,10 +9,5 @@ enum class AppLanguage(val code: String, val label: String, val flag: String) {
     RU("ru", "Русский", "🇷🇺"),
     ZH("zh", "中文", "🇨🇳"),
     JA("ja", "日本語", "🇯🇵"),
-    PL("pl", "Polski", "🇵🇱");
-
-    companion object {
-        fun fromCode(code: String?): AppLanguage =
-            entries.firstOrNull { it.code == code } ?: IT
-    }
+    PL("pl", "Polski", "🇵🇱")
 }

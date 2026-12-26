@@ -16,6 +16,7 @@ import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
 import com.google.firebase.auth.auth
 import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -68,9 +69,9 @@ class RecipeAiRepository(
         .build()
 
     /**
-     * The Gemini key belongs to the Dispensa Firebase project and is stored in
-     * Firestore under config/gemini. Only authenticated non-anonymous users can
-     * read it; local guest mode has no Firebase user and never gets a key.
+     * Resolves the Gemini key stored for the signed-in user at
+     * `users/{uid}/private/gemini`. Only that account can read it; local guest
+     * mode has no Firebase user and never gets a key.
      */
     private suspend fun resolveProjectKey(): String? {
         val user = Firebase.auth.currentUser
@@ -485,7 +486,7 @@ class RecipeAiRepository(
                 val qtyStr = if (item.quantity % 1.0 == 0.0) {
                     item.quantity.toInt().toString()
                 } else {
-                    String.format("%.1f", item.quantity)
+                    String.format(Locale.US, "%.1f", item.quantity)
                 }
                 val status = expirationStatusFor(item.expirationEpochDay, todayEpoch)
                 val line = "- ${item.name} ($qtyStr ${item.unit}, in $spaceName)"

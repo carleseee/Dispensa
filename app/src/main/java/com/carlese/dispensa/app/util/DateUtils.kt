@@ -138,13 +138,6 @@ object DateUtils {
         return cal.getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 
-    fun dayOfMonth(epochDay: Long): Int {
-        val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-            timeInMillis = TimeUnit.DAYS.toMillis(epochDay)
-        }
-        return cal.get(Calendar.DAY_OF_MONTH)
-    }
-
     fun weekdayIndexMondayFirst(epochDay: Long): Int {
         val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             timeInMillis = TimeUnit.DAYS.toMillis(epochDay)

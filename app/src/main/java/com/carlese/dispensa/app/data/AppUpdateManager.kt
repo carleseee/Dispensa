@@ -516,17 +516,4 @@ object AppUpdateManager {
         return deleted
     }
 
-    fun cleanupPendingUpdateIfRequested(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_AUTO_DELETE_APK, false)) return
-        val path = prefs.getString(KEY_PENDING_CLEANUP_PATH, null) ?: return
-        val updatesDir = File(context.cacheDir, "updates")
-        val target = File(path)
-        runCatching {
-            if (target.canonicalPath.startsWith(updatesDir.canonicalPath + File.separator) && target.exists()) {
-                target.delete()
-            }
-        }
-        prefs.edit { remove(KEY_PENDING_CLEANUP_PATH) }
-    }
 }

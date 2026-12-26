@@ -356,7 +356,7 @@ fun BarcodeScannerScreen(
                         OutlinedTextField(
                             value = manualBarcode,
                             onValueChange = { manualBarcode = it.filter { ch -> ch.isDigit() }.take(18) },
-                            placeholder = { Text("Es. 8001120900016") },
+                            placeholder = { Text(stringResource(R.string.barcode_example_hint)) },
                             singleLine = true,
                             trailingIcon = {
                                 ClearTextTrailingIcon(manualBarcode) { manualBarcode = "" }

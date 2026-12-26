@@ -32,8 +32,7 @@
     <string name="update_needs_permission">Разрешите установку из этого приложения, чтобы продолжить.</string>
     <string name="update_delete_after">Удалить APK после установки</string>
     <string name="update_check_button">Проверить обновления</string>
-    <string name="update_close">Закрыть</string>
-    <string name="update_cancel">Отмена</string>
+    <string name="action_cancel">Отмена</string>
     <string name="update_auto_check">Автоматические обновления</string>
     <string name="update_notification_title">Доступно обновление</string>
     <string name="update_notification_channel">Обновления</string>    <string name="settings_sign_in_google">Войти через Google</string>
@@ -46,8 +45,6 @@
     <string name="nav_chef">Рецепты</string>
     <string name="nav_planning">План</string>
     <string name="nav_house">Дом</string>
-    <string name="screen_shopping_title">Список покупок</string>
-    <string name="screen_house_title">Управление домом</string>
     <string name="bug_dialog_hint">Отсканируйте QR-код или откройте ссылку, чтобы создать отчёт с уже заполненной диагностикой.</string>
     <string name="bug_copy_diagnostics">Копировать диагностику</string>
     <string name="bug_diagnostics_copied">Диагностика скопирована</string>
@@ -152,7 +149,6 @@
     <string name="shopping_mark_bought">Отметить как купленное</string>
     <string name="shopping_deselect">Снять отметку</string>
     <string name="shopping_select">Выбрать</string>
-    <string name="shopping_deselect_all">Снять выбор</string>
     <string name="shopping_selected_count">Выбрано: %1$d</string>
     <string name="shopping_bulk_delete_title">Удалить выбранные товары?</string>
     <string name="shopping_bulk_delete_message">%1$d товаров будут удалены из списка.</string>
@@ -219,7 +215,6 @@
     <string name="house_share_code">Поделиться кодом дома</string>
     <string name="house_share">Поделиться кодом</string>
     <string name="house_member_actions">Действия участника</string>
-    <string name="house_sync_members">Синхронизировать запасы с участниками</string>
     <string name="house_paste">Вставить</string>
     <string name="house_invite_placeholder">Код приглашения</string>
     <string name="house_join">Присоединиться</string>
@@ -271,7 +266,6 @@
     <string name="meal_dinner">Ужин</string>
     <string name="meal_snack">Перекус</string>
     <string name="meal_dessert">Десерт</string>
-    <string name="planning_title">Что мы едим сегодня?</string>
     <string name="planning_subtitle">Планируйте завтрак, обед и ужин и готовьте список покупок.</string>
     <string name="planning_guest_hint">В гостевом режиме планировщик хранится на этом устройстве. Chef AI требует входа через Google.</string>
     <string name="planning_shopping_month">Покупки на месяц</string>
@@ -309,7 +303,6 @@
     <string name="label_ingredient">Ингредиент</string>
     <string name="action_close">Закрыть</string>
     <string name="ai_guest_hint">Chef AI требует входа через Google. В гостевом режиме данные остаются локальными, а Gemini недоступен.</string>
-    <string name="ai_title">Рецепты</string>
     <string name="ai_subtitle">Chef AI и ваши личные рецепты из продуктов, которые есть дома.</string>
     <string name="ai_anti_waste">Режим против пищевых отходов</string>
     <string name="ai_anti_waste_hint">Приоритет продуктам с истекающим сроком</string>
@@ -350,8 +343,6 @@
     <string name="msg_error_space_add">Ошибка добавления места.</string>
     <string name="msg_space_updated">Место обновлено.</string>
     <string name="msg_error_space_edit">Ошибка изменения места.</string>
-    <string name="msg_space_removed">Место \"%1$s\" удалено.</string>
-    <string name="msg_error_space_remove">Ошибка удаления места.</string>
     <string name="msg_product_added">%1$s добавлен в дом.</string>
     <string name="msg_product_updated">%1$s обновлён.</string>
     <string name="msg_error_product_save">Ошибка сохранения продукта.</string>
@@ -379,7 +370,6 @@
     <string name="msg_ai_requires_google">Chef AI требует входа через Google.</string>
     <string name="msg_recipe_replaced">Рецепт заменён.</string>
     <string name="msg_error_replace_recipe">Не удалось заменить рецепт.</string>
-    <string name="msg_recipe_removed">Рецепт удалён.</string>
     <string name="msg_error_house_init">Ошибка инициализации дома.</string>
     <string name="msg_recipe_saved">Рецепт \"%1$s\" сохранён!</string>
     <string name="scanner_camera_access">Доступ к камере</string>
@@ -392,11 +382,6 @@
     <string name="scanner_input_hint">Наведите на штрихкод или введите его здесь</string>
     <string name="scanner_search_code">Найти код</string>
     <string name="scanner_manual_entry">Ввести продукт вручную</string>
-    <string name="cat_pantry">Кладовая</string>
-    <string name="cat_fresh">Свежее и охлаждённое</string>
-    <string name="cat_frozen">Замороженное</string>
-    <string name="cat_drinks">Напитки</string>
-    <string name="cat_produce">Фрукты и овощи</string>
     <string name="msg_ingredient_added_singular">Ингредиент добавлен в список покупок</string>
     <string name="home_header_subtitle">Ваша кладовая</string>
     <string name="guest_badge">Гость</string>
@@ -423,9 +408,7 @@
     <string name="planning_search_hint">Найти рецепт</string>
     <string name="product_size_label">Объём</string>
     <string name="product_qty_custom">Другое</string>
-    <string name="product_barcode_label">Штрихкод</string>
     <string name="product_brand_label">Бренд</string>
-    <string name="recipe_description_label">Описание</string>
     <string name="msg_recipe_updated">Рецепт обновлён: %1$s</string>
     <string name="shopping_add_to_pantry">Добавить продукты в кладовую</string>
     <string name="shopping_move_to_pantry">Переместить в кладовую</string>
@@ -463,11 +446,8 @@
     <string name="ai_recipes_box">Рецепты ИИ</string>
     <string name="planning_untitled_meal">Приём пищи</string>
     <string name="msg_recipe_duplicate">Рецепт уже существует: %1$s</string>
-    <string name="house_spaces_reorder_hint">Перетащите ручку, чтобы изменить порядок</string>
-    <string name="house_space_drag_handle">Перетащите для изменения порядка</string>
     <string name="action_undo">Отменить</string>
     <string name="msg_item_deleted">%1$s удалён</string>
-    <string name="msg_item_restored">Восстановлено: %1$s</string>
     <string name="msg_permission_denied">Доступ запрещён: нельзя удалить этот элемент.</string>
     <string name="recipe_add">Добавить рецепт</string>
     <string name="recipe_manual_entry">Ручной ввод</string>
@@ -490,17 +470,24 @@
     <string name="recipe_import_save">Сохранить</string>
     <string name="recipe_import_save_add_missing">Сохранить и добавить в список покупок</string>
     <string name="recipe_delete_title">Что удалить?</string>
-    <string name="recipe_delete_message">Удалить также %1$d связанных ингредиентов из списка покупок?</string>
-    <string name="recipe_delete_no_shopping">В списке покупок нет связанных ингредиентов.</string>
     <string name="recipe_delete_with_shopping">Рецепт + ингредиенты (список)</string>
     <string name="recipe_delete_only">Только рецепт</string>
     <string name="recipe_new">Новый рецепт</string>
     <string name="drawer_sections">Разделы</string>
     <string name="drawer_open_sections">Открыть разделы</string>
-    <string name="drawer_search">Поиск</string>
-    <string name="drawer_cta_chef">Спросить шефа</string>
     <string name="fab_new_product">Новый продукт</string>
     <string name="drawer_new_shopping">Добавить товар</string>
     <string name="drawer_new_meal">Новый приём пищи</string>
     <string name="drawer_new_space">Новое место</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="barcode_example_hint">Напр. 8001120900016</string>
+    <string name="quantity_example_hint">Напр. 1</string>
+    <string name="suggestion_expired">Просрочено</string>
+    <string name="settings_accent_teal">Бирюзовый</string>
+    <string name="settings_accent_blue">Синий</string>
+    <string name="settings_accent_yellow">Жёлтый</string>
+    <string name="settings_accent_orange">Оранжевый</string>
+    <string name="settings_accent_red">Красный</string>
+    <string name="settings_accent_purple">Фиолетовый</string>
+    <string name="settings_accent_black">Чёрный</string>
 </resources>

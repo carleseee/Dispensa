@@ -61,8 +61,6 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -84,7 +82,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.compositeOver
@@ -512,7 +509,7 @@ fun ShoppingTab(
                                 SuggestionChip(
                                     onClick = { onAcceptSuggestion(suggestion, activeListId) },
                                     label = {
-                                        Text("+ ${suggestion.name} (${suggestion.reasonLabel})")
+                                        Text("+ ${suggestion.name} (${stringResource(suggestion.reasonRes)})")
                                     }
                                 )
                             }
@@ -635,7 +632,7 @@ fun ShoppingTab(
                                             contentColor = MaterialTheme.colorScheme.onSurface
                                         )
                                     ) {
-                                        Text(stringResource(R.string.update_cancel))
+                                        Text(stringResource(R.string.action_cancel))
                                     }
                                 }
                             }
@@ -1036,7 +1033,7 @@ fun ShoppingTab(
             },
             dismissButton = {
                 TextButton(onClick = { showBulkDeleteConfirm = false }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -1154,7 +1151,7 @@ private fun ShoppingListPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.update_cancel))
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -1190,7 +1187,7 @@ private fun ShoppingListsSheet(
                     style = MaterialTheme.typography.headlineSmall
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -1343,7 +1340,7 @@ private fun ShoppingListNameDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.update_cancel))
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -1389,7 +1386,7 @@ private fun ShoppingListDeleteDialog(
             when {
                 !canDelete -> {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.update_close))
+                        Text(stringResource(R.string.action_close))
                     }
                 }
                 itemCount == 0 -> {
@@ -1420,7 +1417,7 @@ private fun ShoppingListDeleteDialog(
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
                 if (canDelete && itemCount > 0) {
                     TextButton(onClick = { onDelete(null, true) }) {
@@ -1480,7 +1477,7 @@ private fun ShoppingAddDialog(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.update_close)
+                        contentDescription = stringResource(R.string.action_close)
                     )
                 }
             }
@@ -1724,7 +1721,7 @@ private fun ShoppingAddDialog(
                         .weight(1f)
                         .heightIn(min = 44.dp)
                 ) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
                 Button(
                     onClick = {
@@ -1896,7 +1893,7 @@ private fun MoveToPantryDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 44.dp)
             ) {
-                Text(stringResource(R.string.update_cancel))
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -2158,7 +2155,7 @@ private fun ShoppingItemEditDialog(
                     style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
             OutlinedTextField(

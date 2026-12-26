@@ -1,6 +1,5 @@
 package com.carlese.dispensa.app.util
 
-import java.text.Normalizer
 import java.util.Locale
 
 data class ParsedIngredient(

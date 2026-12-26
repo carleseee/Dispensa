@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -180,7 +179,7 @@ fun ProductFormSheet(
                     style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Chiudi")
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
 
@@ -393,7 +392,7 @@ fun ProductFormSheet(
                         onValueChange = { input ->
                             packageSizeText = input.filter { it.isDigit() || it == '.' || it == ',' }
                         },
-                        placeholder = { Text("Es. 1") },
+                        placeholder = { Text(stringResource(R.string.quantity_example_hint)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         textStyle = fieldTextStyle,
@@ -753,12 +752,12 @@ fun ProductFormSheet(
                         showDatePicker = false
                     }
                 ) {
-                    Text("Conferma")
+                    Text(stringResource(R.string.action_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Annulla")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         ) {

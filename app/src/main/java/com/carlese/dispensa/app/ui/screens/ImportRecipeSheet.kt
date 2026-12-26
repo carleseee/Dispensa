@@ -96,7 +96,7 @@ fun ImportRecipeSheet(
                     style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
             Spacer(modifier = Modifier.height(10.dp))

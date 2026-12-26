@@ -1,7 +1,6 @@
 package com.carlese.dispensa.app
 
 import android.content.Context
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import android.os.Build
 import android.Manifest
@@ -27,18 +26,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -46,7 +41,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -64,28 +58,20 @@ import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -100,16 +86,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
@@ -128,7 +109,6 @@ import com.carlese.dispensa.app.data.ExpiryAlertWorker
 import com.carlese.dispensa.app.data.backup.RecoveryBackupManager
 import com.carlese.dispensa.app.data.firebase.configureAppCheck
 import com.carlese.dispensa.app.data.model.PantryItem
-import com.carlese.dispensa.app.data.model.ShoppingList
 import com.carlese.dispensa.app.data.remote.ScannedProductLookup
 import com.carlese.dispensa.app.data.repository.DispensaRepository
 import com.carlese.dispensa.app.data.repository.GuestSession
@@ -172,17 +152,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 enum class DispensaTabDestination(
-    val route: String,
-    val label: String,
     @StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    DISPENSA("dispensa", "Dispensa", R.string.nav_pantry, Icons.Rounded.Kitchen, Icons.Outlined.Kitchen),
-    SHOPPING("shopping", "Spesa", R.string.nav_shopping, Icons.Rounded.ShoppingCart, Icons.Outlined.ShoppingCart),
-    PLANNING("planning", "Planning", R.string.nav_planning, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
-    AI_CHEF("ai_chef", "Ricette", R.string.nav_chef, Icons.Rounded.Restaurant, Icons.Outlined.Restaurant),
-    HOUSE("house", "Casa", R.string.nav_house, Icons.Rounded.Home, Icons.Outlined.Home)
+    DISPENSA(R.string.nav_pantry, Icons.Rounded.Kitchen, Icons.Outlined.Kitchen),
+    SHOPPING(R.string.nav_shopping, Icons.Rounded.ShoppingCart, Icons.Outlined.ShoppingCart),
+    PLANNING(R.string.nav_planning, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
+    AI_CHEF(R.string.nav_chef, Icons.Rounded.Restaurant, Icons.Outlined.Restaurant),
+    HOUSE(R.string.nav_house, Icons.Rounded.Home, Icons.Outlined.Home)
 }
 
 class MainActivity : ComponentActivity() {
@@ -1048,126 +1026,6 @@ fun DispensaMainShell(
                     scope = scope
                 )
             }
-        )
-    }
-}
-
-/**
- * Compact bottom navigation matching the HTML mockup: 24dp icons inside a
- * 52x36dp pill, 10.5sp labels and a 64dp bar above the system navigation inset.
- */
-@Composable
-private fun DispensaBottomBar(
-    currentTab: DispensaTabDestination,
-    shoppingBadgeCount: Int,
-    onSelectTab: (DispensaTabDestination) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .height(64.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            DispensaTabDestination.entries.forEach { dest ->
-                val selected = currentTab == dest
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .selectable(
-                            selected = selected,
-                            onClick = { onSelectTab(dest) },
-                            role = Role.Tab
-                        )
-                        .testTag("nav_tab_${dest.route}"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(52.dp)
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(
-                                if (selected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    Color.Transparent
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        TabIconWithBadge(
-                            dest = dest,
-                            selected = selected,
-                            shoppingBadgeCount = shoppingBadgeCount,
-                            iconSize = 24.dp,
-                            tint = if (selected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(1.dp))
-                    Text(
-                        text = stringResource(dest.labelRes),
-                        fontSize = 10.5.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TabIconWithBadge(
-    dest: DispensaTabDestination,
-    selected: Boolean,
-    shoppingBadgeCount: Int,
-    iconSize: Dp = 24.dp,
-    tint: Color = LocalContentColor.current
-) {
-    val icon = if (selected) dest.selectedIcon else dest.unselectedIcon
-    if (dest == DispensaTabDestination.SHOPPING && shoppingBadgeCount > 0) {
-        BadgedBox(
-            badge = {
-                Badge { Text(shoppingBadgeCount.coerceAtMost(99).toString()) }
-            }
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = stringResource(dest.labelRes),
-                tint = tint,
-                modifier = Modifier.size(iconSize)
-            )
-        }
-    } else {
-        Icon(
-            imageVector = icon,
-            contentDescription = stringResource(dest.labelRes),
-            tint = tint,
-            modifier = Modifier.size(iconSize)
         )
     }
 }

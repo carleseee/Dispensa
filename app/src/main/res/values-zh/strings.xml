@@ -32,8 +32,7 @@
     <string name="update_needs_permission">允许从此应用安装以继续。</string>
     <string name="update_delete_after">安装后删除 APK</string>
     <string name="update_check_button">检查更新</string>
-    <string name="update_close">关闭</string>
-    <string name="update_cancel">取消</string>
+    <string name="action_cancel">取消</string>
     <string name="update_auto_check">自动更新</string>
     <string name="update_notification_title">有可用更新</string>
     <string name="update_notification_channel">更新</string>    <string name="settings_sign_in_google">使用 Google 登录</string>
@@ -46,8 +45,6 @@
     <string name="nav_chef">食谱</string>
     <string name="nav_planning">计划</string>
     <string name="nav_house">家</string>
-    <string name="screen_shopping_title">购物清单</string>
-    <string name="screen_house_title">家庭管理</string>
     <string name="bug_dialog_hint">扫描二维码或打开链接，创建已填写诊断信息的报告。</string>
     <string name="bug_copy_diagnostics">复制诊断信息</string>
     <string name="bug_diagnostics_copied">诊断信息已复制</string>
@@ -149,7 +146,6 @@
     <string name="shopping_mark_bought">标记为已购买</string>
     <string name="shopping_deselect">取消选择</string>
     <string name="shopping_select">选择</string>
-    <string name="shopping_deselect_all">取消全选</string>
     <string name="shopping_selected_count">已选择 %1$d 项</string>
     <string name="shopping_bulk_delete_title">删除所选商品？</string>
     <string name="shopping_bulk_delete_message">将从清单中移除 %1$d 件商品。</string>
@@ -216,7 +212,6 @@
     <string name="house_share_code">分享家庭代码</string>
     <string name="house_share">分享代码</string>
     <string name="house_member_actions">成员操作</string>
-    <string name="house_sync_members">与成员同步库存</string>
     <string name="house_paste">粘贴</string>
     <string name="house_invite_placeholder">邀请码</string>
     <string name="house_join">加入</string>
@@ -268,7 +263,6 @@
     <string name="meal_dinner">晚餐</string>
     <string name="meal_snack">零食</string>
     <string name="meal_dessert">甜点</string>
-    <string name="planning_title">今天吃什么？</string>
     <string name="planning_subtitle">规划早餐、午餐和晚餐，并准备购物清单。</string>
     <string name="planning_guest_hint">访客模式下，计划器保存在此设备上。Chef AI 需要 Google 登录。</string>
     <string name="planning_shopping_month">本月购物</string>
@@ -306,7 +300,6 @@
     <string name="label_ingredient">食材</string>
     <string name="action_close">关闭</string>
     <string name="ai_guest_hint">Chef AI 需要 Google 登录。访客模式下数据保存在本地，Gemini 不可用。</string>
-    <string name="ai_title">食谱</string>
     <string name="ai_subtitle">Chef AI 与你的个人食谱，用家里已有的食材。</string>
     <string name="ai_anti_waste">反浪费模式</string>
     <string name="ai_anti_waste_hint">优先使用即将过期的食材</string>
@@ -347,8 +340,6 @@
     <string name="msg_error_space_add">添加空间出错。</string>
     <string name="msg_space_updated">空间已更新。</string>
     <string name="msg_error_space_edit">编辑空间出错。</string>
-    <string name="msg_space_removed">空间“%1$s”已删除。</string>
-    <string name="msg_error_space_remove">删除空间出错。</string>
     <string name="msg_product_added">%1$s 已添加到家庭。</string>
     <string name="msg_product_updated">%1$s 已更新。</string>
     <string name="msg_error_product_save">保存商品出错。</string>
@@ -376,7 +367,6 @@
     <string name="msg_ai_requires_google">Chef AI 需要 Google 登录。</string>
     <string name="msg_recipe_replaced">食谱已替换。</string>
     <string name="msg_error_replace_recipe">无法替换食谱。</string>
-    <string name="msg_recipe_removed">食谱已删除。</string>
     <string name="msg_error_house_init">家庭初始化出错。</string>
     <string name="msg_recipe_saved">食谱“%1$s”已保存！</string>
     <string name="scanner_camera_access">相机访问权限</string>
@@ -389,11 +379,6 @@
     <string name="scanner_input_hint">将条形码置于框内或在此输入</string>
     <string name="scanner_search_code">搜索代码</string>
     <string name="scanner_manual_entry">手动输入商品</string>
-    <string name="cat_pantry">储藏室</string>
-    <string name="cat_fresh">生鲜冷藏</string>
-    <string name="cat_frozen">冷冻</string>
-    <string name="cat_drinks">饮料</string>
-    <string name="cat_produce">水果蔬菜</string>
     <string name="msg_ingredient_added_singular">食材已添加到购物清单</string>
     <string name="home_header_subtitle">您的储藏室</string>
     <string name="guest_badge">访客</string>
@@ -420,9 +405,7 @@
     <string name="planning_search_hint">搜索食谱</string>
     <string name="product_size_label">规格</string>
     <string name="product_qty_custom">自定义</string>
-    <string name="product_barcode_label">条形码</string>
     <string name="product_brand_label">品牌</string>
-    <string name="recipe_description_label">描述</string>
     <string name="msg_recipe_updated">食谱已更新：%1$s</string>
     <string name="shopping_add_to_pantry">将商品添加到储藏室</string>
     <string name="shopping_move_to_pantry">移至储藏室</string>
@@ -460,11 +443,8 @@
     <string name="ai_recipes_box">AI 食谱</string>
     <string name="planning_untitled_meal">餐</string>
     <string name="msg_recipe_duplicate">食谱已存在：%1$s</string>
-    <string name="house_spaces_reorder_hint">拖动手柄以重新排序</string>
-    <string name="house_space_drag_handle">拖动以重新排序</string>
     <string name="action_undo">撤销</string>
     <string name="msg_item_deleted">%1$s 已删除</string>
-    <string name="msg_item_restored">已恢复：%1$s</string>
     <string name="msg_permission_denied">权限被拒绝：无法删除此项目。</string>
     <string name="recipe_add">添加食谱</string>
     <string name="recipe_manual_entry">手动输入</string>
@@ -487,17 +467,24 @@
     <string name="recipe_import_save">保存</string>
     <string name="recipe_import_save_add_missing">保存并添加到购物清单</string>
     <string name="recipe_delete_title">要删除什么？</string>
-    <string name="recipe_delete_message">是否同时从购物清单中删除 %1$d 个相关食材？</string>
-    <string name="recipe_delete_no_shopping">购物清单中没有相关食材。</string>
     <string name="recipe_delete_with_shopping">食谱 + 食材（清单）</string>
     <string name="recipe_delete_only">仅食谱</string>
     <string name="recipe_new">新食谱</string>
     <string name="drawer_sections">分区</string>
     <string name="drawer_open_sections">打开分区</string>
-    <string name="drawer_search">搜索</string>
-    <string name="drawer_cta_chef">询问厨师</string>
     <string name="fab_new_product">新产品</string>
     <string name="drawer_new_shopping">添加项目</string>
     <string name="drawer_new_meal">新餐食</string>
     <string name="drawer_new_space">新空间</string>
+    <string name="action_confirm">确认</string>
+    <string name="barcode_example_hint">例如 8001120900016</string>
+    <string name="quantity_example_hint">例如 1</string>
+    <string name="suggestion_expired">已过期</string>
+    <string name="settings_accent_teal">青色</string>
+    <string name="settings_accent_blue">蓝色</string>
+    <string name="settings_accent_yellow">黄色</string>
+    <string name="settings_accent_orange">橙色</string>
+    <string name="settings_accent_red">红色</string>
+    <string name="settings_accent_purple">紫色</string>
+    <string name="settings_accent_black">黑色</string>
 </resources>

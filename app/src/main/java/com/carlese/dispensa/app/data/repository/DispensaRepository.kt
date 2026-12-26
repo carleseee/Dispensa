@@ -27,7 +27,6 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -1091,26 +1090,6 @@ class DispensaRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
-            Result.failure(e)
-        }
-    }
-
-    suspend fun deleteStorageSpace(houseId: String, spaceId: String): Result<Unit> {
-        if (guestUid != null) {
-            val fallback = GuestStore.spaces.value.firstOrNull { it.id != spaceId }?.id.orEmpty()
-            GuestStore.reassignAndDeleteSpace(spaceId, fallback)
-            return Result.success(Unit)
-        }
-        val path = "houses/$houseId/spaces/$spaceId"
-        return try {
-            requireUserId()
-            db.collection("houses").document(houseId).collection("spaces").document(spaceId)
-                .delete().await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.DELETE, path)
             Result.failure(e)
         }
     }

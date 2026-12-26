@@ -998,7 +998,7 @@ private fun ShoppingListPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.update_cancel))
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -1050,7 +1050,7 @@ private fun DeleteSavedRecipeDialog(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = stringResource(R.string.update_cancel),
+                        text = stringResource(R.string.action_cancel),
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         style = MaterialTheme.typography.labelMedium
@@ -1462,7 +1462,7 @@ private fun SendToPlanningDialog(
                     style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
             Text(
@@ -1593,7 +1593,7 @@ private fun PeopleCountDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.update_cancel))
+                Text(stringResource(R.string.action_cancel))
             }
         }
     )
@@ -2007,7 +2007,7 @@ private fun RecipeEditDialog(
                     style = MaterialTheme.typography.titleLarge
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))

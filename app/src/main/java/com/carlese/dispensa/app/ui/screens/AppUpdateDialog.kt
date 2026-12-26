@@ -412,7 +412,7 @@ fun AppUpdateDialog(
                                 onClick = onDismiss,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(stringResource(R.string.update_cancel))
+                                Text(stringResource(R.string.action_cancel))
                             }
                         }
                     }

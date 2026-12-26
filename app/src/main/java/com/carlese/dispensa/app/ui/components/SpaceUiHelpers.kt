@@ -182,7 +182,7 @@ fun AddSpaceDialog(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.update_close)
+                        contentDescription = stringResource(R.string.action_close)
                     )
                 }
             }
@@ -271,15 +271,4 @@ fun AddSpaceDialog(
             }
         }
     }
-}
-
-/** Maps the canonical Italian category stored on items to the current UI language. */
-@Composable
-fun categoryLabel(category: String): String = when (category) {
-    "Freschi & Frigo" -> stringResource(R.string.cat_fresh)
-    "Surgelati" -> stringResource(R.string.cat_frozen)
-    "Bevande" -> stringResource(R.string.cat_drinks)
-    "Frutta & Verdura" -> stringResource(R.string.cat_produce)
-    "Dispensa" -> stringResource(R.string.cat_pantry)
-    else -> category
 }

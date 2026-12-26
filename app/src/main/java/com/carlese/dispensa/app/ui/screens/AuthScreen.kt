@@ -53,8 +53,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /**
- * Clean access screen matching the HTML mockup: logo, title, subtitle and the two
- * equally sized buttons (Google / guest).
+ * Access screen: logo, title, subtitle and the two equally sized buttons
+ * (Google / guest).
  */
 @Composable
 fun AuthScreen(

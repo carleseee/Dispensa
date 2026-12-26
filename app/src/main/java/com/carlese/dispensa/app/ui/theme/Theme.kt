@@ -1,6 +1,7 @@
 package com.carlese.dispensa.app.ui.theme
 
 import android.app.Activity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -22,19 +23,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carlese.dispensa.app.R
 
-enum class AppThemeMode(val label: String) {
-    SYSTEM("Sistema"),
-    LIGHT("Chiaro"),
-    DARK("Scuro")
-}
+enum class AppThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
  * Accent palettes available in Dispensa. Each entry carries the Material 3 tonal values needed
  * for both light and dark schemes, plus a swatch used by the appearance picker.
  */
 enum class AppAccentColor(
-    val label: String,
+    @StringRes val labelRes: Int,
     val swatch: Color,
     val checkOnSwatch: Color,
     val primaryLight: Color,
@@ -47,7 +45,7 @@ enum class AppAccentColor(
     val onContainerDark: Color
 ) {
     TEAL(
-        label = "Verde acqua",
+        labelRes = R.string.settings_accent_teal,
         swatch = Color(0xFF0D9488),
         checkOnSwatch = Color.White,
         primaryLight = Color(0xFF0D9488),
@@ -60,7 +58,7 @@ enum class AppAccentColor(
         onContainerDark = Color(0xFFCCFBF1)
     ),
     BLUE(
-        label = "Blu",
+        labelRes = R.string.settings_accent_blue,
         swatch = Color(0xFF0EA5E9),
         checkOnSwatch = Color.White,
         primaryLight = Color(0xFF0284C7),
@@ -73,7 +71,7 @@ enum class AppAccentColor(
         onContainerDark = Color(0xFFE0F2FE)
     ),
     YELLOW(
-        label = "Giallo",
+        labelRes = R.string.settings_accent_yellow,
         swatch = Color(0xFFFACC15),
         checkOnSwatch = Color(0xFF0F172A),
         primaryLight = Color(0xFFEAB308),
@@ -86,7 +84,7 @@ enum class AppAccentColor(
         onContainerDark = Color(0xFFFEF9C3)
     ),
     ORANGE(
-        label = "Arancione",
+        labelRes = R.string.settings_accent_orange,
         swatch = Color(0xFFEA580C),
         checkOnSwatch = Color.White,
         primaryLight = Color(0xFFEA580C),
@@ -99,7 +97,7 @@ enum class AppAccentColor(
         onContainerDark = Color(0xFFFFEDD5)
     ),
     RED(
-        label = "Rosso",
+        labelRes = R.string.settings_accent_red,
         swatch = Color(0xFFDC2626),
         checkOnSwatch = Color.White,
         primaryLight = Color(0xFFDC2626),
@@ -112,7 +110,7 @@ enum class AppAccentColor(
         onContainerDark = Color(0xFFFEE2E2)
     ),
     PURPLE(
-        label = "Viola",
+        labelRes = R.string.settings_accent_purple,
         swatch = Color(0xFF7C3AED),
         checkOnSwatch = Color.White,
         primaryLight = Color(0xFF7C3AED),
@@ -125,7 +123,7 @@ enum class AppAccentColor(
         onContainerDark = Color(0xFFF3E8FF)
     ),
     BLACK(
-        label = "Nero",
+        labelRes = R.string.settings_accent_black,
         swatch = Color(0xFF18181B),
         checkOnSwatch = Color.White,
         primaryLight = Color(0xFF18181B),

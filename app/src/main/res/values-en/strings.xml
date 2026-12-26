@@ -32,8 +32,7 @@
     <string name="update_needs_permission">Allow installing from this app to continue.</string>
     <string name="update_delete_after">Delete APK after installing</string>
     <string name="update_check_button">Check for updates</string>
-    <string name="update_close">Close</string>
-    <string name="update_cancel">Cancel</string>
+    <string name="action_cancel">Cancel</string>
     <string name="update_auto_check">Automatic updates</string>    <string name="update_notification_title">Update available</string>
     <string name="update_notification_channel">Updates</string>    <string name="settings_sign_in_google">Sign in with Google</string>
     <string name="sort_by">Sort by</string>
@@ -47,14 +46,10 @@
     <string name="nav_house">Home</string>
     <string name="drawer_sections">Sections</string>
     <string name="drawer_open_sections">Open sections</string>
-    <string name="drawer_search">Search</string>
-    <string name="drawer_cta_chef">Ask the Chef</string>
     <string name="fab_new_product">Add product</string>
     <string name="drawer_new_shopping">Add product</string>
     <string name="drawer_new_meal">Add meal</string>
     <string name="drawer_new_space">Add space</string>
-    <string name="screen_shopping_title">Shopping List</string>
-    <string name="screen_house_title">Home management</string>
     <string name="bug_dialog_hint">Scan the QR code with your phone or tap the link to open a prefilled GitHub issue</string>
     <string name="bug_copy_diagnostics">Copy diagnostics</string>
     <string name="bug_diagnostics_copied">Diagnostics copied</string>
@@ -157,7 +152,6 @@
     <string name="shopping_mark_bought">Mark as bought</string>
     <string name="shopping_deselect">Deselect</string>
     <string name="shopping_select">Select</string>
-    <string name="shopping_deselect_all">Deselect all</string>
     <string name="shopping_selected_count">%1$d selected</string>
     <string name="shopping_bulk_delete_title">Delete selected items?</string>
     <string name="shopping_bulk_delete_message">%1$d items will be removed from the list.</string>
@@ -224,7 +218,6 @@
     <string name="house_share_code">Share house code</string>
     <string name="house_share">Share code</string>
     <string name="house_member_actions">Member actions</string>
-    <string name="house_sync_members">Sync inventory with members</string>
     <string name="house_paste">Paste</string>
     <string name="house_invite_placeholder">Invite code</string>
     <string name="house_join">Join</string>
@@ -276,7 +269,6 @@
     <string name="meal_dinner">Dinner</string>
     <string name="meal_snack">Snack</string>
     <string name="meal_dessert">Dessert</string>
-    <string name="planning_title">What are we eating today?</string>
     <string name="planning_subtitle">Plan breakfast, lunch and dinner and prepare your shopping.</string>
     <string name="planning_guest_hint">In guest mode, Planning stays on this device. AI generation requires Google sign-in.</string>
     <string name="planning_shopping_month">Monthly shopping</string>
@@ -314,7 +306,6 @@
     <string name="label_ingredient">Ingredient</string>
     <string name="action_close">Close</string>
     <string name="ai_guest_hint">AI generation requires Google sign-in. In guest mode data stays local and Gemini is unavailable.</string>
-    <string name="ai_title">Recipes</string>
     <string name="ai_subtitle">Your personal recipes, using what you already have at home.</string>
     <string name="ai_anti_waste">Anti-waste mode</string>
     <string name="ai_anti_waste_hint">Prioritize expiring food</string>
@@ -355,8 +346,6 @@
     <string name="msg_error_space_add">Error adding space.</string>
     <string name="msg_space_updated">Space updated.</string>
     <string name="msg_error_space_edit">Error editing space.</string>
-    <string name="msg_space_removed">Space \"%1$s\" removed.</string>
-    <string name="msg_error_space_remove">Error removing space.</string>
     <string name="msg_product_added">%1$s added to the house.</string>
     <string name="msg_product_updated">%1$s updated.</string>
     <string name="msg_error_product_save">Error saving product.</string>
@@ -384,7 +373,6 @@
     <string name="msg_ai_requires_google">AI generation requires Google sign-in.</string>
     <string name="msg_recipe_replaced">Recipe replaced.</string>
     <string name="msg_error_replace_recipe">Unable to replace the recipe.</string>
-    <string name="msg_recipe_removed">Recipe removed.</string>
     <string name="msg_error_house_init">House initialization error.</string>
     <string name="msg_recipe_saved">Recipe \"%1$s\" saved!</string>
     <string name="scanner_camera_access">Camera access</string>
@@ -397,11 +385,6 @@
     <string name="scanner_input_hint">Frame the barcode or enter it here</string>
     <string name="scanner_search_code">Search code</string>
     <string name="scanner_manual_entry">Enter product manually</string>
-    <string name="cat_pantry">Pantry</string>
-    <string name="cat_fresh">Fresh &amp; Chilled</string>
-    <string name="cat_frozen">Frozen</string>
-    <string name="cat_drinks">Drinks</string>
-    <string name="cat_produce">Fruit &amp; Vegetables</string>
     <string name="msg_ingredient_added_singular">Ingredient added to the shopping list</string>
     <string name="home_header_subtitle">Your home pantry</string>
     <string name="guest_badge">Guest</string>
@@ -428,9 +411,7 @@
     <string name="planning_search_hint">Search a recipe</string>
     <string name="product_size_label">Size</string>
     <string name="product_qty_custom">Custom</string>
-    <string name="product_barcode_label">Barcode</string>
     <string name="product_brand_label">Brand</string>
-    <string name="recipe_description_label">Description</string>
     <string name="msg_recipe_updated">Recipe updated: %1$s</string>
     <string name="shopping_add_to_pantry">Add products to the pantry</string>
     <string name="shopping_move_to_pantry">Move to pantry</string>
@@ -468,11 +449,8 @@
     <string name="ai_recipes_box">AI recipes</string>
     <string name="planning_untitled_meal">Meal</string>
     <string name="msg_recipe_duplicate">Recipe already exists: %1$s</string>
-    <string name="house_spaces_reorder_hint">Drag the handle to reorder</string>
-    <string name="house_space_drag_handle">Drag to reorder</string>
     <string name="action_undo">Undo</string>
     <string name="msg_item_deleted">%1$s deleted</string>
-    <string name="msg_item_restored">Restored: %1$s</string>
     <string name="msg_permission_denied">Permission denied: you cannot delete this item.</string>
     <string name="recipe_add">Add recipe</string>
     <string name="recipe_manual_entry">Manual entry</string>
@@ -495,9 +473,18 @@
     <string name="recipe_import_save">Save</string>
     <string name="recipe_import_save_add_missing">Save and add to shopping list</string>
     <string name="recipe_delete_title">What do you want to delete?</string>
-    <string name="recipe_delete_message">Do you also want to remove the %1$d associated shopping items?</string>
-    <string name="recipe_delete_no_shopping">No associated shopping items.</string>
     <string name="recipe_delete_with_shopping">Recipe + Ingredients (List)</string>
     <string name="recipe_delete_only">Recipe only</string>
     <string name="recipe_new">New recipe</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="barcode_example_hint">E.g. 8001120900016</string>
+    <string name="quantity_example_hint">E.g. 1</string>
+    <string name="suggestion_expired">Expired</string>
+    <string name="settings_accent_teal">Teal</string>
+    <string name="settings_accent_blue">Blue</string>
+    <string name="settings_accent_yellow">Yellow</string>
+    <string name="settings_accent_orange">Orange</string>
+    <string name="settings_accent_red">Red</string>
+    <string name="settings_accent_purple">Purple</string>
+    <string name="settings_accent_black">Black</string>
 </resources>

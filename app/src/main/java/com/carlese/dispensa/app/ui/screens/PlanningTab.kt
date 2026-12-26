@@ -610,7 +610,7 @@ private fun EditPlannedMealSheet(
                     style = MaterialTheme.typography.headlineSmall
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.update_close))
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -713,7 +713,7 @@ private fun EditPlannedMealSheet(
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         ) {
@@ -1637,7 +1637,7 @@ private fun PlannedMealDetailSheet(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Chiudi")
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close))
                 }
             }
 

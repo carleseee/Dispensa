@@ -113,6 +113,11 @@ android {
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
+// Native access for Robolectric's native runtime in unit tests on JDK 27+.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
 tasks.register<Copy>("exportRelease") {
     from(layout.buildDirectory.dir("outputs/apk/release")) {
         include("*.apk")

@@ -32,8 +32,7 @@
     <string name="update_needs_permission">続行するには、このアプリからのインストールを許可してください。</string>
     <string name="update_delete_after">インストール後に APK を削除</string>
     <string name="update_check_button">アップデートを確認</string>
-    <string name="update_close">閉じる</string>
-    <string name="update_cancel">キャンセル</string>
+    <string name="action_cancel">キャンセル</string>
     <string name="update_auto_check">自動アップデート</string>
     <string name="update_notification_title">アップデートがあります</string>
     <string name="update_notification_channel">アップデート</string>    <string name="settings_sign_in_google">Google でログイン</string>
@@ -46,8 +45,6 @@
     <string name="nav_chef">レシピ</string>
     <string name="nav_planning">プラン</string>
     <string name="nav_house">家</string>
-    <string name="screen_shopping_title">買い物リスト</string>
-    <string name="screen_house_title">家の管理</string>
     <string name="bug_dialog_hint">QRコードをスキャンするかリンクを開いて、診断情報が入力済みの報告を作成します。</string>
     <string name="bug_copy_diagnostics">診断情報をコピー</string>
     <string name="bug_diagnostics_copied">診断情報をコピーしました</string>
@@ -149,7 +146,6 @@
     <string name="shopping_mark_bought">購入済みにする</string>
     <string name="shopping_deselect">選択解除</string>
     <string name="shopping_select">選択</string>
-    <string name="shopping_deselect_all">選択解除</string>
     <string name="shopping_selected_count">%1$d件選択中</string>
     <string name="shopping_bulk_delete_title">選択したアイテムを削除しますか？</string>
     <string name="shopping_bulk_delete_message">%1$d件のアイテムがリストから削除されます。</string>
@@ -216,7 +212,6 @@
     <string name="house_share_code">ハウスコードを共有</string>
     <string name="house_share">コードを共有</string>
     <string name="house_member_actions">メンバーの操作</string>
-    <string name="house_sync_members">メンバーと在庫を同期</string>
     <string name="house_paste">貼り付け</string>
     <string name="house_invite_placeholder">招待コード</string>
     <string name="house_join">参加</string>
@@ -268,7 +263,6 @@
     <string name="meal_dinner">夕食</string>
     <string name="meal_snack">間食</string>
     <string name="meal_dessert">デザート</string>
-    <string name="planning_title">今日は何を食べる？</string>
     <string name="planning_subtitle">朝食・昼食・夕食を計画して買い物を準備しましょう。</string>
     <string name="planning_guest_hint">ゲストモードではプランナーは端末内に保存されます。Chef AIにはGoogleログインが必要です。</string>
     <string name="planning_shopping_month">今月の買い物</string>
@@ -306,7 +300,6 @@
     <string name="label_ingredient">食材</string>
     <string name="action_close">閉じる</string>
     <string name="ai_guest_hint">Chef AIにはGoogleログインが必要です。ゲストモードではデータは端末内に保存され、Geminiは利用できません。</string>
-    <string name="ai_title">レシピ</string>
     <string name="ai_subtitle">Chef AI とあなたのマイレシピを、家にある食材で。</string>
     <string name="ai_anti_waste">食品ロス削減モード</string>
     <string name="ai_anti_waste_hint">期限間近の食材を優先</string>
@@ -347,8 +340,6 @@
     <string name="msg_error_space_add">スペースの追加エラー。</string>
     <string name="msg_space_updated">スペースを更新しました。</string>
     <string name="msg_error_space_edit">スペースの編集エラー。</string>
-    <string name="msg_space_removed">スペース「%1$s」を削除しました。</string>
-    <string name="msg_error_space_remove">スペースの削除エラー。</string>
     <string name="msg_product_added">%1$s をハウスに追加しました。</string>
     <string name="msg_product_updated">%1$s を更新しました。</string>
     <string name="msg_error_product_save">商品の保存エラー。</string>
@@ -376,7 +367,6 @@
     <string name="msg_ai_requires_google">Chef AIにはGoogleログインが必要です。</string>
     <string name="msg_recipe_replaced">レシピを置き換えました。</string>
     <string name="msg_error_replace_recipe">レシピを置き換えられません。</string>
-    <string name="msg_recipe_removed">レシピを削除しました。</string>
     <string name="msg_error_house_init">ハウスの初期化エラー。</string>
     <string name="msg_recipe_saved">レシピ「%1$s」を保存しました！</string>
     <string name="scanner_camera_access">カメラへのアクセス</string>
@@ -389,11 +379,6 @@
     <string name="scanner_input_hint">バーコードを枠内に入れるか、ここに入力してください</string>
     <string name="scanner_search_code">コードを検索</string>
     <string name="scanner_manual_entry">商品を手動で入力</string>
-    <string name="cat_pantry">パントリー</string>
-    <string name="cat_fresh">生鮮・冷蔵</string>
-    <string name="cat_frozen">冷凍</string>
-    <string name="cat_drinks">飲料</string>
-    <string name="cat_produce">果物・野菜</string>
     <string name="msg_ingredient_added_singular">食材を買い物リストに追加しました</string>
     <string name="home_header_subtitle">あなたのパントリー</string>
     <string name="guest_badge">ゲスト</string>
@@ -420,9 +405,7 @@
     <string name="planning_search_hint">レシピを検索</string>
     <string name="product_size_label">容量</string>
     <string name="product_qty_custom">カスタム</string>
-    <string name="product_barcode_label">バーコード</string>
     <string name="product_brand_label">ブランド</string>
-    <string name="recipe_description_label">説明</string>
     <string name="msg_recipe_updated">レシピを更新しました：%1$s</string>
     <string name="shopping_add_to_pantry">商品をストックに追加</string>
     <string name="shopping_move_to_pantry">ストックに移動</string>
@@ -460,11 +443,8 @@
     <string name="ai_recipes_box">AI レシピ</string>
     <string name="planning_untitled_meal">食事</string>
     <string name="msg_recipe_duplicate">レシピは既にあります: %1$s</string>
-    <string name="house_spaces_reorder_hint">ハンドルをドラッグして並べ替え</string>
-    <string name="house_space_drag_handle">ドラッグして並べ替え</string>
     <string name="action_undo">元に戻す</string>
     <string name="msg_item_deleted">%1$s を削除しました</string>
-    <string name="msg_item_restored">復元しました: %1$s</string>
     <string name="msg_permission_denied">権限がありません: この項目を削除できません。</string>
     <string name="recipe_add">レシピを追加</string>
     <string name="recipe_manual_entry">手動入力</string>
@@ -487,17 +467,24 @@
     <string name="recipe_import_save">保存</string>
     <string name="recipe_import_save_add_missing">保存して買い物リストに追加</string>
     <string name="recipe_delete_title">何を削除しますか？</string>
-    <string name="recipe_delete_message">関連する買い物リストの食材 %1$d 件も削除しますか？</string>
-    <string name="recipe_delete_no_shopping">買い物リストに関連する食材はありません。</string>
     <string name="recipe_delete_with_shopping">レシピ + 食材（リスト）</string>
     <string name="recipe_delete_only">レシピのみ</string>
     <string name="recipe_new">新しいレシピ</string>
     <string name="drawer_sections">セクション</string>
     <string name="drawer_open_sections">セクションを開く</string>
-    <string name="drawer_search">検索</string>
-    <string name="drawer_cta_chef">シェフに聞く</string>
     <string name="fab_new_product">新しい商品</string>
     <string name="drawer_new_shopping">アイテムを追加</string>
     <string name="drawer_new_meal">新しい食事</string>
     <string name="drawer_new_space">新しいスペース</string>
+    <string name="action_confirm">確認</string>
+    <string name="barcode_example_hint">例：8001120900016</string>
+    <string name="quantity_example_hint">例：1</string>
+    <string name="suggestion_expired">期限切れ</string>
+    <string name="settings_accent_teal">ティール</string>
+    <string name="settings_accent_blue">ブルー</string>
+    <string name="settings_accent_yellow">イエロー</string>
+    <string name="settings_accent_orange">オレンジ</string>
+    <string name="settings_accent_red">レッド</string>
+    <string name="settings_accent_purple">パープル</string>
+    <string name="settings_accent_black">ブラック</string>
 </resources>

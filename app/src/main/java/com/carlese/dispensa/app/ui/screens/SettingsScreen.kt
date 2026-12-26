@@ -545,7 +545,7 @@ fun SettingsScreen(
                                                 if (selected) {
                                                     Icon(
                                                         Icons.Rounded.Check,
-                                                        contentDescription = accent.label,
+                                                        contentDescription = stringResource(accent.labelRes),
                                                         tint = accent.checkOnSwatch,
                                                         modifier = Modifier.size(18.dp)
                                                     )

@@ -202,7 +202,7 @@ All creation flows use Material 3 **bottom sheets**, not centered dialogs.
 ### Prerequisites
 
 - **Android Studio** compatible with Android Gradle Plugin 9.5.3
-- **JDK**: Java 17
+- **JDK**: Oracle JDK 27 (selected automatically by Gradle via `gradle/gradle-daemon-jvm.properties`)
 - **Android SDK**: `compileSdk = 37.1`, `targetSdk = 37`, `minSdk = 24` (Android 7.0+)
 
 ### Command line

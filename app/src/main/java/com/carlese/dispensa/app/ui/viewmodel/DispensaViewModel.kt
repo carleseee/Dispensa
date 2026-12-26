@@ -3,6 +3,7 @@ package com.carlese.dispensa.app.ui.viewmodel
 import android.app.PendingIntent
 import android.content.Intent
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.carlese.dispensa.app.data.AppearanceRepository
@@ -86,7 +87,7 @@ data class SmartShoppingSuggestion(
     val unit: String,
     val category: String,
     val spaceId: String,
-    val reasonLabel: String,
+    @StringRes val reasonRes: Int,
     val reasonCode: String
 )
 
@@ -586,7 +587,7 @@ class DispensaViewModel(
                     unit = item.unit,
                     category = item.category,
                     spaceId = item.spaceId,
-                    reasonLabel = "Scaduto",
+                    reasonRes = R.string.suggestion_expired,
                     reasonCode = "EXPIRING"
                 )
                 status == ExpirationStatus.EXPIRING_SOON -> SmartShoppingSuggestion(
@@ -595,7 +596,7 @@ class DispensaViewModel(
                     unit = item.unit,
                     category = item.category,
                     spaceId = item.spaceId,
-                    reasonLabel = "In scadenza",
+                    reasonRes = R.string.filter_expiring,
                     reasonCode = "EXPIRING"
                 )
                 isLowStock -> SmartShoppingSuggestion(
@@ -604,7 +605,7 @@ class DispensaViewModel(
                     unit = item.unit,
                     category = item.category,
                     spaceId = item.spaceId,
-                    reasonLabel = "Scorta bassa",
+                    reasonRes = R.string.shopping_source_low_stock,
                     reasonCode = "LOW_STOCK"
                 )
                 else -> null
@@ -1593,30 +1594,6 @@ class DispensaViewModel(
                 _feedbackMessage.value = it.localizedMessage ?: msg(R.string.msg_error_add_planning)
             }
         }
-    }
-
-    fun addSavedRecipeToPlanning(
-        house: House,
-        recipe: SavedRecipe,
-        dateEpochDay: Long,
-        mealType: String
-    ) {
-        addRecipeToPlanning(
-            house = house,
-            recipe = GeneratedRecipeSuggestion(
-                title = recipe.title,
-                description = recipe.description,
-                prepTimeMinutes = recipe.prepTimeMinutes,
-                servings = recipe.servings,
-                difficulty = recipe.difficulty,
-                availableIngredients = recipe.availableIngredients,
-                missingIngredients = recipe.missingIngredients,
-                steps = recipe.steps
-            ),
-            recipeId = recipe.id,
-            dateEpochDay = dateEpochDay,
-            mealType = mealType
-        )
     }
 
     fun addFreeMealToPlanning(

@@ -32,8 +32,7 @@
     <string name="update_needs_permission">Permite la instalación desde esta app para continuar.</string>
     <string name="update_delete_after">Eliminar el APK después de instalar</string>
     <string name="update_check_button">Buscar actualizaciones</string>
-    <string name="update_close">Cerrar</string>
-    <string name="update_cancel">Cancelar</string>
+    <string name="action_cancel">Cancelar</string>
     <string name="update_auto_check">Actualizaciones automáticas</string>
     <string name="update_notification_title">Actualización disponible</string>
     <string name="update_notification_channel">Actualizaciones</string>    <string name="settings_sign_in_google">Iniciar sesión con Google</string>
@@ -46,8 +45,6 @@
     <string name="nav_chef">Recetas</string>
     <string name="nav_planning">Planificación</string>
     <string name="nav_house">Casa</string>
-    <string name="screen_shopping_title">Lista de compras</string>
-    <string name="screen_house_title">Gestión de la casa</string>
     <string name="bug_dialog_hint">Escanea el QR o abre el enlace para crear un informe con los diagnósticos ya rellenados.</string>
     <string name="bug_copy_diagnostics">Copiar diagnóstico</string>
     <string name="bug_diagnostics_copied">Diagnóstico copiado</string>
@@ -151,7 +148,6 @@
     <string name="shopping_mark_bought">Marcar como comprado</string>
     <string name="shopping_deselect">Deseleccionar</string>
     <string name="shopping_select">Seleccionar</string>
-    <string name="shopping_deselect_all">Deseleccionar todo</string>
     <string name="shopping_selected_count">%1$d seleccionados</string>
     <string name="shopping_bulk_delete_title">¿Eliminar los artículos seleccionados?</string>
     <string name="shopping_bulk_delete_message">Se quitarán %1$d artículos de la lista.</string>
@@ -218,7 +214,6 @@
     <string name="house_share_code">Compartir código de la casa</string>
     <string name="house_share">Compartir código</string>
     <string name="house_member_actions">Acciones del miembro</string>
-    <string name="house_sync_members">Sincronizar inventario con los miembros</string>
     <string name="house_paste">Pegar</string>
     <string name="house_invite_placeholder">Código de invitación</string>
     <string name="house_join">Unirse</string>
@@ -270,7 +265,6 @@
     <string name="meal_dinner">Cena</string>
     <string name="meal_snack">Tentempié</string>
     <string name="meal_dessert">Postre</string>
-    <string name="planning_title">¿Qué comemos hoy?</string>
     <string name="planning_subtitle">Organiza desayuno, comida y cena y prepara la compra.</string>
     <string name="planning_guest_hint">En modo invitado, el Planning se queda en este dispositivo. Chef AI requiere iniciar sesión con Google.</string>
     <string name="planning_shopping_month">Compra del mes</string>
@@ -308,7 +302,6 @@
     <string name="label_ingredient">Ingrediente</string>
     <string name="action_close">Cerrar</string>
     <string name="ai_guest_hint">Chef AI requiere iniciar sesión con Google. En modo invitado los datos se quedan locales y Gemini no está disponible.</string>
-    <string name="ai_title">Recetas</string>
     <string name="ai_subtitle">Chef AI y tus recetas personales, con los ingredientes que tienes en casa.</string>
     <string name="ai_anti_waste">Modo anti-desperdicio</string>
     <string name="ai_anti_waste_hint">Prioriza los alimentos por caducar</string>
@@ -349,8 +342,6 @@
     <string name="msg_error_space_add">Error al añadir el espacio.</string>
     <string name="msg_space_updated">Espacio actualizado.</string>
     <string name="msg_error_space_edit">Error al editar el espacio.</string>
-    <string name="msg_space_removed">Espacio \"%1$s\" eliminado.</string>
-    <string name="msg_error_space_remove">Error al eliminar el espacio.</string>
     <string name="msg_product_added">%1$s añadido a la casa.</string>
     <string name="msg_product_updated">%1$s actualizado.</string>
     <string name="msg_error_product_save">Error al guardar el producto.</string>
@@ -378,7 +369,6 @@
     <string name="msg_ai_requires_google">Chef AI requiere iniciar sesión con Google.</string>
     <string name="msg_recipe_replaced">Receta sustituida.</string>
     <string name="msg_error_replace_recipe">No se puede sustituir la receta.</string>
-    <string name="msg_recipe_removed">Receta eliminada.</string>
     <string name="msg_error_house_init">Error al inicializar la casa.</string>
     <string name="msg_recipe_saved">¡Receta \"%1$s\" guardada!</string>
     <string name="scanner_camera_access">Acceso a la cámara</string>
@@ -391,11 +381,6 @@
     <string name="scanner_input_hint">Encuadra el código de barras o introdúcelo aquí</string>
     <string name="scanner_search_code">Buscar código</string>
     <string name="scanner_manual_entry">Introducir producto manualmente</string>
-    <string name="cat_pantry">Despensa</string>
-    <string name="cat_fresh">Frescos y refrigerados</string>
-    <string name="cat_frozen">Congelados</string>
-    <string name="cat_drinks">Bebidas</string>
-    <string name="cat_produce">Fruta y verdura</string>
     <string name="msg_ingredient_added_singular">Ingrediente añadido a la lista de la compra</string>
     <string name="home_header_subtitle">Tu despensa de casa</string>
     <string name="guest_badge">Invitado</string>
@@ -422,9 +407,7 @@
     <string name="planning_search_hint">Buscar una receta</string>
     <string name="product_size_label">Tamaño</string>
     <string name="product_qty_custom">Personalizada</string>
-    <string name="product_barcode_label">Código de barras</string>
     <string name="product_brand_label">Marca</string>
-    <string name="recipe_description_label">Descripción</string>
     <string name="msg_recipe_updated">Receta actualizada: %1$s</string>
     <string name="shopping_add_to_pantry">Añadir productos a la despensa</string>
     <string name="shopping_move_to_pantry">Mover a la despensa</string>
@@ -462,11 +445,8 @@
     <string name="ai_recipes_box">Recetas IA</string>
     <string name="planning_untitled_meal">Comida</string>
     <string name="msg_recipe_duplicate">La receta ya existe: %1$s</string>
-    <string name="house_spaces_reorder_hint">Arrastra el asa para reordenar</string>
-    <string name="house_space_drag_handle">Arrastrar para reordenar</string>
     <string name="action_undo">Deshacer</string>
     <string name="msg_item_deleted">%1$s eliminado</string>
-    <string name="msg_item_restored">Restaurado: %1$s</string>
     <string name="msg_permission_denied">Permiso denegado: no puedes eliminar este elemento.</string>
     <string name="recipe_add">Añadir receta</string>
     <string name="recipe_manual_entry">Entrada manual</string>
@@ -489,17 +469,24 @@
     <string name="recipe_import_save">Guardar</string>
     <string name="recipe_import_save_add_missing">Guardar y añadir a la lista de la compra</string>
     <string name="recipe_delete_title">¿Qué quieres eliminar?</string>
-    <string name="recipe_delete_message">¿Quieres eliminar también los %1$d ingredientes asociados de la lista de la compra?</string>
-    <string name="recipe_delete_no_shopping">No hay ingredientes asociados en la lista de la compra.</string>
     <string name="recipe_delete_with_shopping">Receta + Ingredientes (Lista)</string>
     <string name="recipe_delete_only">Solo receta</string>
     <string name="recipe_new">Nueva receta</string>
     <string name="drawer_sections">Secciones</string>
     <string name="drawer_open_sections">Abrir secciones</string>
-    <string name="drawer_search">Buscar</string>
-    <string name="drawer_cta_chef">Preguntar al Chef</string>
     <string name="fab_new_product">Nuevo producto</string>
     <string name="drawer_new_shopping">Añadir artículo</string>
     <string name="drawer_new_meal">Nueva comida</string>
     <string name="drawer_new_space">Nuevo espacio</string>
+    <string name="action_confirm">Confirmar</string>
+    <string name="barcode_example_hint">Ej. 8001120900016</string>
+    <string name="quantity_example_hint">Ej. 1</string>
+    <string name="suggestion_expired">Caducado</string>
+    <string name="settings_accent_teal">Verde azulado</string>
+    <string name="settings_accent_blue">Azul</string>
+    <string name="settings_accent_yellow">Amarillo</string>
+    <string name="settings_accent_orange">Naranja</string>
+    <string name="settings_accent_red">Rojo</string>
+    <string name="settings_accent_purple">Violeta</string>
+    <string name="settings_accent_black">Negro</string>
 </resources>

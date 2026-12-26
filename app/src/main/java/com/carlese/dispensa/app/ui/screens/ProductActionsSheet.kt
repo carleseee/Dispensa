@@ -190,7 +190,7 @@ fun ProductActionsSheet(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSpacePicker = false }) { Text(stringResource(R.string.update_cancel)) }
+                TextButton(onClick = { showSpacePicker = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -240,7 +240,7 @@ fun ProductActionsSheet(
             },
             confirmButton = {
                 TextButton(onClick = { showExpiryDialog = false }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -263,7 +263,7 @@ fun ProductActionsSheet(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.update_cancel)) }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }

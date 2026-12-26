@@ -53,7 +53,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -872,7 +871,7 @@ fun HouseTab(
             },
             dismissButton = {
                 TextButton(onClick = { showCreateHouseDialog = false }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -918,7 +917,7 @@ fun HouseTab(
             },
             dismissButton = {
                 TextButton(onClick = { showRenameDialog = false }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -998,7 +997,7 @@ fun HouseTab(
             },
             dismissButton = {
                 TextButton(onClick = { deletingSpace = null }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -1073,12 +1072,12 @@ fun HouseTab(
                         deleteHouseTarget = null
                     }
                 ) {
-                    Text("Elimina", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteHouseTarget = null }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -1160,12 +1159,12 @@ fun HouseTab(
                         contentColor = LocalOnDispensaAccent.current
                     )
                 ) {
-                    Text("Salva")
+                    Text(stringResource(R.string.action_save))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { renamingMember = null }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -1197,7 +1196,7 @@ fun HouseTab(
             },
             dismissButton = {
                 TextButton(onClick = { removingMember = null }) {
-                    Text(stringResource(R.string.update_cancel))
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )
@@ -1218,4 +1217,3 @@ private fun openUrl(context: Context, url: String) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
 }
-
