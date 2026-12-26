@@ -47,7 +47,7 @@ data class HeaderProfile(
 
 val LocalHeaderProfile = staticCompositionLocalOf<HeaderProfile?> { null }
 
-/** Square badge used in legacy headers. Kept for callers that still use it. */
+/** Square tonal badge used inside tab headers. */
 @Composable
 fun TabHeaderIcon(icon: ImageVector) {
     Surface(

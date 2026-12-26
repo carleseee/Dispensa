@@ -210,6 +210,9 @@ fun PlanningTab(
         "LUNCH" to stringResource(R.string.meal_lunch),
         "DINNER" to stringResource(R.string.meal_dinner)
     )
+    val exportPlanningSheetName = stringResource(R.string.nav_planning)
+    val exportShoppingSheetName = stringResource(R.string.nav_shopping)
+    val exportIngredientsHeader = stringResource(R.string.planning_export_ingredients)
 
     fun exportPlanning() {
         val days = (periodStart..periodEnd).toList()
@@ -231,12 +234,12 @@ fun PlanningTab(
             }
             planningRows.add(row)
         }
-        val shoppingRows = mutableListOf(listOf("Ingredienti"))
+        val shoppingRows = mutableListOf(listOf(exportIngredientsHeader))
         missingForPeriod.forEach { shoppingRows.add(listOf(it)) }
 
         val sheets = listOf(
             XlsxWriter.Sheet(
-                name = "Planning",
+                name = exportPlanningSheetName,
                 rows = planningRows,
                 headerRows = setOf(0),
                 headerColumns = setOf(0),
@@ -245,7 +248,7 @@ fun PlanningTab(
                 columnWidths = listOf(14.0) + List(days.size) { 24.0 }
             ),
             XlsxWriter.Sheet(
-                name = "Spesa",
+                name = exportShoppingSheetName,
                 rows = shoppingRows,
                 headerRows = setOf(0),
                 dataRowHeight = 22.0,

@@ -1,5 +1,6 @@
 package com.carlese.dispensa.app.data.recipeimport
 
+import androidx.annotation.StringRes
 import com.carlese.dispensa.app.data.AppLanguage
 import java.text.Normalizer
 import java.util.Locale
@@ -34,7 +35,10 @@ data class RecipeTranslation(
     val steps: List<String>
 )
 
-open class RecipeImportException(message: String) : Exception(message)
+open class RecipeImportException(
+    @StringRes val messageRes: Int? = null,
+    val formatArgs: List<Any> = emptyList()
+) : Exception()
 
 fun normalizedLanguage(raw: String?): String {
     val value = raw?.trim()?.lowercase(Locale.ROOT).orEmpty()

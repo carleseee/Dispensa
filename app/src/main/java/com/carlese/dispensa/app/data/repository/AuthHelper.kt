@@ -8,7 +8,9 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.AppearanceRepository
+import com.carlese.dispensa.app.util.localizedString
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -113,12 +115,12 @@ fun onGoogleSignInClicked(
 ) {
     val clientId = googleWebClientId(context)
     if (clientId == null) {
-        onAuthError("Configurazione Google Sign-In mancante: abilita Google in Firebase Authentication.")
+        onAuthError(context.localizedString(R.string.auth_error_missing_config))
         return
     }
     val activity = context as? Activity
     if (activity == null) {
-        onAuthError("Contesto Activity non valido per l'accesso.")
+        onAuthError(context.localizedString(R.string.auth_error_invalid_activity))
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -135,14 +137,14 @@ fun onGoogleSignInClicked(
                 ).await()
                 onAuthSuccess()
             } else {
-                onAuthError("Tipo di credenziale non supportato.")
+                onAuthError(context.localizedString(R.string.auth_error_unsupported_credential))
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Accesso con Google non riuscito.")
+            onAuthError(e.localizedMessage ?: context.localizedString(R.string.auth_error_google_failed))
         }
     }
 }
@@ -185,7 +187,7 @@ fun signInAsGuest(
         GuestSession.start(context)
         onSuccess()
     }.onFailure { error ->
-        onError(error.localizedMessage ?: "Impossibile avviare la modalità ospite.")
+        onError(error.localizedMessage ?: context.localizedString(R.string.auth_error_guest_failed))
     }
 }
 

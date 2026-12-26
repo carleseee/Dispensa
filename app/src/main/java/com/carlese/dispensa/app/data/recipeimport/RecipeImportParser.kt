@@ -1,6 +1,7 @@
 package com.carlese.dispensa.app.data.recipeimport
 
 import android.net.Uri
+import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.AppLanguage
 import org.json.JSONArray
 import org.json.JSONObject
@@ -39,7 +40,7 @@ object RecipeImportParser {
         }.toList()
 
         val recipeNode = candidates.firstNotNullOfOrNull { findRecipeNode(it) }
-            ?: throw RecipeImportException("Nessun dato ricetta trovato nella pagina.")
+            ?: throw RecipeImportException(R.string.recipe_import_error_no_data)
 
         val title = cleanText(recipeNode.optString("name")).take(120)
         val ingredients = readStringList(recipeNode.opt("recipeIngredient"))
@@ -48,7 +49,7 @@ object RecipeImportParser {
             .distinctBy { normalizeForMatch(it) }
             .take(40)
         if (title.isBlank() || ingredients.isEmpty()) {
-            throw RecipeImportException("La pagina non contiene ingredienti leggibili.")
+            throw RecipeImportException(R.string.recipe_import_error_no_ingredients)
         }
 
         val steps = readInstructions(recipeNode.opt("recipeInstructions"))

@@ -1,5 +1,7 @@
 package com.carlese.dispensa.app.data.recipeimport
 
+import com.carlese.dispensa.app.BuildConfig
+import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,7 +25,7 @@ class RecipeUrlImporter {
     suspend fun importRecipe(url: String, appLanguage: AppLanguage): ImportedRecipe =
         withContext(Dispatchers.IO) {
             val normalized = normalizeUrl(url)
-                ?: throw RecipeImportException("Link non valido.")
+                ?: throw RecipeImportException(R.string.recipe_import_error_invalid_link)
             val html = fetchWithFallback(normalized)
             RecipeImportParser.parse(html, normalized, appLanguage)
         }
@@ -75,7 +77,7 @@ class RecipeUrlImporter {
             .header(
                 "User-Agent",
                 "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 " +
-                    "(KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36 Dispensa/1.1"
+                    "(KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36 Dispensa/${BuildConfig.VERSION_NAME}"
             )
             .header("Accept", "text/html,application/xhtml+xml")
             .header("Accept-Language", "it-IT,it;q=0.9,en;q=0.7")
@@ -84,16 +86,19 @@ class RecipeUrlImporter {
         client.newCall(request).execute().use { response ->
             val finalUrl = response.request.url.toString()
             if (SharedRecipeLink.sanitize(finalUrl) == null) {
-                throw RecipeImportException("Il link è stato reindirizzato a un indirizzo non valido.")
+                throw RecipeImportException(R.string.recipe_import_error_invalid_redirect)
             }
             if (!response.isSuccessful) {
+                if (response.code in setOf(401, 402, 403)) {
+                    throw RecipeImportHttpException(
+                        response.code,
+                        R.string.recipe_import_error_blocked
+                    )
+                }
                 throw RecipeImportHttpException(
                     response.code,
-                    if (response.code in setOf(401, 402, 403)) {
-                        "Il sito ha bloccato il download. Prova a incollare il testo della ricetta."
-                    } else {
-                        "Impossibile scaricare la pagina (HTTP ${response.code})."
-                    }
+                    R.string.recipe_import_error_http,
+                    response.code
                 )
             }
             val body = response.body
@@ -103,7 +108,7 @@ class RecipeUrlImporter {
             val isHtml = mime == "text" && (subtype == "html" || subtype == "xml") ||
                 mime == "application" && (subtype == "xhtml+xml" || subtype == "xml")
             if (!isHtml) {
-                throw RecipeImportException("Il link non punta a una pagina web.")
+                throw RecipeImportException(R.string.recipe_import_error_not_web)
             }
             val charset = runCatching { contentType?.charset() }.getOrNull() ?: Charsets.UTF_8
             val stream = body.byteStream()
@@ -115,7 +120,7 @@ class RecipeUrlImporter {
                 if (read < 0) break
                 total += read
                 if (total > MAX_BYTES) {
-                    throw RecipeImportException("La pagina è troppo grande da analizzare.")
+                    throw RecipeImportException(R.string.recipe_import_error_too_large)
                 }
                 out.write(buffer, 0, read)
             }
@@ -125,8 +130,9 @@ class RecipeUrlImporter {
 
     private class RecipeImportHttpException(
         val code: Int,
-        message: String
-    ) : RecipeImportException(message)
+        messageRes: Int,
+        vararg formatArgs: Any
+    ) : RecipeImportException(messageRes, formatArgs.toList())
 
     private companion object {
         const val MAX_BYTES = 3 * 1024 * 1024

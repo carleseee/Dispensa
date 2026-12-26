@@ -51,6 +51,7 @@ class ExpiryAlertWorker(
         val repository = DispensaRepository(
             db = db,
             security = security,
+            context = applicationContext,
             guestUid = guestUid
         )
         val snapshot = repository.loadActiveHouseItemsForAlerts().getOrNull()

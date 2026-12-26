@@ -20,6 +20,7 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.carlese.dispensa.app.MainActivity
 import com.carlese.dispensa.app.R
+import com.carlese.dispensa.app.util.localizedString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -308,10 +309,12 @@ object AppUpdateManager {
         return true
     }
 
-    private fun openTrustedConnection(initialUrl: String): HttpURLConnection {
+    private fun openTrustedConnection(initialUrl: String, context: Context): HttpURLConnection {
         var currentUrl = initialUrl
         repeat(MAX_REDIRECTS) {
-            require(isTrustedGithubHttpsUrl(currentUrl)) { "Untrusted update URL" }
+            require(isTrustedGithubHttpsUrl(currentUrl)) {
+                context.localizedString(R.string.error_untrusted_update_url)
+            }
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
                 connectTimeout = 15_000
@@ -322,13 +325,15 @@ object AppUpdateManager {
             if (code in listOf(301, 302, 303, 307, 308)) {
                 val next = conn.getHeaderField("Location")
                 conn.disconnect()
-                require(!next.isNullOrBlank() && isTrustedGithubHttpsUrl(next)) { "Untrusted redirect URL" }
+                require(!next.isNullOrBlank() && isTrustedGithubHttpsUrl(next)) {
+                    context.localizedString(R.string.error_untrusted_redirect_url)
+                }
                 currentUrl = next
             } else {
                 return conn
             }
         }
-        error("Too many redirects")
+        error(context.localizedString(R.string.error_too_many_redirects))
     }
 
     suspend fun downloadApk(
@@ -337,21 +342,23 @@ object AppUpdateManager {
         saveToDownloads: Boolean,
         onProgress: (Int) -> Unit
     ): DownloadedApk = withContext(Dispatchers.IO) {
-        val url = release.apkUrl ?: error("Missing APK URL")
+        val url = release.apkUrl ?: error(context.localizedString(R.string.error_missing_apk_url))
         val safeVersion = release.versionName.replace(Regex("[^A-Za-z0-9._-]"), "").ifBlank { "update" }
         val fileName = "Dispensa-v$safeVersion.apk"
 
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
         val tempFile = File(updatesDir, "${UUID.randomUUID()}-$fileName")
         require(tempFile.canonicalPath.startsWith(updatesDir.canonicalPath + File.separator)) {
-            "Invalid destination path"
+            context.localizedString(R.string.error_invalid_destination)
         }
         if (tempFile.exists()) tempFile.delete()
 
-        val conn = openTrustedConnection(url)
+        val conn = openTrustedConnection(url, context)
         try {
             val code = conn.responseCode
-            require(code in 200..299) { "Download failed (HTTP $code)" }
+            require(code in 200..299) {
+                context.localizedString(R.string.error_update_http, code)
+            }
             val total = conn.contentLengthLong.takeIf { it > 0L } ?: release.assetSizeBytes
 
             BufferedInputStream(conn.inputStream).use { input ->
@@ -383,12 +390,14 @@ object AppUpdateManager {
         }
 
         // Verify valid ZIP/APK magic bytes ("PK")
-        require(tempFile.length() > 1024L) { "Downloaded APK is invalid" }
+        require(tempFile.length() > 1024L) {
+            context.localizedString(R.string.error_invalid_apk)
+        }
         val header = ByteArray(2)
         FileInputStream(tempFile).use { it.read(header) }
         require(header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()) {
             tempFile.delete()
-            "Invalid APK signature"
+            context.localizedString(R.string.error_invalid_apk_signature)
         }
 
         withContext(Dispatchers.Main) { onProgress(100) }
@@ -403,16 +412,18 @@ object AppUpdateManager {
                 }
                 val resolver = context.contentResolver
                 val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: error("Could not create APK in Downloads")
+                    ?: error(context.localizedString(R.string.error_create_download_file))
                 try {
                     val copiedBytes = resolver.openOutputStream(uri)?.use { out ->
                         FileInputStream(tempFile).use { input -> input.copyTo(out) }
-                    } ?: error("Could not write APK to Downloads")
-                    require(copiedBytes == tempFile.length()) { "APK was not fully saved to Downloads" }
+                    } ?: error(context.localizedString(R.string.error_write_download_file))
+                    require(copiedBytes == tempFile.length()) {
+                        context.localizedString(R.string.error_incomplete_download_save)
+                    }
                     values.clear()
                     values.put(MediaStore.Downloads.IS_PENDING, 0)
                     check(resolver.update(uri, values, null, null) > 0) {
-                        "Could not finish saving APK to Downloads"
+                        context.localizedString(R.string.error_finish_download_save)
                     }
                 } catch (t: Throwable) {
                     resolver.delete(uri, null, null)

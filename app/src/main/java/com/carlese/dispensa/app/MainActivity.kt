@@ -337,6 +337,7 @@ fun DispensaMainShell(
                     repository = DispensaRepository(
                         db = db,
                         security = security,
+                        context = context.applicationContext,
                         guestUid = guestUid
                     ),
                     appContext = context.applicationContext,

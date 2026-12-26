@@ -32,6 +32,7 @@ import com.carlese.dispensa.app.data.repository.RecipeAiRepository
 import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
 import com.carlese.dispensa.app.util.Units
+import com.carlese.dispensa.app.util.localizedString
 import com.carlese.dispensa.app.util.withCapitalInitial
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -199,11 +200,12 @@ class DispensaViewModel(
                 throw e
             } catch (e: RecipeImportException) {
                 _recipeImportState.value = RecipeImportUiState.Error(
-                    e.localizedMessage ?: "Impossibile leggere la ricetta."
+                    e.messageRes?.let { msg(it, *e.formatArgs.toTypedArray()) }
+                        ?: msg(R.string.recipe_import_error_read)
                 )
             } catch (e: Exception) {
                 _recipeImportState.value = RecipeImportUiState.Error(
-                    e.localizedMessage ?: "Impossibile importare la ricetta."
+                    e.localizedMessage ?: msg(R.string.recipe_import_error_generic)
                 )
             }
         }
@@ -218,7 +220,7 @@ class DispensaViewModel(
     private val _hiddenSpaceIds = MutableStateFlow<Set<String>>(emptySet())
 
     private fun msg(id: Int, vararg args: Any): String =
-        appContext?.getString(id, *args).orEmpty()
+        appContext?.localizedString(id, *args).orEmpty()
 
     private fun deleteErrorMessage(error: Throwable, fallback: Int): String {
         val permissionDenied = generateSequence(error) { it.cause }
@@ -387,7 +389,7 @@ class DispensaViewModel(
                     if (keyError != null) {
                         msg(R.string.msg_house_key_unavailable)
                     } else {
-                        rootError.localizedMessage ?: "Errore nel caricamento dei dati."
+                        rootError.localizedMessage ?: msg(R.string.msg_error_load_data)
                     }
                 )
             )
@@ -1218,11 +1220,11 @@ class DispensaViewModel(
             }.onFailure { error ->
                 val message = when {
                     error is com.google.firebase.ai.type.APINotConfiguredException ->
-                        "Ricette AI non ancora configurate: abilita Firebase AI Logic e il provider Gemini nel progetto Firebase."
+                        msg(R.string.ai_error_not_configured)
                     error is com.google.firebase.ai.type.ServerException &&
                         error.localizedMessage?.contains("billing", ignoreCase = true) == true ->
-                        "La generazione AI richiede l'attivazione del piano Blaze (billing) sul progetto Firebase. Abilita la fatturazione e riprova."
-                    else -> error.localizedMessage ?: "Impossibile generare ricette al momento."
+                        msg(R.string.ai_error_billing_required)
+                    else -> error.localizedMessage ?: msg(R.string.ai_error_generate_failed)
                 }
                 _aiRecipesState.value = AiRecipesUiState.Error(message)
             }

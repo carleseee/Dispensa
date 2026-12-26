@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.AppLanguage
 import com.carlese.dispensa.app.data.AppearanceRepository
 import com.carlese.dispensa.app.data.model.ExpirationStatus
@@ -14,6 +15,7 @@ import com.carlese.dispensa.app.data.recipeimport.RecipeTranslation
 import com.google.firebase.Firebase
 import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
+import com.carlese.dispensa.app.util.localizedString
 import com.google.firebase.auth.auth
 import java.security.MessageDigest
 import java.util.Locale
@@ -33,13 +35,13 @@ import kotlin.coroutines.cancellation.CancellationException
 private const val TAG = "RecipeAiRepository"
 
 class RecipeAiRepository(
-    private val context: Context? = null
+    private val context: Context
 ) {
 
-    private val androidPackage: String? = context?.packageName
+    private val androidPackage: String? = context.packageName
 
     private val androidCertSha1: String? by lazy {
-        val ctx = context ?: return@lazy null
+        val ctx = context
         runCatching {
             val pm = ctx.packageManager
             val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -79,8 +81,8 @@ class RecipeAiRepository(
         if (cachedApiKeyUid == user.uid) {
             cachedApiKey?.let { return it }
         }
-        val localCache = context?.getSharedPreferences("dispensa_gemini_cache", Context.MODE_PRIVATE)
-        localCache?.getString("key_${user.uid}", null)
+        val localCache = context.getSharedPreferences("dispensa_gemini_cache", Context.MODE_PRIVATE)
+        localCache.getString("key_${user.uid}", null)
             ?.takeIf { it.isNotBlank() }
             ?.let { return it }
         val key = try {
@@ -90,7 +92,7 @@ class RecipeAiRepository(
             null
         }
         if (key != null) {
-            localCache?.edit()?.putString("key_${user.uid}", key)?.apply()
+            localCache.edit().putString("key_${user.uid}", key).apply()
         }
         cachedApiKeyUid = user.uid
         cachedApiKey = key
@@ -246,8 +248,7 @@ class RecipeAiRepository(
     }
 
     private fun appLanguage(): AppLanguage =
-        context?.let { AppearanceRepository.getInstance(it).settings.value.language }
-            ?: AppLanguage.IT
+        AppearanceRepository.getInstance(context).settings.value.language
 
     private fun promptLanguageName(language: AppLanguage): String = when (language) {
         AppLanguage.IT -> "Italian"
@@ -261,13 +262,13 @@ class RecipeAiRepository(
         AppLanguage.PL -> "Polish"
     }
 
-    private fun mealFilterPrompt(mealFilter: String): String = when (mealFilter.trim()) {
-        "Tutto" -> "any meal"
-        "Colazione" -> "breakfast"
-        "Pranzo" -> "lunch"
-        "Cena" -> "dinner"
-        "Spuntino" -> "snack"
-        "Dolce" -> "dessert"
+    private fun mealFilterPrompt(mealFilter: String): String = when (mealFilter.trim().uppercase(Locale.ROOT)) {
+        "ALL", "TUTTO" -> "any meal"
+        "BREAKFAST", "COLAZIONE" -> "breakfast"
+        "LUNCH", "PRANZO" -> "lunch"
+        "DINNER", "CENA" -> "dinner"
+        "SNACK", "SPUNTINO" -> "snack"
+        "DESSERT", "DOLCE" -> "dessert"
         else -> mealFilter.trim()
     }
 
@@ -351,7 +352,7 @@ class RecipeAiRepository(
                         ?.optJSONObject(0)
                         ?.optString("text")
                     if (!text.isNullOrBlank()) return@withContext text
-                    lastError = "Il modello Gemini non ha restituito risultati."
+                    lastError = context.localizedString(R.string.ai_error_empty_response)
                     continue
                 }
                 val apiMessage = runCatching {
@@ -360,21 +361,21 @@ class RecipeAiRepository(
                         ?.optString("message")
                 }.getOrNull()
                 if (response.code == 404) {
-                    lastError = apiMessage ?: "Modello Gemini non disponibile."
+                    lastError = apiMessage ?: context.localizedString(R.string.ai_error_model_unavailable)
                     continue
                 }
                 if (response.code == 429 || response.code == 503) {
-                    lastError = apiMessage ?: "Gemini è molto richiesto in questo momento."
+                    lastError = apiMessage ?: context.localizedString(R.string.ai_error_overloaded)
                     continue
                 }
                 val friendly = when (response.code) {
-                    400, 403 -> "Ricette AI non autorizzate. Accedi con Google e riprova."
-                    else -> apiMessage ?: "Errore Gemini (${response.code})."
+                    400, 403 -> context.localizedString(R.string.ai_error_unauthorized)
+                    else -> apiMessage ?: context.localizedString(R.string.ai_error_gemini_code, response.code)
                 }
                 throw IllegalStateException(friendly)
             }
         }
-        throw IllegalStateException(lastError ?: "Gemini non è disponibile al momento.")
+        throw IllegalStateException(lastError ?: context.localizedString(R.string.ai_error_unavailable))
     }
 
     private fun geminiResponseSchema(
@@ -469,7 +470,7 @@ class RecipeAiRepository(
     ): Result<List<GeneratedRecipeSuggestion>> {
         if (items.isEmpty()) {
             return Result.failure(
-                IllegalStateException("Aggiungi prima qualche prodotto in Dispensa per generare ricette.")
+                IllegalStateException(context.localizedString(R.string.ai_error_no_products))
             )
         }
         return try {
@@ -482,7 +483,7 @@ class RecipeAiRepository(
             val regularLines = mutableListOf<String>()
 
             for (item in items) {
-                val spaceName = spaceMap[item.spaceId]?.name ?: "Casa"
+                val spaceName = spaceMap[item.spaceId]?.name ?: "Home"
                 val qtyStr = if (item.quantity % 1.0 == 0.0) {
                     item.quantity.toInt().toString()
                 } else {
@@ -502,7 +503,7 @@ class RecipeAiRepository(
 
             if (expiringLines.isEmpty() && regularLines.isEmpty()) {
                 return Result.failure(
-                    IllegalStateException("Tutti i prodotti presenti risultano scaduti. Aggiorna la dispensa.")
+                    IllegalStateException(context.localizedString(R.string.ai_error_all_expired))
                 )
             }
 
@@ -536,7 +537,7 @@ class RecipeAiRepository(
             if (apiKey.isNullOrBlank()) {
                 return Result.failure(
                     IllegalStateException(
-                        "Aggiungi la tua chiave Gemini gratuita in Opzioni → Ricette. Ogni account Google usa la propria chiave."
+                        context.localizedString(R.string.ai_error_missing_key)
                     )
                 )
             }
@@ -555,7 +556,7 @@ class RecipeAiRepository(
                     val stepsArr = obj.optJSONArray("steps")
                     add(
                         GeneratedRecipeSuggestion(
-                            title = obj.optString("title", if (language == AppLanguage.IT) "Ricetta #${i + 1}" else "Recipe #${i + 1}"),
+                            title = obj.optString("title", context.localizedString(R.string.ai_recipe_fallback_title, i + 1)),
                             description = obj.optString("description", ""),
                             prepTimeMinutes = obj.optInt("prepTimeMinutes", 20).coerceIn(1, 600),
                             servings = obj.optInt("servings", 2).coerceIn(1, 30),
@@ -589,13 +590,13 @@ class RecipeAiRepository(
             val parsed = parsedRaw.map { IngredientMatcher.correctRecipe(it, items) }
 
             if (parsed.isEmpty()) {
-                Result.failure(IllegalStateException("Nessuna ricetta generata. Riprova."))
+                Result.failure(IllegalStateException(context.localizedString(R.string.ai_error_no_recipes)))
             } else {
                 Result.success(parsed)
             }
         } catch (e: TimeoutCancellationException) {
             Log.e(TAG, "Recipe generation timed out", e)
-            Result.failure(IllegalStateException("La generazione delle ricette ha impiegato troppo tempo. Riprova."))
+            Result.failure(IllegalStateException(context.localizedString(R.string.ai_error_timeout)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

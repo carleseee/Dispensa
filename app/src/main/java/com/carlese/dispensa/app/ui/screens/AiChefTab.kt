@@ -169,7 +169,7 @@ fun AiChefTab(
     onUpdateSavedRecipe: (SavedRecipe, String, List<String>, List<String>, Int, Int, String, String) -> Unit,
     onCreateRecipe: (String, List<String>, List<String>, Int, Int, String, String) -> Unit
 ) {
-    var mealFilter by remember { mutableStateOf("Tutto") }
+    var mealFilter by remember { mutableStateOf("ALL") }
     var antiWasteOnly by remember { mutableStateOf(true) }
     var customPreference by remember { mutableStateOf("") }
     var preferenceFocused by remember { mutableStateOf(false) }
@@ -201,7 +201,7 @@ fun AiChefTab(
     val context = LocalContext.current
     val recipeUnavailableMessage = stringResource(R.string.msg_recipe_unavailable)
 
-    val mealOptions = listOf("Tutto", "Colazione", "Pranzo", "Cena", "Spuntino", "Dolce")
+    val mealOptions = listOf("ALL", "BREAKFAST", "LUNCH", "DINNER", "SNACK", "DESSERT")
 
     LaunchedEffect(aiState) {
         if (aiState !is AiRecipesUiState.Idle) aiSectionExpanded = true
@@ -1924,12 +1924,12 @@ private fun RecipeDetailSheet(
 
 @Composable
 private fun mealOptionLabel(meal: String): String = when (meal) {
-    "Tutto" -> stringResource(R.string.meal_all)
-    "Colazione" -> stringResource(R.string.meal_breakfast)
-    "Pranzo" -> stringResource(R.string.meal_lunch)
-    "Cena" -> stringResource(R.string.meal_dinner)
-    "Spuntino" -> stringResource(R.string.meal_snack)
-    "Dolce" -> stringResource(R.string.meal_dessert)
+    "ALL" -> stringResource(R.string.meal_all)
+    "BREAKFAST" -> stringResource(R.string.meal_breakfast)
+    "LUNCH" -> stringResource(R.string.meal_lunch)
+    "DINNER" -> stringResource(R.string.meal_dinner)
+    "SNACK" -> stringResource(R.string.meal_snack)
+    "DESSERT" -> stringResource(R.string.meal_dessert)
     else -> meal
 }
 

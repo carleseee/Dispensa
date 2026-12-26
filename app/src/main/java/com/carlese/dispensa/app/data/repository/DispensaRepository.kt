@@ -1,5 +1,8 @@
 package com.carlese.dispensa.app.data.repository
 
+import android.content.Context
+import androidx.annotation.StringRes
+import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.firebase.OperationType
 import com.carlese.dispensa.app.data.firebase.handleFirestoreError
 import com.carlese.dispensa.app.data.model.GeneratedRecipeSuggestion
@@ -18,6 +21,7 @@ import com.carlese.dispensa.app.data.security.decryptContent
 import com.carlese.dispensa.app.data.security.decryptName
 import com.carlese.dispensa.app.util.IngredientLineParser
 import com.carlese.dispensa.app.util.Units
+import com.carlese.dispensa.app.util.localizedString
 import com.carlese.dispensa.app.util.shoppingItemOrder
 import com.carlese.dispensa.app.util.withCapitalInitial
 import com.google.firebase.Firebase
@@ -52,9 +56,13 @@ data class ExpiryAlertSnapshot(
 class DispensaRepository(
     private val db: FirebaseFirestore,
     private val security: HouseSecurity,
+    private val context: Context,
     private val auth: FirebaseAuth = Firebase.auth,
     private val guestUid: String? = null
 ) {
+
+    private fun msg(@StringRes id: Int, vararg args: Any): String =
+        context.localizedString(id, *args)
 
     private fun currentUid(): String? =
         auth.currentUser?.takeIf { !it.isAnonymous }?.uid ?: guestUid
@@ -85,7 +93,7 @@ class DispensaRepository(
         if (!uid.isNullOrBlank()) return uid
         return withTimeoutOrNull(10_000L) {
             auth.authStateFlow().filterNotNull().first().uid
-        } ?: throw IllegalStateException("Devi accedere con Google per usare Dispensa.")
+        } ?: throw IllegalStateException(msg(R.string.error_google_sign_in_required))
     }
 
     /**
@@ -183,7 +191,7 @@ class DispensaRepository(
 
     suspend fun ensureUserAndDefaultHouse(displayName: String): Result<String> {
         val uid = currentUid()
-            ?: return Result.failure(IllegalStateException("Utente non autenticato."))
+            ?: return Result.failure(IllegalStateException(msg(R.string.error_not_authenticated)))
         if (guestUid != null) {
             return Result.success(GuestStore.HOUSE_ID)
         }
@@ -368,7 +376,7 @@ class DispensaRepository(
 
     suspend fun createNewHouse(houseName: String, displayName: String): Result<String> {
         if (guestUid != null) {
-            return Result.failure(IllegalStateException("Non disponibile in modalità ospite."))
+            return Result.failure(IllegalStateException(msg(R.string.error_guest_unavailable)))
         }
         return try {
             val uid = requireUserId()
@@ -390,7 +398,7 @@ class DispensaRepository(
 
     suspend fun setActiveHouse(houseId: String): Result<Unit> {
         if (guestUid != null) return Result.success(Unit)
-        val uid = currentUid() ?: return Result.failure(IllegalStateException("Non autenticato"))
+        val uid = currentUid() ?: return Result.failure(IllegalStateException(msg(R.string.error_not_authenticated)))
         return try {
             require(houseId.isNotBlank())
             db.collection("users").document(uid).update(
@@ -416,7 +424,7 @@ class DispensaRepository(
         return try {
             requireUserId()
             val cleanName = newName.trim().take(60)
-            require(cleanName.isNotEmpty()) { "Il nome della casa non può essere vuoto." }
+            require(cleanName.isNotEmpty()) { msg(R.string.error_house_name_required) }
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
             val encrypted = ContentCrypto.encrypt(key, mapOf("name" to cleanName))
             val batch = db.batch()
@@ -451,7 +459,7 @@ class DispensaRepository(
 
     suspend fun deleteHouse(houseId: String): Result<Unit> {
         if (guestUid != null) {
-            return Result.failure(IllegalStateException("La casa locale non può essere eliminata."))
+            return Result.failure(IllegalStateException(msg(R.string.error_local_house_delete)))
         }
         val path = "houses/$houseId"
         return try {
@@ -495,7 +503,7 @@ class DispensaRepository(
     suspend fun joinHouseByInviteCode(rawCode: String, displayName: String): Result<String> {
         if (guestUid != null) {
             return Result.failure(
-                IllegalStateException("La condivisione non è disponibile in modalità ospite.")
+                IllegalStateException(msg(R.string.error_guest_share_unavailable))
             )
         }
         val code = rawCode.trim().uppercase()
@@ -503,14 +511,14 @@ class DispensaRepository(
             val uid = requireUserId()
             runCatching { security.publishDeviceKey() }
             require(code.length in 6..16 && code.all { it.isLetterOrDigit() }) {
-                "Codice invito non valido."
+                msg(R.string.msg_invalid_invite)
             }
             val inviteSnap = db.collection("houseInvites").document(code).get().await()
             if (!inviteSnap.exists()) {
-                return Result.failure(IllegalArgumentException("Nessuna casa trovata con il codice $code."))
+                return Result.failure(IllegalArgumentException(msg(R.string.error_house_code_not_found, code)))
             }
             val houseId = inviteSnap.getString("houseId")
-                ?: return Result.failure(IllegalStateException("Codice invito corrotto."))
+                ?: return Result.failure(IllegalStateException(msg(R.string.error_invite_corrupt)))
 
             val houseRef = db.collection("houses").document(houseId)
             // Check if already a member
@@ -718,9 +726,9 @@ class DispensaRepository(
         val path = "houses/$houseId/members/$memberUserId"
         return try {
             val uid = requireUserId()
-            require(uid == memberUserId) { "Puoi modificare solo il tuo nome." }
+            require(uid == memberUserId) { msg(R.string.error_can_only_edit_own_name) }
             val cleanName = displayName.trim().take(80)
-            require(cleanName.isNotEmpty()) { "Inserisci un nome." }
+            require(cleanName.isNotEmpty()) { msg(R.string.error_name_required) }
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
             val photoUrl = currentPhotoUrl()
             db.collection("houses").document(houseId).collection("members").document(memberUserId)
@@ -1068,7 +1076,7 @@ class DispensaRepository(
             val uid = requireUserId()
             val cleanName = name.trim().take(40)
             val cleanDescription = description.trim().take(60)
-            require(cleanName.isNotEmpty()) { "Inserisci un nome per lo spazio." }
+            require(cleanName.isNotEmpty()) { msg(R.string.error_space_name_required) }
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
             val validMembers = (memberUids + uid).distinct().take(20)
             val docRef = db.collection("houses").document(houseId).collection("spaces").document()
@@ -1110,7 +1118,7 @@ class DispensaRepository(
             requireUserId()
             val cleanName = name.trim().take(40)
             val cleanDescription = description.trim().take(60)
-            require(cleanName.isNotEmpty()) { "Inserisci un nome per lo spazio." }
+            require(cleanName.isNotEmpty()) { msg(R.string.error_space_name_required) }
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
             db.collection("houses").document(houseId).collection("spaces").document(spaceId)
                 .update(
@@ -1187,7 +1195,7 @@ class DispensaRepository(
             }
             val batch = db.batch()
             if (itemsToMove.isNotEmpty()) {
-                require(targetSpaceId.isNotBlank()) { "Non c'è uno spazio di destinazione." }
+                require(targetSpaceId.isNotBlank()) { msg(R.string.error_space_target_required) }
                 itemsToMove.forEach { doc ->
                     batch.update(
                         doc.reference,
@@ -1227,7 +1235,7 @@ class DispensaRepository(
         return try {
             val uid = requireUserId()
             val cleanName = IngredientLineParser.capitalizeName(item.name).take(80)
-            require(cleanName.isNotEmpty()) { "Il nome del prodotto è obbligatorio." }
+            require(cleanName.isNotEmpty()) { msg(R.string.error_product_name_required) }
             val qty = item.quantity.coerceIn(0.1, 10000.0)
             val pkg = item.packageSize.coerceIn(0.1, 10000.0)
             val minQty = item.minQuantity.coerceIn(0.0, 10000.0)
@@ -1693,7 +1701,7 @@ class DispensaRepository(
         return try {
             val uid = requireUserId()
             val cleanName = IngredientLineParser.capitalizeName(name).take(80)
-            require(cleanName.isNotEmpty()) { "Inserisci il nome del prodotto da comprare." }
+            require(cleanName.isNotEmpty()) { msg(R.string.error_shopping_name_required) }
             val validMembers = (memberUids + uid).distinct().take(20)
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
             val docRef = db.collection("houses").document(houseId)
@@ -1746,7 +1754,7 @@ class DispensaRepository(
     ): Result<Unit> {
         if (guestUid != null) {
             val current = GuestStore.shopping.value.firstOrNull { it.id == itemId }
-                ?: return Result.failure(IllegalStateException("Prodotto non trovato."))
+                ?: return Result.failure(IllegalStateException(msg(R.string.error_product_not_found)))
             GuestStore.updateShopping(
                 current.copy(
                     name = name,
@@ -1763,7 +1771,7 @@ class DispensaRepository(
         return try {
             requireUserId()
             val cleanName = IngredientLineParser.capitalizeName(name).take(80)
-            require(cleanName.isNotEmpty()) { "Inserisci il nome del prodotto." }
+            require(cleanName.isNotEmpty()) { msg(R.string.error_product_name_required) }
             val key = security.awaitHouseKey(houseId, timeoutMs = 15_000L)
             val docRef = db.collection("houses").document(houseId)
                 .collection("shoppingItems").document(itemId)
