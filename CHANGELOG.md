@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0 - 2026-12-28
+
+Swipe and FAB polish release.
+
+### Highlights
+
+- **Contextual FAB during swipe**: the FAB now switches to the nearest section as soon as the swipe passes halfway, instead of waiting for the pager to settle.
+- **Immediate consistency**: tapping the FAB right after a swipe always belongs to the section you are moving toward.
+- Version **1.9.0** (`versionCode 11`), same package and signature as 1.8.0.
+
 ## 1.8.0 - 2026-12-15
 
 Drag-and-drop reordering release: arrange the shopping list, household spaces and list chips to match your supermarket route.

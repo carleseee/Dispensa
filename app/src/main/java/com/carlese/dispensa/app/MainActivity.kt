@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -78,6 +79,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -138,6 +140,7 @@ import com.carlese.dispensa.app.ui.theme.AppThemeMode
 import com.carlese.dispensa.app.ui.theme.DispensaTheme
 import com.carlese.dispensa.app.ui.viewmodel.BarcodeLookupUiState
 import com.carlese.dispensa.app.ui.viewmodel.DispensaViewModel
+import kotlin.math.roundToInt
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.ui.viewmodel.PendingUndo
 import com.carlese.dispensa.app.ui.viewmodel.RecipeImportUiState
@@ -570,6 +573,21 @@ fun DispensaMainShell(
 
     val dashboardData = (dashboardState as? UiState.Success)?.data
     val shoppingBadgeCount = dashboardData?.shoppingItems?.count { !it.checked } ?: 0
+    val pages = DispensaTabDestination.entries
+    val pagerState = rememberPagerState(
+        initialPage = currentTab.ordinal,
+        pageCount = { pages.size }
+    )
+    // Switch the FAB as soon as the nearest page changes instead of waiting for the pager to settle.
+    val nearestTab by remember(pagerState) {
+        derivedStateOf {
+            val nearest = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                .roundToInt()
+                .coerceIn(0, pages.lastIndex)
+            pages[nearest]
+        }
+    }
+    val fabTab = if (dashboardState is UiState.Success) nearestTab else currentTab
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var shoppingAddRequest by remember { mutableStateOf(0) }
@@ -625,7 +643,7 @@ fun DispensaMainShell(
                     floatingActionButton = {
                         val hasActiveHouse = dashboardData?.activeHouse != null
                         AnimatedContent(
-                            targetState = currentTab,
+                            targetState = fabTab,
                             transitionSpec = {
                                 (fadeIn(tween(180)) togetherWith fadeOut(tween(120)))
                                     .using(SizeTransform(clip = false))
@@ -854,6 +872,7 @@ fun DispensaMainShell(
                             is UiState.Success -> {
                                 MainTabContent(
                                     currentTab = currentTab,
+                                    pagerState = pagerState,
                                     onTabSelected = { currentTab = it },
                                     data = state.data,
                                     currentUserId = currentUserId,
@@ -1034,6 +1053,7 @@ fun DispensaMainShell(
 @Composable
 private fun MainTabContent(
     currentTab: DispensaTabDestination,
+    pagerState: PagerState,
     onTabSelected: (DispensaTabDestination) -> Unit,
     data: HouseDashboardData,
     currentUserId: String,
@@ -1084,10 +1104,6 @@ private fun MainTabContent(
         }
     }
     val pages = DispensaTabDestination.entries
-    val pagerState = rememberPagerState(
-        initialPage = currentTab.ordinal,
-        pageCount = { pages.size }
-    )
 
     LaunchedEffect(currentTab) {
         if (pagerState.currentPage != currentTab.ordinal) {
