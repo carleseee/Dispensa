@@ -274,7 +274,7 @@
     <string name="planning_ingredients_to_buy">買う食材 %1$d 個</string>
     <string name="planning_ai_title">何を作るか迷っていますか？</string>
     <string name="planning_ai_subtitle">家にある食材でレシピを生成しましょう。</string>
-    <string name="planning_export_excel">Excelにエクスポート</string>
+    <string name="planning_export_title">プランをエクスポート</string>
     <string name="planning_prev_period">前の期間</string>
     <string name="planning_next_period">次の期間</string>
     <string name="planning_no_meals">予定された料理はありません。</string>
@@ -549,4 +549,24 @@
     <string name="ai_error_generate_failed">現在レシピを生成できません。</string>
     <string name="ai_recipe_fallback_title">レシピ #%1$d</string>
     <string name="planning_export_ingredients">材料</string>
+    <string name="inventory_export_title">パントリーをエクスポート</string>
+    <string name="inventory_export_subtitle">スペースとファイル形式を選択します。</string>
+    <string name="inventory_export_select_spaces">エクスポートするスペース</string>
+    <string name="inventory_export_action">エクスポート</string>
+    <string name="export_choose_format">ファイル形式を選択してください</string>
+    <string name="export_format_xlsx">Excel (.xlsx)</string>
+    <string name="export_format_csv">CSV (.csv)</string>
+    <string name="export_format_json">JSON (.json)</string>
+    <string name="export_col_space">スペース</string>
+    <string name="export_col_name">名前</string>
+    <string name="export_col_brand">ブランド</string>
+    <string name="export_col_category">カテゴリ</string>
+    <string name="export_col_quantity">数量</string>
+    <string name="export_col_unit">単位</string>
+    <string name="export_col_package_size">パッケージサイズ</string>
+    <string name="export_col_min_quantity">最小数量</string>
+    <string name="export_col_expiration_date">賞味期限</string>
+    <string name="export_col_expiry_alert_days">期限アラート（日）</string>
+    <string name="export_col_barcode">バーコード</string>
+    <string name="export_col_notes">メモ</string>
 </resources>

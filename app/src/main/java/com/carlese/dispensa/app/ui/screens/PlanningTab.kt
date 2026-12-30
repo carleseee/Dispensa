@@ -1,7 +1,5 @@
 package com.carlese.dispensa.app.ui.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -102,16 +100,18 @@ import com.carlese.dispensa.app.data.model.SavedRecipe
 import com.carlese.dispensa.app.data.model.ShoppingItem
 import com.carlese.dispensa.app.data.model.toSuggestion
 import com.carlese.dispensa.app.ui.components.ClearTextTrailingIcon
+import com.carlese.dispensa.app.ui.components.ExportFormat
 import com.carlese.dispensa.app.ui.components.FormPopup
 import com.carlese.dispensa.app.ui.components.LabeledField
 import com.carlese.dispensa.app.ui.components.PeopleStepper
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
+import com.carlese.dispensa.app.ui.components.rememberExportFileSaver
 import com.carlese.dispensa.app.ui.viewmodel.AiRecipesUiState
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.util.DateUtils
 import com.carlese.dispensa.app.util.IngredientMatcher
 import com.carlese.dispensa.app.util.IngredientScaler
-import com.carlese.dispensa.app.util.XlsxWriter
+import com.carlese.dispensa.app.util.PlanningExport
 import androidx.compose.ui.res.stringResource
 import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.ui.theme.LocalDispensaAccent
@@ -188,83 +188,40 @@ fun PlanningTab(
     val generatedRecipes = (aiState as? AiRecipesUiState.Success)?.recipes.orEmpty()
 
     val context = LocalContext.current
-    var exportBytes by remember { mutableStateOf<ByteArray?>(null) }
-
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    var showExportSheet by remember { mutableStateOf(false) }
+    val exportSaver = rememberExportFileSaver()
+    val exportLabels = PlanningExport.Labels(
+        planningSheet = stringResource(R.string.nav_planning),
+        shoppingSheet = stringResource(R.string.nav_shopping),
+        ingredientsHeader = stringResource(R.string.planning_export_ingredients),
+        mealLabels = listOf(
+            "BREAKFAST" to stringResource(R.string.meal_breakfast),
+            "LUNCH" to stringResource(R.string.meal_lunch),
+            "DINNER" to stringResource(R.string.meal_dinner)
         )
-    ) { uri ->
-        if (uri != null && exportBytes != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(exportBytes!!)
-                }
-            }
-        }
-        exportBytes = null
-    }
-
-    val exportMealLabels = listOf(
-        "BREAKFAST" to stringResource(R.string.meal_breakfast),
-        "LUNCH" to stringResource(R.string.meal_lunch),
-        "DINNER" to stringResource(R.string.meal_dinner)
     )
-    val exportPlanningSheetName = stringResource(R.string.nav_planning)
-    val exportShoppingSheetName = stringResource(R.string.nav_shopping)
-    val exportIngredientsHeader = stringResource(R.string.planning_export_ingredients)
 
-    fun exportPlanning() {
-        val days = (periodStart..periodEnd).toList()
-        val header = mutableListOf("")
-        days.forEach { day ->
-            header.add(
-                DateUtils.planningWeekdayShort(day) + " " + DateUtils.formatDayMonth(day)
-            )
-        }
-        val planningRows = mutableListOf(header)
-        exportMealLabels.forEach { (mealType, label) ->
-            val row = mutableListOf(label)
-            days.forEach { day ->
-                row.add(
-                    periodMeals
-                        .filter { it.dateEpochDay == day && it.mealType == mealType }
-                        .joinToString(", ") { it.title }
-                )
-            }
-            planningRows.add(row)
-        }
-        val shoppingRows = mutableListOf(listOf(exportIngredientsHeader))
-        missingForPeriod.forEach { shoppingRows.add(listOf(it)) }
-
-        val sheets = listOf(
-            XlsxWriter.Sheet(
-                name = exportPlanningSheetName,
-                rows = planningRows,
-                headerRows = setOf(0),
-                headerColumns = setOf(0),
-                headerRowHeight = 28.0,
-                dataRowHeight = 32.0,
-                columnWidths = listOf(14.0) + List(days.size) { 24.0 }
-            ),
-            XlsxWriter.Sheet(
-                name = exportShoppingSheetName,
-                rows = shoppingRows,
-                headerRows = setOf(0),
-                dataRowHeight = 22.0,
-                columnWidths = listOf(34.0)
-            )
+    fun exportPlanning(format: ExportFormat) {
+        val now = System.currentTimeMillis()
+        val exportData = PlanningExport.Data(
+            monthView = monthView,
+            periodStart = periodStart,
+            periodEnd = periodEnd,
+            meals = periodMeals,
+            missingIngredients = missingForPeriod,
+            exportedAtMillis = now
         )
-        val baos = java.io.ByteArrayOutputStream()
-        XlsxWriter.write(baos, sheets)
-        exportBytes = baos.toByteArray()
-
-        val fileName = if (monthView) {
-            "Planning-${DateUtils.monthTitle(selectedDay)}.xlsx"
-        } else {
-            "Planning-${DateUtils.formatEpochDay(periodStart)}-${DateUtils.formatEpochDay(periodEnd)}.xlsx"
+        val bytes = when (format) {
+            ExportFormat.XLSX -> PlanningExport.xlsx(exportData, exportLabels)
+            ExportFormat.CSV -> PlanningExport.csvBytes(exportData, exportLabels)
+            ExportFormat.JSON -> PlanningExport.jsonBytes(exportData, exportLabels)
         }
-        exportLauncher.launch(fileName)
+        val fileName = if (monthView) {
+            "Planning-${DateUtils.monthTitle(selectedDay)}.${format.extension}"
+        } else {
+            "Planning-${DateUtils.formatEpochDay(periodStart)}-${DateUtils.formatEpochDay(periodEnd)}.${format.extension}"
+        }
+        exportSaver(format, fileName, bytes)
     }
 
     LazyColumn(
@@ -321,7 +278,7 @@ fun PlanningTab(
                         DateUtils.plusDays(selectedDay, 7)
                     }
                 },
-                onExport = { exportPlanning() }
+                onExport = { showExportSheet = true }
             )
         }
 
@@ -572,6 +529,18 @@ fun PlanningTab(
             }
         )
     }
+
+    if (showExportSheet) {
+        ExportFormatSheet(
+            title = stringResource(R.string.planning_export_title),
+            subtitle = stringResource(R.string.export_choose_format),
+            onDismiss = { showExportSheet = false },
+            onSelect = { format ->
+                showExportSheet = false
+                exportPlanning(format)
+            }
+        )
+    }
 }
 
 @Composable
@@ -771,7 +740,7 @@ private fun PlanningCalendarCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.FileDownload,
-                        contentDescription = stringResource(R.string.planning_export_excel),
+                        contentDescription = stringResource(R.string.planning_export_title),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }

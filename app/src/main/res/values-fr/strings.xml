@@ -276,7 +276,7 @@
     <string name="planning_ingredients_to_buy">%1$d ingrédients à acheter</string>
     <string name="planning_ai_title">Vous ne savez pas quoi cuisiner ?</string>
     <string name="planning_ai_subtitle">Générez des recettes avec les ingrédients que vous avez chez vous.</string>
-    <string name="planning_export_excel">Exporter vers Excel</string>
+    <string name="planning_export_title">Exporter le planning</string>
     <string name="planning_prev_period">Période précédente</string>
     <string name="planning_next_period">Période suivante</string>
     <string name="planning_no_meals">Aucun plat planifié.</string>
@@ -551,4 +551,24 @@
     <string name="ai_error_generate_failed">Impossible de générer des recettes pour le moment.</string>
     <string name="ai_recipe_fallback_title">Recette #%1$d</string>
     <string name="planning_export_ingredients">Ingrédients</string>
+    <string name="inventory_export_title">Exporter le garde-manger</string>
+    <string name="inventory_export_subtitle">Sélectionnez les espaces et le format du fichier.</string>
+    <string name="inventory_export_select_spaces">Espaces à exporter</string>
+    <string name="inventory_export_action">Exporter</string>
+    <string name="export_choose_format">Choisissez le format du fichier</string>
+    <string name="export_format_xlsx">Excel (.xlsx)</string>
+    <string name="export_format_csv">CSV (.csv)</string>
+    <string name="export_format_json">JSON (.json)</string>
+    <string name="export_col_space">Espace</string>
+    <string name="export_col_name">Nom</string>
+    <string name="export_col_brand">Marque</string>
+    <string name="export_col_category">Catégorie</string>
+    <string name="export_col_quantity">Quantité</string>
+    <string name="export_col_unit">Unité</string>
+    <string name="export_col_package_size">Taille du paquet</string>
+    <string name="export_col_min_quantity">Quantité minimale</string>
+    <string name="export_col_expiration_date">Date limite</string>
+    <string name="export_col_expiry_alert_days">Alerte d\'expiration (jours)</string>
+    <string name="export_col_barcode">Code-barres</string>
+    <string name="export_col_notes">Notes</string>
 </resources>

@@ -274,7 +274,7 @@
     <string name="planning_ingredients_to_buy">需购买 %1$d 种食材</string>
     <string name="planning_ai_title">不知道做什么菜？</string>
     <string name="planning_ai_subtitle">用家里的食材生成食谱。</string>
-    <string name="planning_export_excel">导出到 Excel</string>
+    <string name="planning_export_title">导出计划</string>
     <string name="planning_prev_period">上一周期</string>
     <string name="planning_next_period">下一周期</string>
     <string name="planning_no_meals">没有已计划的菜肴。</string>
@@ -549,4 +549,24 @@
     <string name="ai_error_generate_failed">当前无法生成食谱。</string>
     <string name="ai_recipe_fallback_title">食谱 #%1$d</string>
     <string name="planning_export_ingredients">食材</string>
+    <string name="inventory_export_title">导出储藏室</string>
+    <string name="inventory_export_subtitle">选择空间和文件格式。</string>
+    <string name="inventory_export_select_spaces">要导出的空间</string>
+    <string name="inventory_export_action">导出</string>
+    <string name="export_choose_format">选择文件格式</string>
+    <string name="export_format_xlsx">Excel (.xlsx)</string>
+    <string name="export_format_csv">CSV (.csv)</string>
+    <string name="export_format_json">JSON (.json)</string>
+    <string name="export_col_space">空间</string>
+    <string name="export_col_name">名称</string>
+    <string name="export_col_brand">品牌</string>
+    <string name="export_col_category">分类</string>
+    <string name="export_col_quantity">数量</string>
+    <string name="export_col_unit">单位</string>
+    <string name="export_col_package_size">包装规格</string>
+    <string name="export_col_min_quantity">最低数量</string>
+    <string name="export_col_expiration_date">保质期</string>
+    <string name="export_col_expiry_alert_days">到期提醒（天）</string>
+    <string name="export_col_barcode">条形码</string>
+    <string name="export_col_notes">备注</string>
 </resources>

@@ -275,7 +275,7 @@
     <string name="planning_ingredients_to_buy">%1$d Zutaten zu kaufen</string>
     <string name="planning_ai_title">Weißt du nicht, was du kochen sollst?</string>
     <string name="planning_ai_subtitle">Erstelle Rezepte mit den Zutaten, die du zu Hause hast.</string>
-    <string name="planning_export_excel">Nach Excel exportieren</string>
+    <string name="planning_export_title">Planung exportieren</string>
     <string name="planning_prev_period">Vorheriger Zeitraum</string>
     <string name="planning_next_period">Nächster Zeitraum</string>
     <string name="planning_no_meals">Keine Gerichte geplant.</string>
@@ -550,4 +550,24 @@
     <string name="ai_error_generate_failed">Rezepte können derzeit nicht generiert werden.</string>
     <string name="ai_recipe_fallback_title">Rezept #%1$d</string>
     <string name="planning_export_ingredients">Zutaten</string>
+    <string name="inventory_export_title">Speisekammer exportieren</string>
+    <string name="inventory_export_subtitle">Wähle die Räume und das Dateiformat.</string>
+    <string name="inventory_export_select_spaces">Zu exportierende Räume</string>
+    <string name="inventory_export_action">Exportieren</string>
+    <string name="export_choose_format">Dateiformat wählen</string>
+    <string name="export_format_xlsx">Excel (.xlsx)</string>
+    <string name="export_format_csv">CSV (.csv)</string>
+    <string name="export_format_json">JSON (.json)</string>
+    <string name="export_col_space">Raum</string>
+    <string name="export_col_name">Name</string>
+    <string name="export_col_brand">Marke</string>
+    <string name="export_col_category">Kategorie</string>
+    <string name="export_col_quantity">Menge</string>
+    <string name="export_col_unit">Einheit</string>
+    <string name="export_col_package_size">Packungsgröße</string>
+    <string name="export_col_min_quantity">Mindestmenge</string>
+    <string name="export_col_expiration_date">Ablaufdatum</string>
+    <string name="export_col_expiry_alert_days">Ablaufwarnung (Tage)</string>
+    <string name="export_col_barcode">Barcode</string>
+    <string name="export_col_notes">Notizen</string>
 </resources>

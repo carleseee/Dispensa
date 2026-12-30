@@ -277,7 +277,7 @@
     <string name="planning_ingredients_to_buy">%1$d ингредиентов купить</string>
     <string name="planning_ai_title">Не знаете, что приготовить?</string>
     <string name="planning_ai_subtitle">Создавайте рецепты из продуктов, которые есть дома.</string>
-    <string name="planning_export_excel">Экспорт в Excel</string>
+    <string name="planning_export_title">Экспорт плана</string>
     <string name="planning_prev_period">Предыдущий период</string>
     <string name="planning_next_period">Следующий период</string>
     <string name="planning_no_meals">Нет запланированных блюд.</string>
@@ -552,4 +552,24 @@
     <string name="ai_error_generate_failed">Сейчас не удаётся сгенерировать рецепты.</string>
     <string name="ai_recipe_fallback_title">Рецепт #%1$d</string>
     <string name="planning_export_ingredients">Ингредиенты</string>
+    <string name="inventory_export_title">Экспорт кладовой</string>
+    <string name="inventory_export_subtitle">Выберите помещения и формат файла.</string>
+    <string name="inventory_export_select_spaces">Помещения для экспорта</string>
+    <string name="inventory_export_action">Экспортировать</string>
+    <string name="export_choose_format">Выберите формат файла</string>
+    <string name="export_format_xlsx">Excel (.xlsx)</string>
+    <string name="export_format_csv">CSV (.csv)</string>
+    <string name="export_format_json">JSON (.json)</string>
+    <string name="export_col_space">Помещение</string>
+    <string name="export_col_name">Название</string>
+    <string name="export_col_brand">Бренд</string>
+    <string name="export_col_category">Категория</string>
+    <string name="export_col_quantity">Количество</string>
+    <string name="export_col_unit">Единица</string>
+    <string name="export_col_package_size">Размер упаковки</string>
+    <string name="export_col_min_quantity">Минимальное количество</string>
+    <string name="export_col_expiration_date">Срок годности</string>
+    <string name="export_col_expiry_alert_days">Оповещение о сроке (дни)</string>
+    <string name="export_col_barcode">Штрихкод</string>
+    <string name="export_col_notes">Заметки</string>
 </resources>

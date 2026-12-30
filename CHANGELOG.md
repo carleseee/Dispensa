@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0 - 2026-12-30
+
+Inventory and planning export release.
+
+### Highlights
+
+- **Export pantry**: the download icon next to the spaces menu opens a sheet to choose which household spaces to export.
+- **Three formats**: pantry exports are available as Excel (.xlsx), CSV (.csv) and JSON (.json), saved through the system file picker.
+- **Planning export formats**: the Planning download icon now offers the same Excel, CSV and JSON choices alongside the existing planning and ingredients data.
+- Version **2.0.0** (`versionCode 12`), same package and signature as 1.9.0.
+
 ## 1.9.0 - 2026-12-28
 
 Swipe and FAB polish release.

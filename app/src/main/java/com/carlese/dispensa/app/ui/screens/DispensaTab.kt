@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Remove
@@ -72,8 +73,10 @@ import com.carlese.dispensa.app.R
 import com.carlese.dispensa.app.data.model.ExpirationStatus
 import com.carlese.dispensa.app.data.model.PantryItem
 import com.carlese.dispensa.app.data.model.StorageSpace
+import com.carlese.dispensa.app.ui.components.ExportFormat
 import com.carlese.dispensa.app.ui.components.formatPantryQuantity
 import com.carlese.dispensa.app.ui.components.productEmojiFor
+import com.carlese.dispensa.app.ui.components.rememberExportFileSaver
 import com.carlese.dispensa.app.ui.components.SentenceCaseKeyboardOptions
 import com.carlese.dispensa.app.ui.components.spaceAccentFor
 import com.carlese.dispensa.app.ui.components.spaceDefaultName
@@ -89,6 +92,7 @@ import com.carlese.dispensa.app.ui.theme.FreshGreen
 import com.carlese.dispensa.app.ui.theme.FreshGreenContainer
 import com.carlese.dispensa.app.ui.viewmodel.HouseDashboardData
 import com.carlese.dispensa.app.util.DateUtils
+import com.carlese.dispensa.app.util.InventoryExport
 import com.carlese.dispensa.app.ui.components.TabHeaderCard
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
@@ -146,7 +150,11 @@ fun DispensaTab(
     var sortOrder by remember { mutableStateOf(PantrySort.NAME) }
     var sortExpanded by remember { mutableStateOf(false) }
     var spacesMenuExpanded by remember { mutableStateOf(false) }
+    var showExportSheet by remember { mutableStateOf(false) }
     var actionItem by remember { mutableStateOf<PantryItem?>(null) }
+    val exportSaver = rememberExportFileSaver()
+    val exportHeaders = inventoryExportHeaders()
+    val exportSheetName = stringResource(R.string.nav_pantry)
 
     val today = DateUtils.todayEpochDay()
     val spaceMap = remember(data.spaces) { data.spaces.associateBy { it.id } }
@@ -243,45 +251,60 @@ fun DispensaTab(
                 ) {
                     Text(
                         text = stringResource(R.string.pantry_spaces_title),
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
                     )
-                    Box {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
-                            onClick = { spacesMenuExpanded = true },
+                            onClick = { showExportSheet = true },
                             modifier = Modifier
                                 .size(40.dp)
-                                .testTag("spaces_menu_button")
+                                .testTag("spaces_export_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(R.string.pantry_menu_manage_spaces),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                imageVector = Icons.Rounded.FileDownload,
+                                contentDescription = stringResource(R.string.inventory_export_title),
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
-                        DropdownMenu(
-                            expanded = spacesMenuExpanded,
-                            onDismissRequest = { spacesMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.pantry_menu_add_space)) },
-                                leadingIcon = {
-                                    Icon(Icons.Rounded.Add, contentDescription = null)
-                                },
-                                onClick = {
-                                    spacesMenuExpanded = false
-                                    onAddSpaceClick()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.pantry_menu_edit_spaces)) },
-                                leadingIcon = {
-                                    Icon(Icons.Rounded.Edit, contentDescription = null)
-                                },
-                                onClick = {
-                                    spacesMenuExpanded = false
-                                    onNavigateToSpaces()
-                                }
-                            )
+                        Box {
+                            IconButton(
+                                onClick = { spacesMenuExpanded = true },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .testTag("spaces_menu_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = stringResource(R.string.pantry_menu_manage_spaces),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = spacesMenuExpanded,
+                                onDismissRequest = { spacesMenuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.pantry_menu_add_space)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Rounded.Add, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        spacesMenuExpanded = false
+                                        onAddSpaceClick()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.pantry_menu_edit_spaces)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Rounded.Edit, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        spacesMenuExpanded = false
+                                        onNavigateToSpaces()
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -585,6 +608,39 @@ fun DispensaTab(
             onSetExpiryAlert = { days -> onSetExpiryAlert(item, days) },
             onDelete = { onDeleteItem(item) },
             onDismiss = { actionItem = null }
+        )
+    }
+
+    if (showExportSheet) {
+        InventoryExportSheet(
+            spaces = data.spaces,
+            onDismiss = { showExportSheet = false },
+            onExport = { selectedIds, format ->
+                val selectedSpaces = data.spaces.filter { it.id in selectedIds }
+                val selectedItems = data.items.filter { it.spaceId in selectedIds }
+                val now = System.currentTimeMillis()
+                val bytes = when (format) {
+                    ExportFormat.XLSX -> InventoryExport.xlsx(
+                        selectedItems,
+                        selectedSpaces,
+                        exportHeaders,
+                        exportSheetName
+                    )
+                    ExportFormat.CSV -> InventoryExport.csvBytes(
+                        selectedItems,
+                        selectedSpaces,
+                        exportHeaders
+                    )
+                    ExportFormat.JSON -> InventoryExport.jsonBytes(
+                        selectedItems,
+                        selectedSpaces,
+                        data.activeHouse?.name,
+                        now
+                    )
+                }
+                showExportSheet = false
+                exportSaver(format, InventoryExport.datedFileName(format.extension, now), bytes)
+            }
         )
     }
 }

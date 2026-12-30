@@ -12,7 +12,7 @@
 
 **Dispensa** is an open-source Android app for managing your pantry, expiry dates, shopping list, meal planning, and family recipes. It is built with Jetpack Compose and Material 3, syncs data with Cloud Firestore, and uses Firebase AI (Gemini) to suggest recipes from the ingredients you already have at home.
 
-Version **1.9.0** switches the contextual FAB as soon as a swipe passes halfway between sections, so it stays in sync with the page you are moving toward. It builds on the 1.8.0 drag-and-drop reordering for shopping items, household spaces and list chips, the 1.7.0 insertion-order shopping list, the 1.6.0 switch and sign-in polish, the 1.5.0 recipe-linked shopping items, the 1.4.0 recipe portions, the 1.3.0 multiple shopping lists, the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
+Version **2.0.0** adds inventory and planning exports: choose the household spaces to save as **XLSX, CSV or JSON** from the Pantry spaces card and export the Planning week or month in the same formats. It builds on the 1.9.0 contextual FAB, the 1.8.0 drag-and-drop reordering for shopping items, household spaces and list chips, the 1.7.0 insertion-order shopping list, the 1.6.0 switch and sign-in polish, the 1.5.0 recipe-linked shopping items, the 1.4.0 recipe portions, the 1.3.0 multiple shopping lists, the 1.2.0 recipe import and the high-contrast 1.1.0 interface with the side drawer, horizontal pager, compact headers, and bottom-sheet forms.
 
 ---
 
@@ -32,6 +32,15 @@ Version **1.9.0** switches the contextual FAB as soon as a swipe passes halfway 
 </p>
 
 > Screenshots are taken from the app in guest mode.
+
+---
+
+## What's new in 2.0.0
+
+- **Export pantry**: the download icon next to the spaces menu lets you pick which household spaces to export and save them as XLSX, CSV or JSON.
+- **Export planning**: the Planning download icon now offers the same XLSX, CSV and JSON formats.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the complete list.
 
 ---
 
@@ -239,7 +248,7 @@ Build outputs:
 
 - `app/build/outputs/apk/debug/app-debug.apk`
 - `app/build/outputs/apk/release/app-release.apk`
-- `app/release/Dispensa-1.9.0.apk` (copy produced by `exportRelease`)
+- `app/release/Dispensa-2.0.0.apk` (copy produced by `exportRelease`)
 
 > The signed release build reads the keystore only from the `KEYSTORE_PATH`, `KEY_ALIAS`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables (for example via the local `Release.ps1` script on the maintainer's host). Without these variables `assembleRelease` produces an unsigned APK. No keystore password or keystore path is stored in the repository.
 
@@ -300,7 +309,7 @@ Build the signed APK locally:
 ./gradlew assembleRelease
 ```
 
-The APK is copied to `app/release/Dispensa-1.9.0.apk`. On the maintainer's host the local release script builds, signs, verifies and (with `-Publish`) creates the GitHub release and uploads the APK using the stored Git credentials, without any extra CLI. Pushing a tag (`1.9.0` or `v1.9.0`) runs the integrity workflow with the run name:
+The APK is copied to `app/release/Dispensa-2.0.0.apk`. On the maintainer's host the local release script builds, signs, verifies and (with `-Publish`) creates the GitHub release and uploads the APK using the stored Git credentials, without any extra CLI. Pushing a tag (`2.0.0` or `v2.0.0`) runs the integrity workflow with the run name:
 
 ```text
 release: Dispensa <version>

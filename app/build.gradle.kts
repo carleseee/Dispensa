@@ -66,8 +66,8 @@ android {
         applicationId = "com.carlese.dispensa.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.9.0"
+        versionCode = 12
+        versionName = "2.0.0"
     }
 
     signingConfigs {
@@ -124,7 +124,7 @@ tasks.register<Copy>("exportRelease") {
         exclude("*-unsigned.apk")
     }
     into(layout.projectDirectory.dir("release"))
-    rename { "Dispensa-1.9.0.apk" }
+    rename { "Dispensa-2.0.0.apk" }
 }
 
 tasks.matching { it.name == "assembleRelease" }.configureEach {

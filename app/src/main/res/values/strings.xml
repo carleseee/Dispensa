@@ -282,7 +282,7 @@
     <string name="planning_ingredients_to_buy">%1$d ingredienti da comprare</string>
     <string name="planning_ai_title">Non sai cosa cucinare?</string>
     <string name="planning_ai_subtitle">Genera ricette con gli ingredienti che hai in casa.</string>
-    <string name="planning_export_excel">Esporta in Excel</string>
+    <string name="planning_export_title">Esporta planning</string>
     <string name="planning_prev_period">Periodo precedente</string>
     <string name="planning_next_period">Periodo successivo</string>
     <string name="planning_no_meals">Nessun piatto pianificato.</string>
@@ -551,4 +551,24 @@
     <string name="ai_error_generate_failed">Impossibile generare ricette ora.</string>
     <string name="ai_recipe_fallback_title">Ricetta #%1$d</string>
     <string name="planning_export_ingredients">Ingredienti</string>
+    <string name="inventory_export_title">Esporta dispensa</string>
+    <string name="inventory_export_subtitle">Seleziona gli spazi e il formato del file.</string>
+    <string name="inventory_export_select_spaces">Spazi da esportare</string>
+    <string name="inventory_export_action">Esporta</string>
+    <string name="export_choose_format">Scegli il formato del file</string>
+    <string name="export_format_xlsx">Excel (.xlsx)</string>
+    <string name="export_format_csv">CSV (.csv)</string>
+    <string name="export_format_json">JSON (.json)</string>
+    <string name="export_col_space">Spazio</string>
+    <string name="export_col_name">Nome</string>
+    <string name="export_col_brand">Marca</string>
+    <string name="export_col_category">Categoria</string>
+    <string name="export_col_quantity">Quantità</string>
+    <string name="export_col_unit">Unità</string>
+    <string name="export_col_package_size">Formato confezione</string>
+    <string name="export_col_min_quantity">Quantità minima</string>
+    <string name="export_col_expiration_date">Scadenza</string>
+    <string name="export_col_expiry_alert_days">Avviso scadenza (giorni)</string>
+    <string name="export_col_barcode">Codice a barre</string>
+    <string name="export_col_notes">Note</string>
 </resources>
